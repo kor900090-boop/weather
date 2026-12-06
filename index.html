@@ -316,7 +316,7 @@ async function loadHistory(){
     const s=station();
     try{
       const S=await stnData(s.id);if(my!==run)return;
-      D=(calMode==='lunar'&&LF?lunarRows(S):(S.rows[mm+dd]||[]).map(toRec)).filter(r=>r.tmax!=null||r.tmin!=null).sort((a,b)=>a.year-b.year);
+      D=(calMode==='lunar'&&LF&&LOK?lunarRows(S):(S.rows[mm+dd]||[]).map(toRec)).filter(r=>r.tmax!=null||r.tmin!=null).sort((a,b)=>a.year-b.year);
       histFrom=`기상청 ${s.name} 관측소 관측값`;
       $('#pg').style.width='100%';$('#msg').textContent='';render();srcInfo();return;
     }catch(e){
@@ -392,9 +392,19 @@ markZoom();
 
 /* ---------- 음력 ---------- */
 const LF=(()=>{try{return new Intl.DateTimeFormat('ko-KR-u-ca-dangi',{year:'numeric',month:'numeric',day:'numeric',timeZone:'Asia/Seoul'})}catch(e){return null}})();
-let calMode=LF&&store.get('wx:cal')==='lunar'?'lunar':'solar';
+
 const atNoon=str=>new Date(str+'T12:00:00+09:00');
-function lunarOf(d){const o={};LF.formatToParts(d).forEach(x=>o[x.type]=x.value);return{y:+o.relatedYear,m:String(o.month),d:+o.day}}
+function lunarOf(d){
+  const o={};LF.formatToParts(d).forEach(x=>{o[x.type]=x.value});
+  const ms=String(o.month||''),mn=parseInt(ms.replace(/\D/g,''),10),leap=/[^\d\s.]/.test(ms);
+  const day=parseInt(String(o.day||'').replace(/\D/g,''),10);
+  let y=parseInt(o.relatedYear,10);
+  if(!(y>0))y=parseInt(String(o.year||''),10);
+  if(!(y>1000)){const sy=+new Intl.DateTimeFormat('en-US',{year:'numeric',timeZone:'Asia/Seoul'}).format(d),sm=+new Intl.DateTimeFormat('en-US',{month:'numeric',timeZone:'Asia/Seoul'}).format(d);y=mn>=10&&sm<=3?sy-1:sy}
+  return{y,m:(leap?'윤':'')+mn,d:day};
+}
+/* 이 기기가 음력을 제대로 계산하는지 확인 (2026 설날, 2025 윤6월) */
+const LOK=(()=>{try{const a=lunarOf(new Date('2026-02-17T12:00:00+09:00')),b=lunarOf(new Date('2025-07-25T12:00:00+09:00')),c=lunarOf(new Date('2026-12-06T12:00:00+09:00'));return a.m==='1'&&a.d===1&&a.y===2026&&b.m==='윤6'&&b.d===1&&c.m==='10'&&c.d===28}catch(e){return false}})();
 const lunarLabel=l=>`음력 ${l.m}월 ${l.d}일`;
 const lunarCache={};
 /* 해마다 같은 음력 날짜에 해당하는 양력 날짜 찾기: {음력연도: 'YYYY-MM-DD'} */
@@ -420,10 +430,11 @@ function lunarRows(S){
   return rows;
 }
 function markCal(){document.querySelectorAll('#cal button').forEach(b=>{const on=b.dataset.c===calMode;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})}
-if(!LF)$('#cal').hidden=true;
+let calMode=LF&&LOK&&store.get('wx:cal')==='lunar'?'lunar':'solar';
+if(!(LF&&LOK))$('#cal').hidden=true;
 document.querySelectorAll('#cal button').forEach(b=>b.onclick=()=>{calMode=b.dataset.c;store.set('wx:cal',calMode);markCal();loadHistory()});
 markCal();
-(()=>{const d=atNoon(todayStr),w='일월화수목금토'[d.getDay()];$('#ldate').textContent=`${d.getMonth()+1}월 ${d.getDate()}일 ${w}요일`+(LF?` · ${lunarLabel(lunarOf(d))}`:'')})();
+(()=>{const d=atNoon(todayStr),w='일월화수목금토'[d.getDay()];$('#ldate').textContent=`${d.getMonth()+1}월 ${d.getDate()}일 ${w}요일`+(LF&&LOK?` · ${lunarLabel(lunarOf(d))}`:'')})();
 
 /* ---------- 왼쪽 메뉴 ---------- */
 function openMenu(){const d=$('#drawer');d.removeAttribute('inert');d.classList.add('open');$('#scrim').classList.add('open');$('#menu').setAttribute('aria-expanded','true');setTimeout(()=>$('#q').focus({preventScroll:true}),250)}
@@ -468,7 +479,7 @@ const avg=(rows,k)=>{const v=rows.map(r=>r[k]).filter(x=>x!=null);return v.lengt
 const isToday=()=>sel===todayStr&&today&&today.tmax!=null;
 
 function render(){
-  const [,mm,dd]=sel.split('-'),lun=calMode==='lunar'&&LF;const lbl=lun?lunarLabel(lunarOf(atNoon(sel))):`${+mm}월 ${+dd}일`;
+  const [,mm,dd]=sel.split('-'),lun=calMode==='lunar'&&LF&&LOK;const lbl=lun?lunarLabel(lunarOf(atNoon(sel))):`${+mm}월 ${+dd}일`;
   $('#rtitle').textContent=`${lbl}의 역대 기록`;
   if(!D.length){$('#cards').innerHTML='';$('#rsub').textContent='과거 기록을 모으는 중이에요.';$('#gauge').innerHTML='';$('#say').textContent='';drawT();drawR();$('#dec').innerHTML='';$('#tb').innerHTML='';return}
   const y0=D[0].year,y1=D[D.length-1].year;
@@ -513,7 +524,7 @@ function render(){
   table();drawT();drawR();
 }
 
-const cols=()=>calMode==='lunar'&&LF?[['year','음력 연도'],['sdate','양력 날짜'],...COLS.slice(1)]:COLS;
+const cols=()=>calMode==='lunar'&&LF&&LOK?[['year','음력 연도'],['sdate','양력 날짜'],...COLS.slice(1)]:COLS;
 const COLS=[['year','연도'],['tmax','최고°'],['tmin','최저°'],['tmean','평균°'],['prcp','강수mm'],['snow','적설cm'],['wind','최대풍속m/s']];
 function table(){
   const C=cols();
