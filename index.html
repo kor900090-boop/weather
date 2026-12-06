@@ -322,16 +322,19 @@ async function kmaToday(){
   let pty=o.pty>0?o.pty:(nc0.pty>0?nc0.pty:(o.pty!=null?o.pty:cur.pty));
   const w=o.wind??null,vk=w!=null?w*3.6:null;
   const skyNow=nc0.sky!=null?nc0.sky:cur.sky;
-  /* 비 알림: 앞으로 6시간 */
-  let hint='';
-  if(ncs.length){
-    const hr=k=>(+k.slice(8,10))+'시';
-    if(pty>0){const e=ncs.find(x=>!(x.pty>0));hint=e?`${hr(e.k)}쯤 그침`:'6시간 넘게 이어짐'}
-    else{const st=ncs.find(x=>x.pty>0);if(st)hint=`${hr(st.k)}쯤 ${PTY[st.pty]||'비'} 시작`}
+  /* 시간별 줄과 같은 자료(초단기예보 우선, 없으면 단기예보)로 앞으로 12시간 비 여부 */
+  const series=[];{
+    const tm=new Date(now.getTime()+864e5),t8b=ymd8(tm);
+    for(let k=1;k<=12;k++){
+      const d=new Date(now.getTime()+k*3600e3),dk=ymd8(d),hk=pad(d.getHours())+'00';
+      const n=(o.nc||{})[dk+hk],fh=dk===t8?(f&&f.hours||{})[hk]:dk===t8b?(f&&f.tmr||{})[hk]:null;
+      const p=n&&n.pty!=null?n.pty:(fh&&fh.pty!=null?fh.pty:null);
+      if(p!=null)series.push({h:d.getHours(),pty:p});
+    }
   }
   const lgt=ncs.length&&nc0.lgt>0;
   const feel=t!=null&&vk!=null&&t<=10&&vk>=4.8?13.12+.6215*t-11.37*vk**.16+.3965*t*vk**.16:t;
-  today={t,feel,hint,hum:o.hum??null,desc:lgt?'뇌우':pty>0?PTY[pty]:(SKY[skyNow]||''),wind:w,rn1:o.rn1??null,tmax,tmin,prcp:f?f.prcp:0,snow:f?f.snow:0};
+  today={t,feel,series,hum:o.hum??null,desc:lgt?'뇌우':pty>0?PTY[pty]:(SKY[skyNow]||''),wind:w,rn1:o.rn1??null,tmax,tmin,prcp:f?f.prcp:0,snow:f?f.snow:0};
   nowUpd=o.base||(N&&N.updated?N.updated.slice(11,16):'');
   const y=new Date(now);y.setDate(y.getDate()-1);
   try{const S=await stnData(s.id),r=(S.rows[pad(y.getMonth()+1)+pad(y.getDate())]||[]).find(a=>a[0]===y.getFullYear());if(r)yday={...toRec(r),src:'관측'}}catch(e){}
@@ -356,8 +359,18 @@ async function loadToday(){
   srcInfo();render();
   applyLive();
 }
+function rainHint(t){
+  const s=t.series||[];if(!s.length)return '';
+  const wetNow=/비|눈|빗|소나기|뇌/.test(t.desc||'');
+  if(wetNow){
+    for(let i=0;i<s.length-1;i++)if(!(s[i].pty>0)&&!(s[i+1].pty>0))return `${s[i].h}시쯤 그침`;
+    return '계속 비';
+  }
+  const st=s.find(x=>x.pty>0);return st?`${st.h}시쯤 ${PTY[st.pty]||'비'} 시작`:'';
+}
 function paintToday(){
   const t=today;if(!t)return;
+  t.hint=rainHint(t);
   syncNowCell();
   $('#now').textContent=f1(t.t)+'°';$('#cond').innerHTML=wxIcon(t.desc,'wxi');
   $('#meta').innerHTML=[`<span><b class="h">↑${f1(t.tmax)}°</b> <b class="c">↓${f1(t.tmin)}°</b></span>`,
@@ -377,10 +390,11 @@ let LIVE='';
 async function loadConfig(){try{const c=await (await fetch('config.json?v='+Date.now())).json();LIVE=String(c.live||'').replace(/\/+$/,'')}catch(e){LIVE=''}}
 async function applyLive(){
   if(!LIVE||!today)return;
+  const key=place.name+'|'+place.lat+'|'+place.lon,tday=today;
   try{
     const r=await fetch(`${LIVE}/now?lat=${(+place.lat).toFixed(4)}&lon=${(+place.lon).toFixed(4)}`);
     if(!r.ok)return;
-    const o=await r.json();if(o.ta==null||!today)return;
+    const o=await r.json();if(o.ta==null||!today||today!==tday||key!==place.name+'|'+place.lat+'|'+place.lon)return;
     const t=today;t.live=o;t.t=o.ta;
     if(o.hm!=null)t.hum=o.hm;if(o.ws!=null)t.wind=o.ws;
     if(t.tmax!=null)t.tmax=Math.max(t.tmax,o.ta);if(t.tmin!=null)t.tmin=Math.min(t.tmin,o.ta);
