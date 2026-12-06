@@ -159,6 +159,21 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
 </div></section>
 
 <style>
+.hrs{display:flex;gap:4px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 10px;scrollbar-width:thin}
+.hr{flex:0 0 66px;scroll-snap-align:start;text-align:center;padding:8px 2px;border-radius:4px}
+.hr.now{background:var(--bg2);border:1px solid var(--line)}
+.hr .t{font-size:15px;color:var(--mute)}.hr.d0 .t{color:var(--ink);font-weight:700}
+.hr .hi{width:40px;height:40px;display:block;margin:4px auto}
+.hr .v{font-family:"Song Myung",serif;font-size:21px}
+.hr .p{font-size:13px;color:var(--rain);min-height:1.3em}
+.hr .nd{display:block;font-size:12px;color:var(--hot);height:0;overflow:visible;transform:translateY(-14px)}
+</style>
+<section class="band" style="padding-top:0;padding-bottom:8px"><div class="wrap">
+  <h2>시간별</h2>
+  <div class="hrs" id="hrs" tabindex="0" aria-label="시간별 예보"></div>
+</div></section>
+
+<style>
 .week{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 8px;scrollbar-width:thin}
 .day{flex:0 0 140px;scroll-snap-align:start;background:var(--bg2);border:1px solid var(--line);border-radius:4px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
 .day .dl{font-family:"Song Myung",serif;font-size:19px}.day.sun .dl{color:var(--hot)}.day.sat .dl{color:var(--cold)}
@@ -342,9 +357,25 @@ async function loadHistory(){
     }
   }
 }
-function loadAll(){renderFavs();loadToday();loadHistory();loadWeek();try{if(window.Android&&Android.setStation)Android.setStation(station().id,station().name)}catch(e){}}
+function loadAll(){renderFavs();loadToday();loadHistory();loadWeek();loadHours();try{if(window.Android&&Android.setStation)Android.setStation(station().id,station().name)}catch(e){}}
 
 
+
+/* ---------- 시간별 (지금부터 24시간) ---------- */
+async function loadHours(){
+  const box=$('#hrs'),s=station(),now=new Date(),t8=ymd8(now);
+  let F=null;try{F=await getData('fcst.json',true)}catch(e){}
+  const f=F&&F.date===t8&&F.st&&F.st[s.id];
+  if(!f){box.innerHTML='<p class="sub">시간별 예보를 아직 받지 못했어요.</p>';return}
+  const hh=pad(now.getHours())+'00',list=[];
+  Object.keys(f.hours||{}).sort().filter(t=>t>=hh).forEach(t=>list.push({t,h:f.hours[t],d:0}));
+  Object.keys(f.tmr||{}).sort().forEach(t=>list.push({t,h:f.tmr[t],d:1}));
+  const rows=list.slice(0,25);
+  box.innerHTML=rows.map((r,i)=>{
+    const h=r.h,desc=h.pty>0?PTY[h.pty]:(SKY[h.sky]||''),lbl=i===0?'지금':(+r.t.slice(0,2))+'시';
+    const mid=r.d===1&&r.t==='0000';
+    return `<div class="hr${i===0?' now d0':''}">${mid?'<span class="nd">내일</span>':''}<div class="t">${lbl}</div>${desc?wxIcon(desc,'hi'):'<span class="hi"></span>'}<div class="v">${h.tmp!=null?Math.round(h.tmp)+'°':'–'}</div><div class="p">${h.pop>=20?ic('drop','ic','강수확률')+Math.round(h.pop)+'%':''}</div></div>`}).join('');
+}
 /* ---------- 앞으로 10일 ---------- */
 let W=[],wrun=0;
 async function loadWeek(){
@@ -589,7 +620,7 @@ function drawR(){
 const ro=new ResizeObserver(()=>{drawT();drawR()});ro.observe($('#tc'));ro.observe($('#rc'));
 
 initData().then(()=>{fillStations();srcInfo();loadAll()});
-setInterval(()=>{if(document.visibilityState==='visible'){loadToday();loadWeek()}},15*60000);
+setInterval(()=>{if(document.visibilityState==='visible'){loadToday();loadWeek();loadHours()}},15*60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastToday>15*60000)loadToday()});
 }
 </script>

@@ -291,7 +291,9 @@ def mode_fcst():
         if hours:
             days[today] = summarize(hours, tmax, tmin)
             tmax, tmin = days[today]['tmax'], days[today]['tmin']
-        return dict(tmax=tmax, tmin=tmin, prcp=days.get(today, {}).get('prcp', 0), snow=days.get(today, {}).get('snow', 0), hours=hours, days=days)
+        tomorrow = (n + dt.timedelta(days=1)).strftime('%Y%m%d')
+        tmr = {t: {k: v for k, v in h.items() if k in ('tmp', 'sky', 'pty', 'pop', 'pcp')} for t, h in hours_by.get(tomorrow, {}).items()}
+        return dict(tmax=tmax, tmin=tmin, prcp=days.get(today, {}).get('prcp', 0), snow=days.get(today, {}).get('snow', 0), hours=hours, tmr=tmr, days=days)
 
     res = run_all(one, ST)
     st = {str(k): v for k, v in res.items() if v}
