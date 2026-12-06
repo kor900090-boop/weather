@@ -5,12 +5,13 @@ on:
     - cron: '45 * * * *'                       # 매시 45분: 지금 날씨(실황)
     - cron: '20 2,5,8,11,14,17,20,23 * * *'    # 하루 8번: 단기예보 (한국 시각 11:20, 14:20 … 08:20)
     - cron: '10 1 * * *'                       # 매일 한국 시각 10:10: 어제 관측값 + 과거 기록 이어받기
+    - cron: '15 9,21 * * *'                    # 하루 2번: 중기예보 (한국 시각 06:15, 18:15)
   workflow_dispatch:
     inputs:
       mode:
         description: '무엇을 받을까요'
         type: choice
-        options: [all, now, fcst, daily, backfill]
+        options: [all, now, fcst, mid, daily, backfill]
         default: all
 
 permissions:
@@ -33,6 +34,7 @@ jobs:
           case "${{ github.event.schedule }}" in
             '45 * * * *') echo "mode=now" >> "$GITHUB_OUTPUT" ;;
             '10 1 * * *') echo "mode=now fcst backfill daily" >> "$GITHUB_OUTPUT" ;;
+            '15 9,21 * * *') echo "mode=mid now" >> "$GITHUB_OUTPUT" ;;
             '')           echo "mode=${{ inputs.mode }}" >> "$GITHUB_OUTPUT" ;;
             *)            echo "mode=fcst now" >> "$GITHUB_OUTPUT" ;;
           esac
