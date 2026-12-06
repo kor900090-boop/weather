@@ -6,16 +6,16 @@
 <title>조선날씨</title>
 <script>try{document.documentElement.style.zoom=localStorage.getItem('wx:zoom')||'1.15'}catch(e){document.documentElement.style.zoom='1.15'}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Song+Myung&family=Nanum+Myeongjo:wght@800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 조선의 기상 기록(측우기·일기) 같은 단정한 연감. IDEA: 한지에 먹으로 적은 날씨 장부. PICTURE: 역대 최저~최고 사이에 오늘을 찍은 온도 띠.
    COLOUR: 한지 바탕, 먹 글씨, 단청의 주홍(더위)·군청(추위)·녹청(비)·황. TYPE: 나눔명조 ExtraBold(앱 이름), 송명(제목), 고운바탕(본문). LAYOUT: 창살 무늬 머리 → 오늘 → 10일 → 기록 → 그래프 → 표 */
 :root{color-scheme:light dark;--bg:light-dark(#f5eedc,#1a1916);--bg2:light-dark(#ece1c7,#25231e);--ink:light-dark(#1f1b16,#efe6d0);--mute:light-dark(#6e604c,#a89a82);--line:light-dark(#d4c4a1,#3b372e);--hot:light-dark(#b5322a,#e46c5d);--cold:light-dark(#22508f,#83a8dd);--rain:light-dark(#1d6b58,#5fb79d);--snow:light-dark(#6a4c93,#b7a0e0);--gold:#d9a227;--head:#1f1b16}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Gowun Batang","Nanum Myeongjo",serif;overflow-x:clip;word-break:keep-all}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all}
 .band{padding:clamp(20px,3.5vw,48px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
-h1,h2{line-height:1.1;margin:0;text-wrap:balance}h2{font-family:"Song Myung",serif;font-size:clamp(24px,3.2vw,32px);font-weight:400;margin-bottom:6px;letter-spacing:.5px}
+h1,h2{line-height:1.1;margin:0;text-wrap:balance}h2{font-family:"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:clamp(22px,3vw,30px);font-weight:700;letter-spacing:-.3px;margin-bottom:6px;letter-spacing:.5px}
 .sub{color:var(--mute);font-size:14px;margin:0 0 18px}
 button,input,select{font:inherit;font-size:16px;color:var(--ink)}button{min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--line);background:var(--bg);cursor:pointer}button:hover{border-color:var(--ink)}
 :focus-visible{outline:3px solid var(--cold);outline-offset:2px}
@@ -23,6 +23,17 @@ button,input,select{font:inherit;font-size:16px;color:var(--ink)}button{min-heig
 .scroll{overflow-x:auto}
 .row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* 고딕체 굵기 */
+.hero .place,.place{font-weight:700}
+#now{font-weight:300;letter-spacing:-3px}
+.condtxt{font-weight:500}
+.wr .wd b{font-weight:700}.wr .wn,.wr .wx{font-weight:500}
+.hr .v{font-weight:500}
+.card .v{font-weight:600}
+.drawer h3,.dhead{font-weight:700}
+.hero .chips{font-size:14px;gap:4px 5px}.hero .chips span{padding:1px 6px}
+.wkband .sub{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -43,8 +54,8 @@ button,input,select{font:inherit;font-size:16px;color:var(--ink)}button{min-heig
   background-color:var(--head);background-image:repeating-linear-gradient(0deg,rgba(245,238,220,.05) 0 2px,transparent 2px 30px),repeating-linear-gradient(90deg,rgba(245,238,220,.05) 0 2px,transparent 2px 30px);
   border-right:8px solid #b5322a;transform:translateX(-105%);transition:transform .25s ease;box-shadow:6px 0 24px #0006}
 .drawer.open{transform:none}
-.dhead{display:flex;justify-content:space-between;align-items:center;font-family:"Song Myung",serif;font-size:22px;margin-bottom:6px}
-.drawer h3{font-family:"Song Myung",serif;font-weight:400;font-size:17px;color:#d9a227;margin:18px 0 8px}
+.dhead{display:flex;justify-content:space-between;align-items:center;font-family:"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:22px;margin-bottom:6px}
+.drawer h3{font-family:"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:400;font-size:17px;color:#d9a227;margin:18px 0 8px}
 .drawer select,.drawer input[type=date]{width:100%;min-height:44px;border-radius:6px;border:0;padding:0 12px;background:#f5eedc;color:#1f1b16}
 .drawer .bar{margin-top:0}.drawer .bar input{flex:1 1 100%}.drawer .bar button{flex:1 1 auto}
 .drawer button{background:transparent;color:#f5eedc;border-color:#f5eedc55}
@@ -52,8 +63,8 @@ button,input,select{font:inherit;font-size:16px;color:var(--ink)}button{min-heig
 .drawer .zoom button.on{background:#f5eedc;color:#1f1b16;border-color:#f5eedc;font-weight:700}
 .drawer .sub2{margin-top:18px}
 .favhint{font-size:14px;color:#cdbf9f}
-.top h1{font-family:"Nanum Myeongjo","Song Myung",serif;font-weight:800;font-size:clamp(28px,5vw,42px);letter-spacing:6px;line-height:1;display:flex;align-items:center;gap:14px}
-.seal{font-family:"Song Myung",serif;font-size:clamp(13px,1.8vw,16px);line-height:1.05;letter-spacing:2px;color:#f5eedc;background:#b5322a;padding:5px 6px;border-radius:2px;writing-mode:vertical-rl}
+.top h1{font-family:"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:800;font-size:clamp(28px,5vw,42px);letter-spacing:6px;line-height:1;display:flex;align-items:center;gap:14px}
+.seal{font-family:"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:clamp(13px,1.8vw,16px);line-height:1.05;letter-spacing:2px;color:#f5eedc;background:#b5322a;padding:5px 6px;border-radius:2px;writing-mode:vertical-rl}
 .top .sub2{font-size:15px;color:#cdbf9f;margin:4px 0 0}
 .ic{width:1.25em;height:1.25em;vertical-align:-.28em;margin-right:2px}
 .nowrow{display:flex;align-items:center;gap:10px}.wxi{width:clamp(76px,12vw,110px);height:clamp(76px,12vw,110px);flex:none}
@@ -72,7 +83,7 @@ button,input,select{font:inherit;font-size:16px;color:var(--ink)}button{min-heig
   border-radius:6px;border:1px solid var(--line);background:var(--bg2);color:var(--mute);font-size:28px;line-height:1;opacity:.45;pointer-events:none;transition:opacity .2s,background .2s}
 .sx-btn.l{left:0}.sx-btn.r{right:0}
 .sx.can-l .sx-btn.l,.sx.can-r .sx-btn.r{opacity:1;pointer-events:auto;background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.swipe{display:inline-block;font-family:"Gowun Batang",serif;font-size:15px;color:var(--rain);font-weight:700;margin-left:12px;vertical-align:middle;animation:sw 1.4s ease-in-out infinite}
+.swipe{display:inline-block;font-family:"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:15px;color:var(--rain);font-weight:700;margin-left:12px;vertical-align:middle;animation:sw 1.4s ease-in-out infinite}
 .swipe[hidden]{display:none}
 @keyframes sw{50%{transform:translateX(7px)}}
 
@@ -96,7 +107,7 @@ button,input,select{font:inherit;font-size:16px;color:var(--ink)}button{min-heig
 .hero.wet .rainfx{opacity:1}
 @keyframes rain{to{background-position:-28px 120px}}
 .herow{position:relative;padding:10px max(5vw,16px) 16px}
-.hero .place{font-family:"Song Myung",serif;font-size:22px}
+.hero .place{font-family:"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:22px}
 .hero .favbtn{background:transparent;border:0;color:#f5eedc;font-size:24px;line-height:1;min-height:0;height:30px;width:40px;vertical-align:-2px;padding:0;margin-left:2px}
 .hero .favbtn[hidden]{display:none}
 .hbar .favs{scrollbar-width:none}.hbar .favs::-webkit-scrollbar{display:none}
@@ -112,7 +123,7 @@ button,input,select{font:inherit;font-size:16px;color:var(--ink)}button{min-heig
 
 .hero .ldate{color:#e2d8c2;font-size:14px}
 .hero #now{color:#fff;text-shadow:0 2px 14px #0005}
-.condtxt{font-family:"Song Myung",serif;font-size:21px;line-height:1.1}
+.condtxt{font-family:"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:21px;line-height:1.1}
 .hero .nowrow{gap:14px}.hero #now{font-size:clamp(54px,13vw,88px)}
 .hero .cside{display:flex;flex-direction:column;align-items:center}
 .hero .wxi{width:64px;height:64px;filter:brightness(1.9) saturate(.7)}
@@ -127,12 +138,12 @@ button,input,select{font:inherit;font-size:16px;color:var(--ink)}button{min-heig
 .wk{display:grid;margin-top:6px}
 .wr{display:grid;grid-template-columns:4.2em 3.2em 32px 2.4em minmax(40px,1fr) 2.4em;align-items:center;gap:6px;padding:2px 0;border-bottom:1px solid var(--line);font-size:16px}
 .wr:last-child{border-bottom:0}
-.wr .wd b{font-family:"Song Myung",serif;font-weight:400;font-size:18px;margin-right:4px}.wr .wd span{font-size:12px;color:var(--mute)}
+.wr .wd b{font-family:"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:400;font-size:18px;margin-right:4px}.wr .wd span{font-size:12px;color:var(--mute)}
 .wr.sun .wd b{color:var(--hot)}.wr.sat .wd b{color:var(--cold)}
 .wr .wp{font-size:14px;color:var(--rain);white-space:nowrap}
 .wr .wfi{width:32px;height:32px}
-.wr .wn{text-align:right;color:var(--cold);font-family:"Song Myung",serif;font-size:19px}
-.wr .wx{color:var(--hot);font-family:"Song Myung",serif;font-size:19px}
+.wr .wn{text-align:right;color:var(--cold);font-family:"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:19px}
+.wr .wx{color:var(--hot);font-family:"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:19px}
 .wr .rb{margin:0}
 /* 시간별 기온 곡선 */
 .hrs{position:relative}
@@ -197,7 +208,7 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
 
 <style>
 .today{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:28px;align-items:center}
-.place{font-family:"Song Myung",serif;font-size:24px}#now{font-family:"Song Myung",serif;font-size:clamp(64px,10vw,108px);line-height:1;letter-spacing:-1px}
+.place{font-family:"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:24px}#now{font-family:"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:clamp(64px,10vw,108px);line-height:1;letter-spacing:-1px}
 .cond{font-size:20px;font-weight:500}.meta{color:var(--mute);font-size:14px;margin-top:8px}
 .meta.y{color:var(--ink)}
 .say{font-size:17px;margin:18px 0 0;max-width:62ch}.say b{font-weight:700}
@@ -223,7 +234,7 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
 .hr.now{background:var(--bg2);border:1px solid var(--line)}
 .hr .t{font-size:15px;color:var(--mute)}.hr.d0 .t{color:var(--ink);font-weight:700}
 .hr .hi{width:40px;height:40px;display:block;margin:4px auto}
-.hr .v{font-family:"Song Myung",serif;font-size:21px}
+.hr .v{font-family:"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:21px}
 .hr .p{font-size:13px;color:var(--rain);min-height:1.3em}
 .hr .nd{display:block;font-size:12px;color:var(--hot);height:0;overflow:visible;transform:translateY(-14px)}
 
@@ -244,11 +255,11 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
 <style>
 .week{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 8px;scrollbar-width:thin}
 .day{flex:0 0 140px;scroll-snap-align:start;background:var(--bg2);border:1px solid var(--line);border-radius:4px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
-.day .dl{font-family:"Song Myung",serif;font-size:19px}.day.sun .dl{color:var(--hot)}.day.sat .dl{color:var(--cold)}
+.day .dl{font-family:"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:19px}.day.sun .dl{color:var(--hot)}.day.sat .dl{color:var(--cold)}
 .day .dd{font-size:13px;color:var(--mute);margin-top:-4px}
 .day .wf{font-weight:500;min-height:2.6em;line-height:1.3}
 .day .pp{font-size:15px;color:var(--rain);min-height:1.3em}
-.day .tt{font-family:"Song Myung",serif;font-size:23px;white-space:nowrap}.day .tt .mx{color:var(--hot)}.day .tt .mn{color:var(--cold);font-size:18px}
+.day .tt{font-family:"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:23px;white-space:nowrap}.day .tt .mx{color:var(--hot)}.day .tt .mn{color:var(--cold);font-size:18px}
 .rb{position:relative;height:12px;margin:2px 0}.rb i{position:absolute;top:2px;height:8px;border-radius:4px}
 .rb .nr{top:0;height:12px;border:1.5px dashed var(--mute);border-radius:6px}.rb .tr{background:linear-gradient(90deg,var(--cold),var(--hot))}
 .day .nm{font-size:12px;color:var(--mute);line-height:1.4}.day .nm b{font-weight:700}.day .nm .h{color:var(--hot)}.day .nm .c{color:var(--cold)}
@@ -307,7 +318,7 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:10px}
 .card{background:var(--bg2);border:1px solid var(--line);border-top:4px solid var(--line);border-radius:4px;padding:12px 14px}
 .card.hot{border-top-color:var(--hot)}.card.cold{border-top-color:var(--cold)}.card.rain{border-top-color:var(--rain)}.card.snow{border-top-color:var(--snow)}
-.card .k{font-size:14px;color:var(--mute)}.card .v{font-family:"Song Myung",serif;font-size:30px;font-weight:400;line-height:1.15;margin:4px 0}
+.card .k{font-size:14px;color:var(--mute)}.card .v{font-family:"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:30px;font-weight:400;line-height:1.15;margin:4px 0}
 .card .y{font-weight:700}.card .c{font-size:13px;color:var(--mute)}
 .hot .v{color:var(--hot)}.cold .v{color:var(--cold)}.rain .v{color:var(--rain)}.snow .v{color:var(--snow)}
 </style>
@@ -625,7 +636,7 @@ async function renderWeek(my){
       +`<div class="rb">${n?`<i class="nr" style="left:${P(n.tmin)};width:calc(${P(n.tmax)} - ${P(n.tmin)})"></i>`:''}${w.tmax!=null&&w.tmin!=null?`<i class="tr" style="left:${P(w.tmin)};width:calc(${P(w.tmax)} - ${P(w.tmin)})"></i>`:''}</div>`
       +`<div class="wx">${w.tmax!=null?Math.round(w.tmax)+'°':'–'}</div></div>`}).join('');
   const srcs=[...new Set(W.map(w=>w.src))];
-  $('#wsub').textContent=`${station().name} · 기상청 예보`+(Object.keys(N).length?' · 점선 = 평년':'');
+  $('#wsub').textContent=`${station().name}`+(Object.keys(N).length?' · 점선 = 평년':'');
 }
 
 /* ---------- 즐겨찾기 ---------- */
