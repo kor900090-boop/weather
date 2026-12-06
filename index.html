@@ -563,7 +563,7 @@ function slider(el){
       nudged=true;setTimeout(()=>{auto=true;el.scrollTo({left:70,behavior:'smooth'});setTimeout(()=>{el.scrollTo({left:0,behavior:'smooth'});setTimeout(()=>{auto=false},700)},650)},500)}});
   mo.observe(el,{childList:true});
 }
-slider($('#hrs'));
+
 function drawCurve(){
   const box=$('#hrs');box.querySelector('.hcurve')?.remove();
   const cells=[...box.querySelectorAll('.hr')];if(cells.length<2)return;
