@@ -184,9 +184,31 @@ def mode_now():
             items, _ = get('VilageFcstInfoService_2.0/getUltraSrtNcst', dict(pageNo=1, numOfRows=20, base_date=b.strftime('%Y%m%d'), base_time=b.strftime('%H00'), nx=nx, ny=ny))
             if items:
                 d = {i['category']: fnum(i.get('obsrValue')) for i in items}
-                return dict(t=d.get('T1H'), hum=d.get('REH'), wind=d.get('WSD'), rn1=d.get('RN1'), pty=d.get('PTY'), base=b.strftime('%H:00'))
+                out = dict(t=d.get('T1H'), hum=d.get('REH'), wind=d.get('WSD'), rn1=d.get('RN1'), pty=d.get('PTY'), base=b.strftime('%H:00'))
+                out['nc'] = nowcast(nx, ny)
+                return out
             b -= dt.timedelta(hours=1)
         return None
+
+    def nowcast(nx, ny):
+        # 초단기예보: 매시 30분 발표, 앞으로 6시간 (빗방울·뇌전까지 나옴)
+        b = n - dt.timedelta(minutes=15)
+        b = b.replace(minute=30, second=0, microsecond=0) if b.minute >= 30 else (b - dt.timedelta(hours=1)).replace(minute=30, second=0, microsecond=0)
+        for _ in range(2):
+            try:
+                items, _ = get('VilageFcstInfoService_2.0/getUltraSrtFcst', dict(pageNo=1, numOfRows=60, base_date=b.strftime('%Y%m%d'), base_time=b.strftime('%H%M'), nx=nx, ny=ny))
+            except KmaErr:
+                items = []
+            if items:
+                nc = {}
+                for i in items:
+                    k = i['fcstDate'] + i['fcstTime']
+                    c = {'T1H': 'tmp', 'SKY': 'sky', 'PTY': 'pty', 'LGT': 'lgt', 'RN1': 'pcp'}.get(i['category'])
+                    if c:
+                        nc.setdefault(k, {})[c] = pcp(i.get('fcstValue')) if c == 'pcp' else fnum(i.get('fcstValue'))
+                return nc
+            b -= dt.timedelta(hours=1)
+        return {}
 
     res = run_all(one, ST)
     got = {str(k): v for k, v in res.items() if v}

@@ -299,9 +299,21 @@ async function kmaToday(){
   const t=o.t??cur.tmp??null;
   let tmax=f?f.tmax:null,tmin=f?f.tmin:null;
   if(t!=null){tmax=tmax==null?t:Math.max(tmax,t);tmin=tmin==null?t:Math.min(tmin,t)}
-  const pty=o.pty!=null?o.pty:cur.pty,w=o.wind??null,vk=w!=null?w*3.6:null;
+  const nk=Object.keys(o.nc||{}).sort(),cutoff=ymd8(now)+pad(now.getHours())+'00';
+  const ncs=nk.filter(k=>k>=cutoff).map(k=>({k,...o.nc[k]})),nc0=ncs[0]||{};
+  let pty=o.pty>0?o.pty:(nc0.pty>0?nc0.pty:(o.pty!=null?o.pty:cur.pty));
+  const w=o.wind??null,vk=w!=null?w*3.6:null;
+  const skyNow=nc0.sky!=null?nc0.sky:cur.sky;
+  /* 비 알림: 앞으로 6시간 */
+  let hint='';
+  if(ncs.length){
+    const hr=k=>(+k.slice(8,10))+'시';
+    if(pty>0){const e=ncs.find(x=>!(x.pty>0));hint=e?`${hr(e.k)}쯤 그침`:'6시간 넘게 이어짐'}
+    else{const st=ncs.find(x=>x.pty>0);if(st)hint=`${hr(st.k)}쯤 ${PTY[st.pty]||'비'} 시작`}
+  }
+  const lgt=ncs.length&&nc0.lgt>0;
   const feel=t!=null&&vk!=null&&t<=10&&vk>=4.8?13.12+.6215*t-11.37*vk**.16+.3965*t*vk**.16:t;
-  today={t,feel,hum:o.hum??null,desc:pty>0?PTY[pty]:(SKY[cur.sky]||''),wind:w,rn1:o.rn1??null,tmax,tmin,prcp:f?f.prcp:0,snow:f?f.snow:0};
+  today={t,feel,hint,hum:o.hum??null,desc:lgt?'뇌우':pty>0?PTY[pty]:(SKY[skyNow]||''),wind:w,rn1:o.rn1??null,tmax,tmin,prcp:f?f.prcp:0,snow:f?f.snow:0};
   nowUpd=o.base||(N&&N.updated?N.updated.slice(11,16):'');
   const y=new Date(now);y.setDate(y.getDate()-1);
   try{const S=await stnData(s.id),r=(S.rows[pad(y.getMonth()+1)+pad(y.getDate())]||[]).find(a=>a[0]===y.getFullYear());if(r)yday={...toRec(r),src:'관측'}}catch(e){}
@@ -325,6 +337,7 @@ async function loadToday(){
   $('#now').textContent=f1(t.t)+'°';$('#cond').innerHTML=wxIcon(t.desc,'wxi');
   $('#meta').innerHTML=[`<span><b class="h">↑${f1(t.tmax)}°</b> <b class="c">↓${f1(t.tmin)}°</b></span>`,
     t.feel!=null?`<span title="체감온도">${ic('feel','ic','체감')}${f1(t.feel)}°</span>`:'',
+    t.hint?`<span title="앞으로 6시간 비"><b>${ic('rain','ic','비')}${esc(t.hint)}</b></span>`:'',
     `<span title="오늘 예상 강수">${ic('drop','ic','강수')}${f1(t.prcp)}mm</span>`,
     t.hum!=null?`<span title="습도">${ic('hum','ic','습도')}${t.hum}%</span>`:'',
     t.wind!=null?`<span title="바람">${ic('wind','ic','바람')}${f1(t.wind)}m/s</span>`:''].join('')
@@ -367,12 +380,13 @@ async function loadHours(){
   let F=null;try{F=await getData('fcst.json',true)}catch(e){}
   const f=F&&F.date===t8&&F.st&&F.st[s.id];
   if(!f){box.innerHTML='<p class="sub">시간별 예보를 아직 받지 못했어요.</p>';return}
+  let NC={};try{const N=await getData('now.json',true);NC=(N.st&&N.st[s.id]&&N.st[s.id].nc)||{}}catch(e){}
   const hh=pad(now.getHours())+'00',list=[];
   Object.keys(f.hours||{}).sort().filter(t=>t>=hh).forEach(t=>list.push({t,h:f.hours[t],d:0}));
   Object.keys(f.tmr||{}).sort().forEach(t=>list.push({t,h:f.tmr[t],d:1}));
   const rows=list.slice(0,25);
   box.innerHTML=rows.map((r,i)=>{
-    const h=r.h,desc=h.pty>0?PTY[h.pty]:(SKY[h.sky]||''),lbl=i===0?'지금':(+r.t.slice(0,2))+'시';
+    const n=NC[(r.d?ymd8(new Date(now.getTime()+864e5)):t8)+r.t],h=n?{...r.h,...Object.fromEntries(Object.entries(n).filter(([,v])=>v!=null))}:r.h,desc=h.lgt>0?'뇌우':h.pty>0?PTY[h.pty]:(SKY[h.sky]||''),lbl=i===0?'지금':(+r.t.slice(0,2))+'시';
     const mid=r.d===1&&r.t==='0000';
     return `<div class="hr${i===0?' now d0':''}">${mid?'<span class="nd">내일</span>':''}<div class="t">${lbl}</div>${desc?wxIcon(desc,'hi'):'<span class="hi"></span>'}<div class="v">${h.tmp!=null?Math.round(h.tmp)+'°':'–'}</div><div class="p">${h.pop>=20?ic('drop','ic','강수확률')+Math.round(h.pop)+'%':''}</div></div>`}).join('');
 }
