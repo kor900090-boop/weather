@@ -351,19 +351,46 @@ async function loadToday(){
     $('#retry').onclick=loadToday;render();return;
   }
   if(my!==trun)return;
-  const t=today;
+  paintToday();
+  if(today&&today.t==null&&today.tmax==null)today=null;
+  srcInfo();render();
+  applyLive();
+}
+function paintToday(){
+  const t=today;if(!t)return;
   $('#now').textContent=f1(t.t)+'°';$('#cond').innerHTML=wxIcon(t.desc,'wxi');
   $('#meta').innerHTML=[`<span><b class="h">↑${f1(t.tmax)}°</b> <b class="c">↓${f1(t.tmin)}°</b></span>`,
     t.feel!=null?`<span title="체감온도">${ic('feel','ic','체감')}${f1(t.feel)}°</span>`:'',
     t.hint?`<span title="앞으로 6시간 비"><b>${ic('rain','ic','비')}${esc(t.hint)}</b></span>`:'',
+    t.live&&t.live.rn15>0?`<span title="최근 15분 강수"><b>${ic('drop','ic','강수')}15분 ${f1(t.live.rn15)}mm</b></span>`:'',
     `<span title="오늘 예상 강수">${ic('drop','ic','강수')}${f1(t.prcp)}mm</span>`,
-    t.hum!=null?`<span title="습도">${ic('hum','ic','습도')}${t.hum}%</span>`:'',
-    t.wind!=null?`<span title="바람">${ic('wind','ic','바람')}${f1(t.wind)}m/s</span>`:''].join('')
-    +(kerr?`<div class="err">${esc(kerr.message)}</div>`:'');
+    t.hum!=null?`<span title="습도">${ic('hum','ic','습도')}${Math.round(t.hum)}%</span>`:'',
+    t.wind!=null?`<span title="바람">${ic('wind','ic','바람')}${f1(t.wind)}m/s</span>`:''].join('');
   $('#yday').innerHTML=yday?`<span>어제</span><span><b class="h">↑${f1(yday.tmax)}°</b> <b class="c">↓${f1(yday.tmin)}°</b></span><span>${ic('drop','ic','강수')}${f1(yday.prcp)}mm</span>`:'';
-  if(t.t==null&&t.tmax==null)today=null;
-  srcInfo();render();
+  const lv=t.live?` · ${t.live.tm.slice(8,10)}:${t.live.tm.slice(10,12)} 관측 (${t.live.name||'AWS'})`:(nowUpd?` · ${nowUpd} 관측`:'');
+  $('#ldate').textContent=ldateBase+lv;
 }
+
+/* ---------- 실시간 (분 단위 AWS, Cloudflare 중계) ---------- */
+let LIVE='';
+async function loadConfig(){try{const c=await (await fetch('config.json?v='+Date.now())).json();LIVE=String(c.live||'').replace(/\/+$/,'')}catch(e){LIVE=''}}
+async function applyLive(){
+  if(!LIVE||!today)return;
+  try{
+    const r=await fetch(`${LIVE}/now?lat=${(+place.lat).toFixed(4)}&lon=${(+place.lon).toFixed(4)}`);
+    if(!r.ok)return;
+    const o=await r.json();if(o.ta==null||!today)return;
+    const t=today;t.live=o;t.t=o.ta;
+    if(o.hm!=null)t.hum=o.hm;if(o.ws!=null)t.wind=o.ws;
+    if(t.tmax!=null)t.tmax=Math.max(t.tmax,o.ta);if(t.tmin!=null)t.tmin=Math.min(t.tmin,o.ta);
+    const vk=t.wind!=null?t.wind*3.6:null;t.feel=vk!=null&&t.t<=10&&vk>=4.8?13.12+.6215*t.t-11.37*vk**.16+.3965*t.t*vk**.16:t.t;
+    const wet=o.re===1||o.rn15>0;
+    if(wet&&!/비|눈|빗|소나기|뇌/.test(t.desc))t.desc=o.rn15>=1?'비':'빗방울';
+    paintToday();render();
+    try{if(window.Android&&Android.setLive)Android.setLive(LIVE,+place.lat,+place.lon,place.name)}catch(e){}
+  }catch(e){}
+}
+setInterval(()=>{if(document.visibilityState==='visible')applyLive()},120000);
 
 /* ---------- 과거 ---------- */
 function yearsFor(lastS){
@@ -531,7 +558,8 @@ let calMode=LF&&LOK&&store.get('wx:cal')==='lunar'?'lunar':'solar';
 if(!(LF&&LOK))$('#cal').hidden=true;
 document.querySelectorAll('#cal button').forEach(b=>b.onclick=()=>{calMode=b.dataset.c;store.set('wx:cal',calMode);markCal();loadHistory()});
 markCal();
-(()=>{const d=atNoon(todayStr),w='일월화수목금토'[d.getDay()];$('#ldate').textContent=`${d.getMonth()+1}월 ${d.getDate()}일 ${w}요일`+(LF&&LOK?` · ${lunarLabel(lunarOf(d))}`:'')})();
+const ldateBase=(()=>{const d=atNoon(todayStr),w='일월화수목금토'[d.getDay()];return `${d.getMonth()+1}월 ${d.getDate()}일 ${w}요일`+(LF&&LOK?` · ${lunarLabel(lunarOf(d))}`:'')})();
+$('#ldate').textContent=ldateBase;
 
 /* ---------- 왼쪽 메뉴 ---------- */
 function openMenu(){const d=$('#drawer');d.removeAttribute('inert');d.classList.add('open');$('#scrim').classList.add('open');$('#menu').setAttribute('aria-expanded','true');setTimeout(()=>$('#q').focus({preventScroll:true}),250)}
@@ -674,7 +702,7 @@ function drawR(){
 }
 const ro=new ResizeObserver(()=>{drawT();drawR()});ro.observe($('#tc'));ro.observe($('#rc'));
 
-initData().then(()=>{fillStations();srcInfo();loadAll()});
+Promise.all([initData(),loadConfig()]).then(()=>{fillStations();srcInfo();loadAll()});
 setInterval(()=>{if(document.visibilityState==='visible'){loadToday();loadWeek();loadHours()}},15*60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastToday>15*60000)loadToday()});
 }
