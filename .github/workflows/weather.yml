@@ -2,10 +2,11 @@ name: 날씨 자료 받기
 
 on:
   schedule:
-    - cron: '45 * * * *'                       # 매시 45분: 지금 날씨(실황) + 과거 기록 이어받기
+    - cron: '15 * * * *'                       # 매시 15분: 지금 날씨(실황)
+    - cron: '45 * * * *'                       # 매시 45분: 지금 날씨 + 초단기예보 + 과거 기록 이어받기
     - cron: '20 2,5,8,11,14,17,20,23 * * *'    # 하루 8번: 단기예보 (한국 시각 11:20, 14:20 … 08:20)
     - cron: '10 1 * * *'                       # 매일 한국 시각 10:10: 어제 관측값
-    - cron: '15 9,21 * * *'                    # 하루 2번: 중기예보 (한국 시각 06:15, 18:15)
+    - cron: '20 9,10 * * *'                    # 중기예보: 18시 발표분 (한국 시각 18:20, 늦을 때 대비 19:20 한 번 더)
   workflow_dispatch:
     inputs:
       mode:
@@ -24,7 +25,7 @@ concurrency:
 jobs:
   fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
     env:
       KMA_KEY: ${{ secrets.KMA_KEY }}
     steps:
@@ -50,9 +51,10 @@ jobs:
         id: m
         run: |
           case "${{ github.event.schedule }}" in
+            '15 * * * *')    echo "first=now"; echo "later="; echo "skipnc=1" ;;
             '45 * * * *')    echo "first=now"; echo "later=backfill" ;;
             '10 1 * * *')    echo "first=now fcst daily"; echo "later=backfill" ;;
-            '15 9,21 * * *') echo "first=mid now"; echo "later=" ;;
+            '20 9,10 * * *') echo "first=mid now"; echo "later=" ;;
             '')
               case "${{ inputs.mode }}" in
                 all)      echo "first=now fcst mid"; echo "later=backfill daily" ;;
@@ -64,6 +66,8 @@ jobs:
 
       - name: 오늘 날씨·예보 받기
         if: steps.m.outputs.first != ''
+        env:
+          SKIP_NC: ${{ steps.m.outputs.skipnc }}
         run: |
           mkdir -p data
           python3 fetch.py ${{ steps.m.outputs.first }}
@@ -72,10 +76,10 @@ jobs:
         if: always()
         run: bash /tmp/save.sh
 
-      - name: 과거 기록 이어받기 (한 번에 35분까지)
+      - name: 과거 기록 이어받기 (한 번에 20분까지)
         if: steps.m.outputs.later != ''
         env:
-          TIME_BUDGET: '35'
+          TIME_BUDGET: '20'
         run: python3 fetch.py ${{ steps.m.outputs.later }}
 
       - name: 저장하기
