@@ -19,7 +19,9 @@ if '%' in KEY:
     KEY = urllib.parse.unquote(KEY)
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data')
 MAX_CALLS = int(os.environ.get('MAX_CALLS', '9000'))
-WORKERS = int(os.environ.get('WORKERS', '4'))
+WORKERS = int(os.environ.get('WORKERS', '6'))
+TIME_BUDGET = float(os.environ.get('TIME_BUDGET', '0')) * 60  # 분, 0이면 제한 없음
+START = time.time()
 
 ST = [dict(id=a, name=b, lat=c, lon=d) for a, b, c, d in json.loads(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'stations.json'), encoding='utf-8').read())]
 
@@ -75,6 +77,9 @@ def get(path, params):
     for i in range(4):
         with lock:
             if stop_reason:
+                raise Limit(stop_reason)
+            if TIME_BUDGET and time.time() - START > TIME_BUDGET:
+                stop_reason = '이번 실행 시간 한도에 닿아서 다음 실행 때 이어서 받아요'
                 raise Limit(stop_reason)
             if calls >= MAX_CALLS:
                 stop_reason = f'이번 실행의 호출 수({MAX_CALLS})를 다 썼어요'
@@ -410,7 +415,18 @@ def read_station(sid):
 def mode_backfill():
     state = load('backfill.json', {'done': {}}) or {'done': {}}
     yest = (now_kst() - dt.timedelta(days=1)).date()
+    # 예전 실행에서 이미 다 받아 저장한 관측소 파일이 있으면 다시 받지 않는다
+    recent = (yest - dt.timedelta(days=10)).strftime('%Y%m%d')
+    for s in ST:
+        k = str(s['id'])
+        if k not in state['done']:
+            S = load(f'stn/{k}.json')
+            if S and (S.get('last') or '') >= recent:
+                state['done'][k] = S['last']
+    save('backfill.json', state)
     todo = [s for s in ST if str(s['id']) not in state['done']]
+    if not todo:
+        return
     print(f'과거 기록: 남은 관측소 {len(todo)}곳')
 
     def one(s):
@@ -434,6 +450,7 @@ def mode_backfill():
             os.remove(p)
         with lock:
             state['done'][str(s['id'])] = yest.strftime('%Y%m%d')
+            save('backfill.json', state)
         print(f'  {s["name"]}: {len(part["rows"])}일 저장')
         return True
 
