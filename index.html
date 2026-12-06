@@ -76,6 +76,14 @@ button,input,select{font:inherit;font-size:16px;color:var(--ink)}button{min-heig
 .swipe[hidden]{display:none}
 @keyframes sw{50%{transform:translateX(7px)}}
 
+
+/* 맨 위: 메뉴 + 즐겨찾기만 */
+.hbar{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.hbar .menu{flex:none;background:#00000033;border-color:#f5eedc55;color:#f5eedc}
+.hbar .menu span{background:#f5eedc}
+.hbar .favs{margin:0;flex:1;min-width:0}
+.hbar .favs button{background:#00000033;color:#f5eedc;border-color:#f5eedc55;min-height:36px;padding:0 12px}
+.hbar .favs button.on{background:#d9a227;color:#1f1b16;border-color:#d9a227;font-weight:700}
 /* 첫 화면: 산수화 배경 */
 .hero{position:relative;overflow:hidden;color:#f5eedc;background:linear-gradient(180deg,#4e6874 0%,#86999b 70%,#a9b2ab 100%);}
 .hero.night{background:linear-gradient(180deg,#141b27 0%,#26344a 65%,#3a4a5c 100%)}
@@ -150,13 +158,7 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
 .key ol{margin:6px 0 0;padding-left:20px;max-width:75ch}.key a{color:inherit}
 #keymsg{font-weight:700}
 </style>
-<header class="band top" style="padding-top:12px;padding-bottom:4px"><div class="wrap">
-  <div class="titlebar">
-    <button type="button" class="menu" id="menu" aria-label="메뉴 열기" aria-controls="drawer" aria-expanded="false"><span></span><span></span><span></span></button>
-    <h1>조선날씨<span class="seal" aria-hidden="true">日氣</span></h1>
-  </div>
-  <div class="favs" id="favs" aria-label="즐겨찾기 관측소"></div>
-</div></header>
+
 
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" aria-label="메뉴" inert>
@@ -252,6 +254,10 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
   </svg>
   <div class="rainfx" aria-hidden="true"></div>
   <div class="wrap herow">
+    <div class="hbar">
+      <button type="button" class="menu" id="menu" aria-label="메뉴 열기" aria-controls="drawer" aria-expanded="false"><span></span><span></span><span></span></button>
+      <div class="favs" id="favs" aria-label="즐겨찾기 관측소"></div>
+    </div>
     <div class="hplace"><span class="place" id="place">위치를 불러오는 중…</span><button type="button" class="favbtn" id="favbtn">☆ 즐겨찾기</button></div>
     <div class="ldate" id="ldate"></div>
     <div class="nowrow"><div class="now" id="now">–</div><div class="cside"><div id="cond"></div><div class="condtxt" id="condtxt"></div></div></div>
@@ -616,7 +622,7 @@ function renderFavs(){
   const on=isFav()>=0;
   $('#favbtn').textContent=on?'★ 즐겨찾기됨':'☆ 즐겨찾기';$('#favbtn').className='favbtn'+(on?' on':'');
   $('#favbtn').setAttribute('aria-pressed',on);
-  $('#favs').innerHTML=favs.length?favs.map((f,i)=>`<button type="button" data-i="${i}" class="${f.name===place.name&&Math.abs(f.lat-place.lat)<1e-3?'on':''}">★ ${esc(f.name)}</button>`).join(''):'<span class="favhint">☆를 누르면 즐겨찾기가 여기에 생겨요</span>';
+  $('#favs').innerHTML=favs.length?favs.map((f,i)=>`<button type="button" data-i="${i}" class="${f.name===place.name&&Math.abs(f.lat-place.lat)<1e-3?'on':''}">★ ${esc(f.name)}</button>`).join(''):'';
   $('#favs').querySelectorAll('button').forEach(b=>b.onclick=()=>{const f=favs[+b.dataset.i];setPlace({name:f.name,lat:f.lat,lon:f.lon})});
 }
 $('#favbtn').onclick=()=>{
