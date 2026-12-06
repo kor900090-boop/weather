@@ -97,7 +97,19 @@ button,input,select{font:inherit;font-size:16px;color:var(--ink)}button{min-heig
 @keyframes rain{to{background-position:-28px 120px}}
 .herow{position:relative;padding:10px max(5vw,16px) 16px}
 .hero .place{font-family:"Song Myung",serif;font-size:22px}
-.hero .favbtn{background:transparent;color:#f5eedc;border-color:#f5eedc66}.hero .favbtn.on{background:#b5322a;border-color:#b5322a}
+.hero .favbtn{background:transparent;border:0;color:#f5eedc;font-size:24px;line-height:1;min-height:0;height:30px;width:40px;vertical-align:-2px;padding:0;margin-left:2px}
+.hero .favbtn[hidden]{display:none}
+.hbar .favs{scrollbar-width:none}.hbar .favs::-webkit-scrollbar{display:none}
+.hbar .favs .fv{flex:none;display:inline-flex;align-items:center;gap:2px;border:1px solid #f5eedc55;background:#00000033;color:#f5eedc;border-radius:18px;height:36px;font-size:15px;white-space:nowrap}
+.hbar .favs .fv .go{background:transparent;border:0;color:inherit;min-height:34px;padding:0 12px;font:inherit}
+.hbar .favs .fv.on{background:#d9a227;border-color:#d9a227;color:#1f1b16;font-weight:700}
+.hbar .favs .fv.on .go{padding-right:2px}
+.hbar .favs .fv .x{background:transparent;border:0;color:inherit;min-height:34px;width:32px;padding:0;font-size:17px;line-height:1;opacity:.75}
+.dots{display:flex;justify-content:center;gap:7px;margin-top:12px;height:7px}
+.dots i{width:7px;height:7px;border-radius:50%;background:#f5eedc55}.dots i.on{background:#f5eedc;width:18px;border-radius:4px}
+.herow.sl{animation:sl .28s ease-out}.herow.sr{animation:sr .28s ease-out}
+@keyframes sl{from{transform:translateX(40px);opacity:.2}}@keyframes sr{from{transform:translateX(-40px);opacity:.2}}
+
 .hero .ldate{color:#e2d8c2;font-size:14px}
 .hero #now{color:#fff;text-shadow:0 2px 14px #0005}
 .condtxt{font-family:"Song Myung",serif;font-size:21px;line-height:1.1}
@@ -258,10 +270,11 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
       <button type="button" class="menu" id="menu" aria-label="메뉴 열기" aria-controls="drawer" aria-expanded="false"><span></span><span></span><span></span></button>
       <div class="favs" id="favs" aria-label="즐겨찾기 관측소"></div>
     </div>
-    <div class="hplace"><span class="place" id="place">위치를 불러오는 중…</span><button type="button" class="favbtn" id="favbtn">☆ 즐겨찾기</button></div>
+    <div class="hplace"><span class="place" id="place">위치를 불러오는 중…</span><button type="button" class="favbtn" id="favbtn" aria-label="즐겨찾기에 넣기">☆</button></div>
     <div class="ldate" id="ldate"></div>
     <div class="nowrow"><div class="now" id="now">–</div><div class="cside"><div id="cond"></div><div class="condtxt" id="condtxt"></div></div></div>
     <div class="meta chips" id="meta"></div>
+    <div class="dots" id="dots" aria-hidden="true"></div>
   </div>
 </section>
 
@@ -619,17 +632,30 @@ async function renderWeek(my){
 let favs=(store.get('wx:favs')||[]).map(f=>typeof f==='number'?(()=>{const s=ST.find(x=>x.id===f);return s?{name:s.name,lat:s.lat,lon:s.lon}:null})():f).filter(Boolean);
 const isFav=()=>favs.findIndex(f=>f.name===place.name&&Math.abs(f.lat-place.lat)<1e-3);
 function renderFavs(){
-  const on=isFav()>=0;
-  $('#favbtn').textContent=on?'★ 즐겨찾기됨':'☆ 즐겨찾기';$('#favbtn').className='favbtn'+(on?' on':'');
-  $('#favbtn').setAttribute('aria-pressed',on);
-  $('#favs').innerHTML=favs.length?favs.map((f,i)=>`<button type="button" data-i="${i}" class="${f.name===place.name&&Math.abs(f.lat-place.lat)<1e-3?'on':''}">★ ${esc(f.name)}</button>`).join(''):'';
-  $('#favs').querySelectorAll('button').forEach(b=>b.onclick=()=>{const f=favs[+b.dataset.i];setPlace({name:f.name,lat:f.lat,lon:f.lon})});
+  const k=isFav(),on=k>=0;
+  $('#favbtn').hidden=on;
+  $('#favs').innerHTML=favs.map((f,i)=>`<span class="fv${i===k?' on':''}"><button type="button" class="go" data-i="${i}">${esc(f.name)}</button>${i===k?`<button type="button" class="x" data-i="${i}" aria-label="${esc(f.name)} 즐겨찾기 빼기">×</button>`:''}</span>`).join('');
+  $('#favs').querySelectorAll('.go').forEach(b=>b.onclick=()=>goFav(+b.dataset.i));
+  $('#favs').querySelectorAll('.x').forEach(b=>b.onclick=e=>{e.stopPropagation();favs=favs.filter((_,i)=>i!==+b.dataset.i);store.set('wx:favs',favs);renderFavs()});
+  $('#dots').innerHTML=favs.length>1&&on?favs.map((_,i)=>`<i class="${i===k?'on':''}"></i>`).join(''):'';
+  $('#favs .fv.on')?.scrollIntoView({block:'nearest',inline:'center'});
+}
+function goFav(i,dir){
+  const f=favs[i];if(!f)return;
+  if(dir){const w=$('.herow');w.classList.remove('sl','sr');void w.offsetWidth;w.classList.add(dir>0?'sl':'sr')}
+  setPlace({name:f.name,lat:f.lat,lon:f.lon});
 }
 $('#favbtn').onclick=()=>{
-  const k=isFav();
-  favs=k>=0?favs.filter((_,i)=>i!==k):[...favs,{name:place.name,lat:place.lat,lon:place.lon}];
-  store.set('wx:favs',favs);renderFavs();
+  if(isFav()<0){favs=[...favs,{name:place.name,lat:place.lat,lon:place.lon}];store.set('wx:favs',favs)}
+  renderFavs();
 };
+/* 그림 영역을 옆으로 밀면 다음/이전 즐겨찾기 */
+{let x0=null,y0=0;const h=$('#hero');
+ h.addEventListener('touchstart',e=>{if(e.target.closest('.favs'))return x0=null;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+ h.addEventListener('touchend',e=>{if(x0==null||favs.length<1)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;
+   if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.5)return;
+   const k=isFav(),n=favs.length,d=dx<0?1:-1;
+   const i=k<0?(d>0?0:n-1):(k+d+n)%n;if(k>=0&&n<2)return;goFav(i,d)},{passive:true});}
 /* ---------- 글자 크기 ---------- */
 function markZoom(){const z=String(document.documentElement.style.zoom||'1.15');document.querySelectorAll('.zoom button').forEach(b=>{const on=b.dataset.z===z;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})}
 document.querySelectorAll('.zoom button').forEach(b=>b.onclick=()=>{document.documentElement.style.zoom=b.dataset.z;try{localStorage.setItem('wx:zoom',b.dataset.z)}catch(e){}markZoom();drawT();drawR()});
