@@ -443,7 +443,7 @@ async function kmaToday(){
 /* ---------- 오늘 ---------- */
 async function loadToday(){
   const my=++trun;today=null;yday=null;lastToday=Date.now();
-  $('#place').textContent=place.name===station().name?`${place.name} 관측소`:`${place.name} · ${station().name} 관측소 기준`;
+  $('#place').textContent=plainName(place.name);
   $('#now').textContent='–';$('#cond').innerHTML='';$('#yday').textContent='';$('#meta').textContent='…';
   let kerr=null;
   try{
@@ -640,12 +640,13 @@ async function renderWeek(my){
 }
 
 /* ---------- 즐겨찾기 ---------- */
+const plainName=n=>String(n||'').replace(/\s*관측소$/,'');
 let favs=(store.get('wx:favs')||[]).map(f=>typeof f==='number'?(()=>{const s=ST.find(x=>x.id===f);return s?{name:s.name,lat:s.lat,lon:s.lon}:null})():f).filter(Boolean);
 const isFav=()=>favs.findIndex(f=>f.name===place.name&&Math.abs(f.lat-place.lat)<1e-3);
 function renderFavs(){
   const k=isFav(),on=k>=0;
   $('#favbtn').hidden=on;
-  $('#favs').innerHTML=favs.map((f,i)=>`<span class="fv${i===k?' on':''}"><button type="button" class="go" data-i="${i}">${esc(f.name)}</button>${i===k?`<button type="button" class="x" data-i="${i}" aria-label="${esc(f.name)} 즐겨찾기 빼기">×</button>`:''}</span>`).join('');
+  $('#favs').innerHTML=favs.map((f,i)=>`<span class="fv${i===k?' on':''}"><button type="button" class="go" data-i="${i}">${esc(plainName(f.name))}</button>${i===k?`<button type="button" class="x" data-i="${i}" aria-label="${esc(plainName(f.name))} 즐겨찾기 빼기">×</button>`:''}</span>`).join('');
   $('#favs').querySelectorAll('.go').forEach(b=>b.onclick=()=>goFav(+b.dataset.i));
   $('#favs').querySelectorAll('.x').forEach(b=>b.onclick=e=>{e.stopPropagation();favs=favs.filter((_,i)=>i!==+b.dataset.i);store.set('wx:favs',favs);renderFavs()});
   $('#favs .fv.on')?.scrollIntoView({block:'nearest',inline:'center'});
