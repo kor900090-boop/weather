@@ -655,22 +655,27 @@ function render(){
   $('#cards').innerHTML=cards.map(([c,i,k,v,y,n])=>`<div class="card ${c}"><div class="k">${ic(i)}${esc(k)}</div><div class="v">${esc(v)}</div>${y?`<div class="y">${y}년</div>`:''}${n?`<div class="c">${esc(n)}</div>`:''}</div>`).join('');
 
   if(hi&&lo){
-    const t=isToday()?today:null;
+    /* 오늘이면 오늘 값, 다른 날짜면 그 해 그날의 실제 기록과 비교 */
+    let t=null,tl='오늘',own=null;
+    if(isToday())t=today;
+    else{const sy=lun?lunarOf(atNoon(sel)).y:+sel.slice(0,4);own=D.find(r=>r.year===sy&&r.tmax!=null&&r.tmin!=null);if(own){t=own;tl=`${sy}년`}}
     const lo2=Math.min(lo.tmin,t?t.tmin:99)-1,hi2=Math.max(hi.tmax,t?t.tmax:-99)+1;
     const P=v=>((v-lo2)/(hi2-lo2)*100).toFixed(2)+'%';
     let g=`<div class="track"></div><div class="norm" style="left:${P(nMin)};width:calc(${P(nMax)} - ${P(nMin)})"></div>`;
-    if(t)g+=`<div class="tday" style="left:${P(t.tmin)};width:calc(${P(t.tmax)} - ${P(t.tmin)})"></div><div class="mk up" style="left:${P((t.tmin+t.tmax)/2)}"><b>오늘</b>${f1(t.tmin)}~${f1(t.tmax)}°</div>`;
+    if(t)g+=`<div class="tday" style="left:${P(t.tmin)};width:calc(${P(t.tmax)} - ${P(t.tmin)})"></div><div class="mk up" style="left:${P((t.tmin+t.tmax)/2)}"><b>${tl}</b>${f1(t.tmin)}~${f1(t.tmax)}°</div>`;
     g+=`<div class="mk dn l" style="left:${P(lo.tmin)};color:var(--cold)"><b>${f1(lo.tmin)}°</b>역대 최저 ${lo.year}</div><div class="mk dn r" style="left:${P(hi.tmax)};color:var(--hot)"><b>${f1(hi.tmax)}°</b>역대 최고 ${hi.year}</div>`;
     $('#gauge').innerHTML=g;
+    $('.legend span:first-child').innerHTML=`<i style="background:var(--ink)"></i>${t?tl:'오늘'}`;
     if(t){
-      const rk=D.filter(r=>r.tmax>t.tmax).length+1,rkL=D.filter(r=>r.tmin<t.tmin).length+1;
-      const dif=t.tmax-nMax,word=Math.abs(dif)<.5?'평년과 비슷해요':dif>0?`평년보다 <b>${f1(dif)}° 높아요</b>`:`평년보다 <b>${f1(-dif)}° 낮아요</b>`;
+      const pool=own?D.filter(r=>r!==own):D,n=pool.length+1;
+      const rk=pool.filter(r=>r.tmax>t.tmax).length+1,rkL=pool.filter(r=>r.tmin<t.tmin).length+1;
+      const dif=t.tmax-nMax;
       const dTx=Math.abs(dif)<.5?'평년 수준':dif>0?`평년보다 <b class="h">▲${f1(dif)}°</b>`:`평년보다 <b class="c">▼${f1(-dif)}°</b>`;
-      let s=`${dTx}<br>${D.length+1}해 중 따뜻한 순 <b>${rk}위</b> · 추운 순 <b>${rkL}위</b>`;
-      if(t.tmax>hi.tmax)s+='<br><b class="h">역대 가장 따뜻!</b>';
-      if(t.tmin<lo.tmin)s+='<br><b class="c">역대 가장 추움!</b>';
+      let s=(own?`<b>${tl} ${lbl}</b> · ${ic('drop','ic','강수')}${f1(own.prcp)}mm<br>`:'')+`${dTx}<br>${n}해 중 따뜻한 순 <b>${rk}위</b> · 추운 순 <b>${rkL}위</b>`;
+      if(rk===1)s+='<br><b class="h">역대 가장 따뜻!</b>';
+      if(rkL===1)s+='<br><b class="c">역대 가장 추움!</b>';
       $('#say').innerHTML=s;
-    }else $('#say').textContent='';
+    }else $('#say').innerHTML=`<b>${lbl}</b> 역대 기록이에요.<br>${D.length}해 · 평년 ↑${f1(nMax)}° ↓${f1(nMin)}°`;
   }
 
   const decs={};D.forEach(r=>{const k=Math.floor(r.year/10)*10;(decs[k]=decs[k]||[]).push(r)});
