@@ -348,13 +348,27 @@ def near_city(s):
 
 
 def mode_mid():
+    # 2026-11-26부터 중기예보는 하루 한 번(18시)만 발표된다. 최근 24시간 자료만 주므로
+    # 오늘 18시 발표분(18:10 이후) → 어제 18시 발표분 순서로 자료가 있는 것을 쓴다.
     n = now_kst()
+    cands = []
     if n.hour * 60 + n.minute >= 18 * 60 + 10:
-        tm = n.replace(hour=18, minute=0, second=0, microsecond=0)
-    elif n.hour * 60 + n.minute >= 6 * 60 + 10:
-        tm = n.replace(hour=6, minute=0, second=0, microsecond=0)
-    else:
-        tm = (n - dt.timedelta(days=1)).replace(hour=18, minute=0, second=0, microsecond=0)
+        cands.append(n.replace(hour=18, minute=0, second=0, microsecond=0))
+    cands.append((n - dt.timedelta(days=1)).replace(hour=18, minute=0, second=0, microsecond=0))
+    tm = None
+    for c in cands:
+        try:
+            items, _ = get('MidFcstInfoService/getMidTa', dict(pageNo=1, numOfRows=10, regId=MID[0][3], tmFc=c.strftime('%Y%m%d%H00')))
+        except KmaErr as e:
+            print(f'  중기예보 {c:%m-%d %H}시 발표 확인 실패: {e}')
+            items = []
+        if items:
+            tm = c
+            break
+        print(f'  중기예보 {c:%m-%d %H}시 발표: 자료 없음')
+    if tm is None:
+        print('중기예보: 최근 발표분을 찾지 못했어요')
+        return
     tmfc = tm.strftime('%Y%m%d%H00')
     base = tm.date()
 
@@ -366,13 +380,6 @@ def mode_mid():
             return None
         return items[0] if items else None
 
-    # 원인 확인용: 첫 도시의 기상청 응답을 그대로 기록에 남긴다 (인증키는 가림)
-    try:
-        q = dict(serviceKey=KEY, pageNo=1, numOfRows=10, dataType='JSON', regId=MID[0][3], tmFc=tmfc)
-        with urllib.request.urlopen(BASE + 'MidFcstInfoService/getMidTa?' + urllib.parse.urlencode(q), timeout=40) as r:
-            print('  중기예보 응답 확인 (tmFc=' + tmfc + '):', r.read().decode('utf-8', 'replace')[:400].replace(KEY, '***'))
-    except Exception as e:
-        print('  중기예보 응답 확인 실패:', e)
     with ThreadPoolExecutor(WORKERS) as ex:
         ta = dict(zip([c[3] for c in MID], ex.map(lambda c: one_item('getMidTa', c[3]), MID)))
         lands = sorted({c[4] for c in MID})
