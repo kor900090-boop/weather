@@ -1,0 +1,60 @@
+name: 날씨 자료 받기
+
+on:
+  schedule:
+    - cron: '45 * * * *'                       # 매시 45분: 지금 날씨(실황)
+    - cron: '20 2,5,8,11,14,17,20,23 * * *'    # 하루 8번: 단기예보 (한국 시각 11:20, 14:20 … 08:20)
+    - cron: '10 1 * * *'                       # 매일 한국 시각 10:10: 어제 관측값 + 과거 기록 이어받기
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: '무엇을 받을까요'
+        type: choice
+        options: [all, now, fcst, daily, backfill]
+        default: all
+
+permissions:
+  contents: write
+
+concurrency:
+  group: weather-data
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 받을 자료 정하기
+        id: m
+        run: |
+          case "${{ github.event.schedule }}" in
+            '45 * * * *') echo "mode=now" >> "$GITHUB_OUTPUT" ;;
+            '10 1 * * *') echo "mode=now fcst backfill daily" >> "$GITHUB_OUTPUT" ;;
+            '')           echo "mode=${{ inputs.mode }}" >> "$GITHUB_OUTPUT" ;;
+            *)            echo "mode=fcst now" >> "$GITHUB_OUTPUT" ;;
+          esac
+
+      - name: 기상청에서 받기
+        env:
+          KMA_KEY: ${{ secrets.KMA_KEY }}
+        run: |
+          mkdir -p data
+          python3 fetch.py ${{ steps.m.outputs.mode }}
+
+      - name: 저장하기
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p data
+          git add -A data
+          if git diff --cached --quiet; then echo "바뀐 자료 없음"; exit 0; fi
+          git commit -q -m "날씨 자료 $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M')"
+          for i in 1 2 3 4 5; do
+            git pull -q --rebase -X theirs && git push -q && exit 0
+            sleep $((i*5))
+          done
+          exit 1
