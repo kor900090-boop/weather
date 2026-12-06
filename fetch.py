@@ -1,0 +1,385 @@
+#!/usr/bin/env python3
+"""기상청 공공데이터포털 자료를 받아 data/ 폴더에 저장한다 (GitHub Actions에서 실행).
+
+사용: python3 fetch.py now fcst daily backfill
+  now      : 전국 관측소 위치의 초단기실황 (지금 기온·습도·바람)  -> data/now.json
+  fcst     : 단기예보 (오늘 최고·최저·강수·하늘)                    -> data/fcst.json
+  backfill : 관측소별 과거 일자료 전체 (여러 번에 나눠 받아도 이어서 받음) -> data/stn/<번호>.json
+  daily    : 최근 10일 일자료로 관측소 파일 갱신 (어제 관측값 추가)
+환경변수: KMA_KEY (공공데이터포털 일반 인증키)
+"""
+import datetime as dt, json, math, os, sys, threading, time, urllib.parse, urllib.request
+from concurrent.futures import ThreadPoolExecutor
+
+KST = dt.timezone(dt.timedelta(hours=9))
+BASE = os.environ.get('KMA_BASE', 'https://apis.data.go.kr/1360000/')
+KEY = os.environ.get('KMA_KEY', '').strip()
+if '%' in KEY:
+    KEY = urllib.parse.unquote(KEY)
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data')
+MAX_CALLS = int(os.environ.get('MAX_CALLS', '9000'))
+WORKERS = int(os.environ.get('WORKERS', '4'))
+
+ST = [dict(id=a, name=b, lat=c, lon=d) for a, b, c, d in json.loads(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'stations.json'), encoding='utf-8').read())]
+
+lock = threading.Lock()
+calls = 0
+stop_reason = None
+
+
+class Limit(Exception):
+    pass
+
+
+class KmaErr(Exception):
+    pass
+
+
+def now_kst():
+    return dt.datetime.now(KST)
+
+
+def fnum(v):
+    try:
+        x = float(v)
+    except (TypeError, ValueError):
+        return None
+    return None if abs(x) >= 900 else x
+
+
+def save(name, obj):
+    p = os.path.join(ROOT, name)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    tmp = p + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(obj, f, ensure_ascii=False, separators=(',', ':'))
+    os.replace(tmp, p)
+
+
+def load(name, default=None):
+    try:
+        with open(os.path.join(ROOT, name), encoding='utf-8') as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return default
+
+
+def get(path, params):
+    """기상청 API 호출. (items, totalCount) 를 돌려준다."""
+    global calls, stop_reason
+    q = dict(params)
+    q['serviceKey'] = KEY
+    q.setdefault('dataType', 'JSON')
+    url = BASE + path + '?' + urllib.parse.urlencode(q)
+    for i in range(4):
+        with lock:
+            if stop_reason:
+                raise Limit(stop_reason)
+            if calls >= MAX_CALLS:
+                stop_reason = f'이번 실행의 호출 수({MAX_CALLS})를 다 썼어요'
+                raise Limit(stop_reason)
+            calls += 1
+        try:
+            with urllib.request.urlopen(url, timeout=40) as r:
+                text = r.read().decode('utf-8', 'replace')
+        except Exception as e:  # 네트워크 오류는 잠시 쉬고 다시
+            if i == 3:
+                raise KmaErr(f'접속 실패: {e}')
+            time.sleep(3 * (i + 1))
+            continue
+        try:
+            j = json.loads(text)
+        except ValueError:
+            if 'LIMITED_NUMBER' in text:
+                with lock:
+                    stop_reason = '오늘 기상청 호출 한도를 다 썼어요'
+                raise Limit(stop_reason)
+            if 'SERVICE_KEY' in text or 'ACCESS_DENIED' in text:
+                with lock:
+                    stop_reason = '인증키 오류: ' + text[:300]
+                raise Limit(stop_reason)
+            if i < 3:
+                time.sleep(3 * (i + 1))
+                continue
+            raise KmaErr('알 수 없는 응답: ' + text[:300])
+        h = (j.get('response') or {}).get('header') or {}
+        code = h.get('resultCode')
+        if code == '00':
+            body = j['response'].get('body') or {}
+            items = body.get('items')
+            items = items.get('item', []) if isinstance(items, dict) else []
+            if isinstance(items, dict):
+                items = [items]
+            return items, int(body.get('totalCount') or len(items))
+        if code == '03':
+            return [], 0
+        if code == '22':
+            with lock:
+                stop_reason = '오늘 기상청 호출 한도를 다 썼어요'
+            raise Limit(stop_reason)
+        if code in ('30', '31', '32', '20'):
+            with lock:
+                stop_reason = f'인증키 오류 {code} {h.get("resultMsg")}'
+            raise Limit(stop_reason)
+        if i < 3:
+            time.sleep(3 * (i + 1))
+            continue
+        raise KmaErr(f'{code} {h.get("resultMsg")}')
+    raise KmaErr('응답 없음')
+
+
+def to_xy(lat, lon):
+    R = math.pi / 180
+    re_, s1, s2, olon, olat = 6371.00877 / 5, 30 * R, 60 * R, 126 * R, 38 * R
+    sn = math.log(math.cos(s1) / math.cos(s2)) / math.log(math.tan(math.pi * .25 + s2 * .5) / math.tan(math.pi * .25 + s1 * .5))
+    sf = math.tan(math.pi * .25 + s1 * .5) ** sn * math.cos(s1) / sn
+    ro = re_ * sf / math.tan(math.pi * .25 + olat * .5) ** sn
+    ra = re_ * sf / math.tan(math.pi * .25 + lat * R * .5) ** sn
+    th = lon * R - olon
+    if th > math.pi:
+        th -= 2 * math.pi
+    if th < -math.pi:
+        th += 2 * math.pi
+    th *= sn
+    return int(math.floor(ra * math.sin(th) + 43 + .5)), int(math.floor(ro - ra * math.cos(th) + 136 + .5))
+
+
+def run_all(fn, items):
+    out = {}
+    with ThreadPoolExecutor(WORKERS) as ex:
+        for k, v in zip(items, ex.map(lambda s: safe(fn, s), items)):
+            out[k['id']] = v
+    return out
+
+
+def safe(fn, s):
+    try:
+        return fn(s)
+    except Limit:
+        return None
+    except KmaErr as e:
+        print(f'  {s["name"]}({s["id"]}): {e}')
+        return None
+
+
+# ---------------- 실황 ----------------
+def mode_now():
+    n = now_kst()
+    base = (n - dt.timedelta(minutes=40)).replace(minute=0, second=0, microsecond=0)
+
+    def one(s):
+        nx, ny = to_xy(s['lat'], s['lon'])
+        b = base
+        for _ in range(3):
+            items, _ = get('VilageFcstInfoService_2.0/getUltraSrtNcst', dict(pageNo=1, numOfRows=20, base_date=b.strftime('%Y%m%d'), base_time=b.strftime('%H00'), nx=nx, ny=ny))
+            if items:
+                d = {i['category']: fnum(i.get('obsrValue')) for i in items}
+                return dict(t=d.get('T1H'), hum=d.get('REH'), wind=d.get('WSD'), rn1=d.get('RN1'), pty=d.get('PTY'), base=b.strftime('%H:00'))
+            b -= dt.timedelta(hours=1)
+        return None
+
+    res = run_all(one, ST)
+    got = {str(k): v for k, v in res.items() if v}
+    if not got:
+        print('실황: 받은 곳이 없어 저장하지 않았어요')
+        return
+    old = load('now.json', {}) or {}
+    for k, v in (old.get('st') or {}).items():  # 이번에 못 받은 곳은 이전 값 유지
+        got.setdefault(k, v)
+    save('now.json', dict(updated=n.strftime('%Y-%m-%dT%H:%M'), st=got))
+    print(f'실황: {sum(1 for v in res.values() if v)}/{len(ST)}곳')
+
+
+# ---------------- 단기예보 ----------------
+def pcp(v):
+    v = str(v or '')
+    if not v or '없음' in v:
+        return 0.0
+    num = ''.join(ch if (ch.isdigit() or ch == '.') else ' ' for ch in v).split()
+    if not num:
+        return 0.0
+    x = float(num[0])
+    return x / 2 if '미만' in v else x
+
+
+def mode_fcst():
+    n = now_kst()
+    cands = []
+    for back in (0, 1):
+        day = (n - dt.timedelta(days=back)).date()
+        for h in (23, 20, 17, 14, 11, 8, 5, 2):
+            t = dt.datetime(day.year, day.month, day.day, h, 15, tzinfo=KST)
+            if t <= n:
+                cands.append(t)
+    base = max(cands)
+    today = n.strftime('%Y%m%d')
+    old = load('fcst.json', {}) or {}
+    oldst = old.get('st', {}) if old.get('date') == today else {}
+
+    def one(s):
+        nx, ny = to_xy(s['lat'], s['lon'])
+        items, _ = get('VilageFcstInfoService_2.0/getVilageFcst', dict(pageNo=1, numOfRows=1000, base_date=base.strftime('%Y%m%d'), base_time=base.strftime('%H00'), nx=nx, ny=ny))
+        items = [i for i in items if i.get('fcstDate') == today]
+        if not items:
+            return None
+        prev = oldst.get(str(s['id'])) or {}
+        if prev.get('tmin') is None and not any(i['category'] == 'TMN' for i in items) and n.hour >= 3:
+            # 오늘 아침 최저기온(TMN)은 02시 발표에만 있어서, 처음 받을 때는 02시 발표를 한 번 더 받는다
+            early, _ = get('VilageFcstInfoService_2.0/getVilageFcst', dict(pageNo=1, numOfRows=1000, base_date=today, base_time='0200', nx=nx, ny=ny))
+            later = {(i['category'], i['fcstTime']) for i in items}
+            items = [i for i in early if i.get('fcstDate') == today and (i['category'], i['fcstTime']) not in later] + items
+        hours = {k: dict(v) for k, v in (prev.get('hours') or {}).items()}
+        tmx = tmn = None
+        for i in items:
+            c, t, v = i['category'], i['fcstTime'], i.get('fcstValue')
+            hr = hours.setdefault(t, {})
+            if c == 'TMP':
+                hr['tmp'] = fnum(v)
+            elif c == 'SKY':
+                hr['sky'] = fnum(v)
+            elif c == 'PTY':
+                hr['pty'] = fnum(v)
+            elif c == 'PCP':
+                hr['pcp'] = pcp(v)
+            elif c == 'SNO':
+                hr['sno'] = pcp(v)
+            elif c == 'TMX':
+                tmx = fnum(v)
+            elif c == 'TMN':
+                tmn = fnum(v)
+        temps = [h['tmp'] for h in hours.values() if h.get('tmp') is not None]
+        tmax = tmx if tmx is not None else prev.get('tmax', max(temps) if temps else None)
+        tmin = tmn if tmn is not None else prev.get('tmin', min(temps) if temps else None)
+        return dict(tmax=tmax, tmin=tmin, prcp=round(sum(h.get('pcp', 0) or 0 for h in hours.values()), 1),
+                    snow=round(sum(h.get('sno', 0) or 0 for h in hours.values()), 1), hours=hours)
+
+    res = run_all(one, ST)
+    st = {str(k): v for k, v in res.items() if v}
+    if not st and not oldst:
+        print('단기예보: 받은 곳이 없어 저장하지 않았어요')
+        return
+    for k, v in oldst.items():
+        st.setdefault(k, v)
+    save('fcst.json', dict(date=today, base=base.strftime('%Y-%m-%dT%H:00'), updated=n.strftime('%Y-%m-%dT%H:%M'), st=st))
+    print(f'단기예보({base:%m-%d %H}시 발표): {sum(1 for v in res.values() if v)}/{len(ST)}곳')
+
+
+# ---------------- 관측소 일자료 ----------------
+ASOS = 'AsosDalyInfoService/getWthrDataList'
+
+
+def rec(it):
+    return [fnum(it.get('maxTa')), fnum(it.get('minTa')), fnum(it.get('avgTa')), fnum(it.get('sumRn')) or 0.0,
+            fnum(it.get('ddMefs')) or 0.0, fnum(it.get('maxWs'))]
+
+
+def asos_range(sid, start, end):
+    """start~end(YYYYMMDD) 일자료를 {YYYYMMDD: rec}로."""
+    out, page = {}, 1
+    while True:
+        items, total = get(ASOS, dict(pageNo=page, numOfRows=999, dataCd='ASOS', dateCd='DAY', startDt=start, endDt=end, stnIds=sid))
+        for it in items:
+            d = str(it.get('tm', '')).replace('-', '')
+            if len(d) == 8:
+                r = rec(it)
+                if r[0] is not None or r[1] is not None:
+                    out[d] = r
+        if not items or page * 999 >= total:
+            return out
+        page += 1
+
+
+def write_station(s, flat):
+    rows = {}
+    for d in sorted(flat):
+        rows.setdefault(d[4:], []).append([int(d[:4])] + flat[d])
+    days = sorted(flat)
+    save(f'stn/{s["id"]}.json', dict(id=s['id'], name=s['name'], first=days[0] if days else None, last=days[-1] if days else None, rows=rows))
+
+
+def read_station(sid):
+    S = load(f'stn/{sid}.json')
+    if not S:
+        return None
+    flat = {}
+    for md, arr in S['rows'].items():
+        for a in arr:
+            flat[f'{a[0]:04d}{md}'] = a[1:]
+    return flat
+
+
+def mode_backfill():
+    state = load('backfill.json', {'done': {}}) or {'done': {}}
+    yest = (now_kst() - dt.timedelta(days=1)).date()
+    todo = [s for s in ST if str(s['id']) not in state['done']]
+    print(f'과거 기록: 남은 관측소 {len(todo)}곳')
+
+    def one(s):
+        part = load(f'tmp/{s["id"]}.json', {'next': 1900, 'rows': {}})
+        y = part['next']
+        try:
+            while y <= yest.year:
+                end = min(dt.date(y + 9, 12, 31), yest)
+                part['rows'].update(asos_range(s['id'], f'{y}0101', end.strftime('%Y%m%d')))
+                y += 10
+                part['next'] = y
+        except (Limit, KmaErr) as e:
+            save(f'tmp/{s["id"]}.json', part)
+            if isinstance(e, KmaErr):
+                print(f'  {s["name"]}: {e} (다음에 이어서 받아요)')
+            return False
+        if part['rows']:
+            write_station(s, part['rows'])
+        p = os.path.join(ROOT, 'tmp', f'{s["id"]}.json')
+        if os.path.exists(p):
+            os.remove(p)
+        with lock:
+            state['done'][str(s['id'])] = yest.strftime('%Y%m%d')
+        print(f'  {s["name"]}: {len(part["rows"])}일 저장')
+        return True
+
+    with ThreadPoolExecutor(WORKERS) as ex:
+        list(ex.map(one, todo))
+    save('backfill.json', state)
+    print(f'과거 기록: 완료 {len(state["done"])}/{len(ST)}곳')
+
+
+def mode_daily():
+    state = load('backfill.json', {'done': {}}) or {'done': {}}
+    n = now_kst().date()
+    start, end = (n - dt.timedelta(days=10)).strftime('%Y%m%d'), (n - dt.timedelta(days=1)).strftime('%Y%m%d')
+    ready = [s for s in ST if str(s['id']) in state['done']]
+
+    def one(s):
+        new = asos_range(s['id'], start, end)
+        if not new:
+            return 0
+        flat = read_station(s['id']) or {}
+        flat.update(new)
+        write_station(s, flat)
+        return len(new)
+
+    res = run_all(one, ready)
+    print(f'어제 관측값: {sum(1 for v in res.values() if v)}/{len(ready)}곳 갱신')
+
+
+def main():
+    if not KEY:
+        sys.exit('KMA_KEY(인증키)가 없어요. GitHub 저장소 Settings → Secrets → Actions에 KMA_KEY를 넣어 주세요.')
+    modes = sys.argv[1:] or ['now']
+    if 'all' in modes:
+        modes = ['now', 'fcst', 'backfill', 'daily']
+    fns = dict(now=mode_now, fcst=mode_fcst, backfill=mode_backfill, daily=mode_daily)
+    for m in modes:
+        if stop_reason:
+            break
+        fns[m]()
+    print(f'기상청 호출 {calls}번')
+    if stop_reason:
+        print('멈춘 이유:', stop_reason)
+        if '인증키' in stop_reason:
+            sys.exit(1)
+
+
+if __name__ == '__main__':
+    main()
