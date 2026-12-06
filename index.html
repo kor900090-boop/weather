@@ -35,6 +35,12 @@ button,input,select{font:inherit;font-size:16px;color:var(--ink)}button{min-heig
 .top button{background:transparent;color:var(--bg);border-color:color-mix(in srgb,var(--bg) 40%,transparent)}
 .bar .go{background:var(--hot);border-color:var(--hot);color:#fff;font-weight:700}
 #results{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.favs{display:flex;gap:8px;margin-top:12px;overflow-x:auto;padding-bottom:2px}
+.favs:empty{display:none}
+.favs button{flex:none;min-height:38px;font-size:15px;border-radius:99px;padding:0 16px}
+.top .favs button.on{background:var(--bg);color:var(--ink);border-color:var(--bg);font-weight:700}
+.favbtn{min-height:36px;font-size:14px;margin-left:10px;padding:0 12px;border-radius:99px;vertical-align:middle}
+.favbtn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 #results button{min-height:38px;font-size:14px}
 .src{margin-top:12px;font-size:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .pill{display:inline-block;padding:3px 10px;border-radius:99px;background:color-mix(in srgb,var(--bg) 16%,transparent);font-weight:500}
@@ -56,6 +62,7 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
     <select id="stn" aria-label="기상청 관측소" hidden></select>
   </form>
   <div id="results"></div>
+  <div class="favs" id="favs" aria-label="즐겨찾기 관측소"></div>
   <div class="src"><span class="pill" id="srcpill">자료 확인 중…</span><span id="srctext"></span></div>
 </div></header>
 
@@ -81,7 +88,7 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
 </style>
 <section class="band"><div class="wrap today">
   <div>
-    <div class="place" id="place">위치를 불러오는 중…</div>
+    <div><span class="place" id="place">위치를 불러오는 중…</span><button type="button" class="favbtn" id="favbtn">☆ 즐겨찾기</button></div>
     <div class="now" id="now">–</div>
     <div class="cond" id="cond"></div>
     <div class="meta" id="meta"></div>
@@ -268,7 +275,7 @@ async function loadHistory(){
     }
   }
 }
-function loadAll(){loadToday();loadHistory();loadWeek();try{if(window.Android&&Android.setStation)Android.setStation(station().id,station().name)}catch(e){}}
+function loadAll(){renderFavs();loadToday();loadHistory();loadWeek();try{if(window.Android&&Android.setStation)Android.setStation(station().id,station().name)}catch(e){}}
 
 
 /* ---------- 앞으로 10일 ---------- */
@@ -310,6 +317,21 @@ async function renderWeek(my){
 $('#wprev').onclick=()=>$('#week').scrollBy({left:-$('#week').clientWidth*.8,behavior:'smooth'});
 $('#wnext').onclick=()=>$('#week').scrollBy({left:$('#week').clientWidth*.8,behavior:'smooth'});
 $('#week').addEventListener('keydown',e=>{if(e.key==='ArrowRight')$('#wnext').click();if(e.key==='ArrowLeft')$('#wprev').click()});
+
+/* ---------- 즐겨찾기 ---------- */
+let favs=(store.get('wx:favs')||[]).filter(id=>ST.some(s=>s.id===id));
+function renderFavs(){
+  const cur=station().id,on=favs.includes(cur);
+  $('#favbtn').textContent=on?'★ 즐겨찾기됨':'☆ 즐겨찾기';$('#favbtn').className='favbtn'+(on?' on':'');
+  $('#favbtn').setAttribute('aria-pressed',on);
+  $('#favs').innerHTML=favs.map(id=>{const s=ST.find(x=>x.id===id);return `<button type="button" data-id="${id}" class="${id===cur?'on':''}">★ ${esc(s.name)}</button>`}).join('');
+  $('#favs').querySelectorAll('button').forEach(b=>b.onclick=()=>{const s=ST.find(x=>x.id===+b.dataset.id);setPlace({name:s.name,lat:s.lat,lon:s.lon})});
+}
+$('#favbtn').onclick=()=>{
+  const id=station().id;
+  favs=favs.includes(id)?favs.filter(x=>x!==id):[...favs,id];
+  store.set('wx:favs',favs);renderFavs();
+};
 /* ---------- 자료 출처 ---------- */
 function srcInfo(){
   $('#srcpill').textContent='기상청 관측값';$('#srcpill').className='pill kma';
