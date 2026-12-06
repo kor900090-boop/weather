@@ -175,7 +175,9 @@ def safe(fn, s):
 # ---------------- 실황 ----------------
 def mode_now():
     n = now_kst()
-    base = (n - dt.timedelta(minutes=40)).replace(minute=0, second=0, microsecond=0)
+    base = (n - dt.timedelta(minutes=10)).replace(minute=0, second=0, microsecond=0)
+    old_now = (load('now.json', {}) or {}).get('st', {})
+    skip_nc = os.environ.get('SKIP_NC') == '1'
 
     def one(s):
         nx, ny = to_xy(s['lat'], s['lon'])
@@ -185,7 +187,8 @@ def mode_now():
             if items:
                 d = {i['category']: fnum(i.get('obsrValue')) for i in items}
                 out = dict(t=d.get('T1H'), hum=d.get('REH'), wind=d.get('WSD'), rn1=d.get('RN1'), pty=d.get('PTY'), base=b.strftime('%H:00'))
-                out['nc'] = nowcast(nx, ny)
+                prev_nc = (old_now.get(str(s['id'])) or {}).get('nc') or {}
+                out['nc'] = prev_nc if skip_nc and prev_nc else nowcast(nx, ny)
                 return out
             b -= dt.timedelta(hours=1)
         return None
@@ -363,6 +366,13 @@ def mode_mid():
             return None
         return items[0] if items else None
 
+    # 원인 확인용: 첫 도시의 기상청 응답을 그대로 기록에 남긴다 (인증키는 가림)
+    try:
+        q = dict(serviceKey=KEY, pageNo=1, numOfRows=10, dataType='JSON', regId=MID[0][3], tmFc=tmfc)
+        with urllib.request.urlopen(BASE + 'MidFcstInfoService/getMidTa?' + urllib.parse.urlencode(q), timeout=40) as r:
+            print('  중기예보 응답 확인 (tmFc=' + tmfc + '):', r.read().decode('utf-8', 'replace')[:400].replace(KEY, '***'))
+    except Exception as e:
+        print('  중기예보 응답 확인 실패:', e)
     with ThreadPoolExecutor(WORKERS) as ex:
         ta = dict(zip([c[3] for c in MID], ex.map(lambda c: one_item('getMidTa', c[3]), MID)))
         lands = sorted({c[4] for c in MID})

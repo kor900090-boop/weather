@@ -205,7 +205,7 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
 .wbtn{display:flex;gap:8px}.wbtn button{min-width:44px;font-size:20px;padding:0}
 </style>
 <section class="band" style="padding-top:0"><div class="wrap">
-  <h2>앞으로 10일<span class="swipe" data-for="week">밀어서 더 보기 ›</span></h2><p class="sub" id="wsub">주간 예보를 불러오는 중이에요.</p>
+  <h2><span id="wtitle">앞으로 10일</span><span class="swipe" data-for="week">밀어서 더 보기 ›</span></h2><p class="sub" id="wsub">주간 예보를 불러오는 중이에요.</p>
   <div class="week" id="week" tabindex="0" aria-label="10일 예보"></div>
 </div></section>
 
@@ -499,6 +499,7 @@ async function renderWeek(my){
       +`<div class="rb">${n?`<i class="nr" style="left:${P(n.tmin)};width:calc(${P(n.tmax)} - ${P(n.tmin)})"></i>`:''}${w.tmax!=null&&w.tmin!=null?`<i class="tr" style="left:${P(w.tmin)};width:calc(${P(w.tmax)} - ${P(w.tmin)})"></i>`:''}</div>`
       +(n&&w.tmax!=null?`<div class="nm">${dTxt(w.tmax-n.tmax)}</div>`:'')
       +`</div>`}).join('');
+  $('#wtitle').textContent=`앞으로 ${W.length}일`;
   const srcs=[...new Set(W.map(w=>w.src))];
   $('#wsub').textContent=`${station().name} · 기상청 예보`+(Object.keys(N).length?' · 점선 = 평년':'');
 }
