@@ -402,13 +402,26 @@ let KOK=true;
 const useKMA=()=>true;
 const dist=(a,b)=>{const x=(b.lon-a.lon)*Math.cos((a.lat+b.lat)/2*Math.PI/180),y=b.lat-a.lat;return Math.sqrt(x*x+y*y)*111};
 const station=()=>ST.find(s=>s.id===stnId)||ST[11];
-async function getData(name,fresh){
-  const r=await fetch(`data/${name}?v=${fresh?Date.now():Math.floor(Date.now()/3600000)}`);
+/* 같은 파일을 1분 안에 여러 곳에서 찾으면 한 번만 받는다 (오늘·시간별·주간이 같은 예보를 씀) */
+const freshMemo={};
+function getData(name,fresh,ver){
+  if(fresh){
+    const m=freshMemo[name];if(m&&Date.now()-m.at<60000)return m.p;
+    const p=getData0(name,Date.now()).catch(e=>{delete freshMemo[name];throw e});
+    freshMemo[name]={at:Date.now(),p};return p;
+  }
+  return getData0(name,ver||Math.floor(Date.now()/3600000));
+}
+async function getData0(name,v){
+  const r=await fetch(`data/${name}?v=${v}`);
   if(!r.ok)throw new Error(r.status===404?'NOFILE':'HTTP '+r.status);
   return r.json();
 }
 const stnCache={};
-function stnData(id){if(!stnCache[id])stnCache[id]=getData(`stn/${id}.json`).catch(e=>{delete stnCache[id];throw e});return stnCache[id]}
+/* 과거 기록은 하루에 한 번(오전 10시쯤) 바뀐다: 날짜 + 오전11시 전/후로만 새로 받는다 */
+const histVer=()=>{const n=new Date();return ymd8(n)+(n.getHours()>=11?'b':'a')};
+function stnData(id){if(!stnCache[id]||stnCache[id].ver!==histVer()){const v=histVer();stnCache[id]=getData(`stn/${id}.json`,false,v);stnCache[id].ver=v}
+  return stnCache[id].catch(e=>{delete stnCache[id];throw e})}
 const toRec=a=>({year:a[0],tmax:a[1],tmin:a[2],tmean:a[3],prcp:a[4],snow:a[5],wind:a[6]});
 let GRID=null;const placeKey=()=>place.name+'|'+place.lat+'|'+place.lon;
 async function kmaToday(){
