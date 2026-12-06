@@ -3,20 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>오늘 vs 과거 날씨</title>
+<title>조선날씨</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Song+Myung&family=Nanum+Brush+Script&display=swap" rel="stylesheet">
 <style>
-/* VOICE: 차분한 기상 연감. IDEA: 기상청 '같은 날 기록표'. PICTURE: 역대 최저~최고 사이에 오늘을 찍은 온도 띠 + 연도별 그래프.
-   COLOUR: 흰 바탕, 먹색 글자, 더위 빨강, 추위 파랑, 비 청록. TYPE: Noto Sans KR. LAYOUT: 검색줄 → 오늘 → 기록 카드 → 그래프 → 연대별 → 전체표 */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1a22);--bg2:light-dark(#eef4f8,#162630);--ink:light-dark(#13242e,#e6eef3);--mute:light-dark(#5b6b75,#9fb1bc);--line:light-dark(#d5e0e7,#2a3c48);--hot:light-dark(#d9412b,#ff7a63);--cold:light-dark(#1f6fd1,#6aaeff);--rain:light-dark(#0f8b8d,#3cc8c9);--snow:light-dark(#7a5bd6,#b29cff)}
+/* VOICE: 조선의 기상 기록(측우기·일기) 같은 단정한 연감. IDEA: 한지에 먹으로 적은 날씨 장부. PICTURE: 역대 최저~최고 사이에 오늘을 찍은 온도 띠.
+   COLOUR: 한지 바탕, 먹 글씨, 단청의 주홍(더위)·군청(추위)·녹청(비)·황. TYPE: 송명(제목), 고운바탕(본문), 나눔손글씨 붓(앱 이름). LAYOUT: 창살 무늬 머리 → 오늘 → 10일 → 기록 → 그래프 → 표 */
+:root{color-scheme:light dark;--bg:light-dark(#f5eedc,#1a1916);--bg2:light-dark(#ece1c7,#25231e);--ink:light-dark(#1f1b16,#efe6d0);--mute:light-dark(#6e604c,#a89a82);--line:light-dark(#d4c4a1,#3b372e);--hot:light-dark(#b5322a,#e46c5d);--cold:light-dark(#22508f,#83a8dd);--rain:light-dark(#1d6b58,#5fb79d);--snow:light-dark(#6a4c93,#b7a0e0);--gold:#d9a227;--head:#1f1b16}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Gowun Batang","Nanum Myeongjo",serif;overflow-x:clip;word-break:keep-all}
 .band{padding:clamp(20px,3.5vw,48px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
-h1,h2{line-height:1.1;margin:0;text-wrap:balance}h2{font-size:clamp(22px,3vw,30px);font-weight:900;margin-bottom:6px}
+h1,h2{line-height:1.1;margin:0;text-wrap:balance}h2{font-family:"Song Myung",serif;font-size:clamp(24px,3.2vw,32px);font-weight:400;margin-bottom:6px;letter-spacing:.5px}
 .sub{color:var(--mute);font-size:14px;margin:0 0 18px}
-button,input,select{font:inherit;font-size:16px;color:var(--ink)}button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer}button:hover{border-color:var(--ink)}
+button,input,select{font:inherit;font-size:16px;color:var(--ink)}button{min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--line);background:var(--bg);cursor:pointer}button:hover{border-color:var(--ink)}
 :focus-visible{outline:3px solid var(--cold);outline-offset:2px}
 .fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .scroll{overflow-x:auto}
@@ -27,24 +27,30 @@ button,input,select{font:inherit;font-size:16px;color:var(--ink)}button{min-heig
 <body>
 
 <style>
-.top{background:var(--ink);color:var(--bg)}
-.top h1{font-size:clamp(26px,4vw,40px);font-weight:900}
+.top{background-color:var(--head);color:#f5eedc;position:relative;
+  background-image:repeating-linear-gradient(0deg,rgba(245,238,220,.05) 0 2px,transparent 2px 30px),repeating-linear-gradient(90deg,rgba(245,238,220,.05) 0 2px,transparent 2px 30px)}
+.top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:10px;
+  background:repeating-linear-gradient(90deg,#1d6b58 0 22px,#d9a227 22px 28px,#b5322a 28px 50px,#f5eedc 50px 54px,#22508f 54px 76px,#f5eedc 76px 80px)}
+.top .wrap{padding-bottom:10px}
+.top h1{font-family:"Nanum Brush Script",cursive;font-weight:400;font-size:clamp(52px,8vw,76px);line-height:1;display:flex;align-items:center;gap:14px}
+.seal{font-family:"Song Myung",serif;font-size:clamp(15px,2vw,18px);line-height:1.05;color:#f5eedc;background:#b5322a;border:2px solid #f5eedc33;padding:6px 7px;border-radius:3px;writing-mode:vertical-rl;letter-spacing:2px;transform:rotate(-4deg)}
+.top .sub2{font-size:15px;color:#cdbf9f;margin:4px 0 0}
 .bar{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
-.bar input,.bar select{min-height:44px;border-radius:10px;border:0;padding:0 14px;background:var(--bg);flex:1 1 220px}
+.bar input,.bar select{min-height:44px;border-radius:6px;color:#1f1b16;border:0;padding:0 14px;background:#f5eedc;flex:1 1 220px}
 .bar input[type=date]{flex:0 1 180px}.bar select{flex:0 1 200px}
-.top button{background:transparent;color:var(--bg);border-color:color-mix(in srgb,var(--bg) 40%,transparent)}
+.top button{background:transparent;color:#f5eedc;border-color:#f5eedc55}
 .bar .go{background:var(--hot);border-color:var(--hot);color:#fff;font-weight:700}
 #results{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .favs{display:flex;gap:8px;margin-top:12px;overflow-x:auto;padding-bottom:2px}
 .favs:empty{display:none}
-.favs button{flex:none;min-height:38px;font-size:15px;border-radius:99px;padding:0 16px}
-.top .favs button.on{background:var(--bg);color:var(--ink);border-color:var(--bg);font-weight:700}
-.favbtn{min-height:36px;font-size:14px;margin-left:10px;padding:0 12px;border-radius:99px;vertical-align:middle}
-.favbtn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.favs button{flex:none;min-height:38px;font-size:15px;border-radius:4px;padding:0 16px}
+.top .favs button.on{background:#d9a227;color:#1f1b16;border-color:#d9a227;font-weight:700}
+.favbtn{min-height:36px;font-size:14px;margin-left:10px;padding:0 12px;border-radius:4px;vertical-align:middle}
+.favbtn.on{background:#b5322a;color:#f5eedc;border-color:#b5322a}
 #results button{min-height:38px;font-size:14px}
 .src{margin-top:12px;font-size:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.pill{display:inline-block;padding:3px 10px;border-radius:99px;background:color-mix(in srgb,var(--bg) 16%,transparent);font-weight:500}
-.pill.kma{background:var(--rain);color:#fff}
+.pill{display:inline-block;padding:3px 10px;border-radius:3px;background:#f5eedc22;font-weight:700}
+.pill.kma{background:#1d6b58;color:#f5eedc}
 details.key{margin-top:12px;font-size:14px}
 details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-items:center;font-weight:700}
 .keyin{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
@@ -53,7 +59,8 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
 #keymsg{font-weight:700}
 </style>
 <header class="band top"><div class="wrap">
-  <h1>오늘 날씨, 과거의 같은 날과 비교</h1>
+  <h1>조선날씨<span class="seal" aria-hidden="true">日氣</span></h1>
+  <p class="sub2">오늘 날씨를 백 년 넘는 기상청 기록과 견주어 봅니다</p>
   <form class="bar" id="f">
     <input id="q" placeholder="관측소·시군 이름 (예: 서울, 청송, 부산)" aria-label="도시 검색" autocomplete="off">
     <button class="go" type="submit">검색</button>
@@ -68,20 +75,20 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
 
 <style>
 .today{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:28px;align-items:center}
-.place{font-weight:700;font-size:20px}.now{font-size:clamp(56px,9vw,96px);font-weight:900;line-height:1;letter-spacing:-2px}
+.place{font-family:"Song Myung",serif;font-size:24px}.now{font-family:"Song Myung",serif;font-size:clamp(64px,10vw,108px);line-height:1;letter-spacing:-1px}
 .cond{font-size:20px;font-weight:500}.meta{color:var(--mute);font-size:14px;margin-top:8px}
 .meta.y{color:var(--ink)}
 .say{font-size:17px;margin:18px 0 0;max-width:62ch}.say b{font-weight:700}
 .gauge{position:relative;height:150px;margin-top:6px}
 .track{position:absolute;left:0;right:0;top:64px;height:14px;border-radius:7px;background:linear-gradient(90deg,var(--cold),color-mix(in srgb,var(--cold) 30%,var(--bg2)) 45%,color-mix(in srgb,var(--hot) 30%,var(--bg2)) 55%,var(--hot))}
 .norm{position:absolute;top:58px;height:26px;border:2px dashed var(--mute);border-radius:8px}
-.tday{position:absolute;top:60px;height:22px;border-radius:6px;background:var(--ink);opacity:.85}
+.tday{position:absolute;top:60px;height:22px;border-radius:3px;background:var(--ink);opacity:.88}
 .mk{position:absolute;transform:translateX(-50%);text-align:center;font-size:13px;white-space:nowrap;line-height:1.25}
 .mk.l{transform:none;text-align:left}.mk.r{transform:translateX(-100%);text-align:right}
 .mk.up{top:0}.mk.dn{top:92px}.mk b{display:block;font-size:16px}
 .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mute)}
 .legend i{display:inline-block;width:18px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
-.prog{height:6px;border-radius:3px;background:var(--bg2);overflow:hidden;margin-top:14px}.prog div{height:100%;width:0;background:var(--rain);transition:width .2s}
+.prog{height:6px;border-radius:3px;background:var(--bg2);overflow:hidden;margin-top:14px}.prog div{height:100%;width:0;background:var(--gold);transition:width .2s}
 #msg{font-size:14px;color:var(--mute);margin-top:6px}
 .err{color:var(--hot)}
 @media(max-width:760px){.today{grid-template-columns:minmax(0,1fr)}}
@@ -104,12 +111,12 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
 
 <style>
 .week{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 8px;scrollbar-width:thin}
-.day{flex:0 0 140px;scroll-snap-align:start;background:var(--bg2);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
-.day .dl{font-weight:900;font-size:17px}.day.sun .dl{color:var(--hot)}.day.sat .dl{color:var(--cold)}
+.day{flex:0 0 140px;scroll-snap-align:start;background:var(--bg2);border:1px solid var(--line);border-radius:4px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.day .dl{font-family:"Song Myung",serif;font-size:19px}.day.sun .dl{color:var(--hot)}.day.sat .dl{color:var(--cold)}
 .day .dd{font-size:13px;color:var(--mute);margin-top:-4px}
 .day .wf{font-weight:500;min-height:2.6em;line-height:1.3}
 .day .pp{font-size:13px;color:var(--rain);min-height:1.3em}
-.day .tt{font-size:22px;font-weight:900;white-space:nowrap}.day .tt .mx{color:var(--hot)}.day .tt .mn{color:var(--cold);font-size:18px}
+.day .tt{font-family:"Song Myung",serif;font-size:23px;white-space:nowrap}.day .tt .mx{color:var(--hot)}.day .tt .mn{color:var(--cold);font-size:18px}
 .rb{position:relative;height:12px;margin:2px 0}.rb i{position:absolute;top:2px;height:8px;border-radius:4px}
 .rb .nr{top:0;height:12px;border:1.5px dashed var(--mute);border-radius:6px}.rb .tr{background:linear-gradient(90deg,var(--cold),var(--hot))}
 .day .nm{font-size:12px;color:var(--mute);line-height:1.4}.day .nm b{font-weight:700}.day .nm .h{color:var(--hot)}.day .nm .c{color:var(--cold)}
@@ -123,8 +130,9 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
 
 <style>
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
-.card{background:var(--bg2);border-radius:14px;padding:16px 18px}
-.card .k{font-size:14px;color:var(--mute)}.card .v{font-size:32px;font-weight:900;line-height:1.15;margin:4px 0}
+.card{background:var(--bg2);border:1px solid var(--line);border-top:4px solid var(--line);border-radius:4px;padding:16px 18px}
+.card.hot{border-top-color:var(--hot)}.card.cold{border-top-color:var(--cold)}.card.rain{border-top-color:var(--rain)}.card.snow{border-top-color:var(--snow)}
+.card .k{font-size:14px;color:var(--mute)}.card .v{font-family:"Song Myung",serif;font-size:34px;font-weight:400;line-height:1.15;margin:4px 0}
 .card .y{font-weight:700}.card .c{font-size:13px;color:var(--mute)}
 .hot .v{color:var(--hot)}.cold .v{color:var(--cold)}.rain .v{color:var(--rain)}.snow .v{color:var(--snow)}
 </style>
