@@ -37,6 +37,9 @@ button,input,select{font:inherit;font-size:16px;color:var(--ink)}button{min-heig
 .seal{font-family:"Song Myung",serif;font-size:clamp(15px,2vw,18px);line-height:1.05;color:#f5eedc;background:#b5322a;border:2px solid #f5eedc33;padding:6px 7px;border-radius:3px;writing-mode:vertical-rl;letter-spacing:2px;transform:rotate(-4deg)}
 .top .sub2{font-size:15px;color:#cdbf9f;margin:4px 0 0}
 .zoom{display:flex;align-items:center;gap:6px;margin-top:12px;flex-wrap:wrap}
+.cal{display:flex;gap:6px}.cal button{min-height:40px;padding:0 16px;border-radius:4px}
+.cal button.on{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.ldate{font-size:15px;color:var(--mute);margin-top:2px}
 .zoom span{font-size:14px;color:#cdbf9f;margin-right:4px}
 .zoom button{min-height:40px;padding:0 12px;border-radius:4px}
 .zoom button[data-z="1"]{font-size:14px}.zoom button[data-z="1.15"]{font-size:17px}.zoom button[data-z="1.3"]{font-size:20px}
@@ -103,6 +106,7 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
 <section class="band"><div class="wrap today">
   <div>
     <div><span class="place" id="place">위치를 불러오는 중…</span><button type="button" class="favbtn" id="favbtn">☆ 즐겨찾기</button></div>
+    <div class="ldate" id="ldate"></div>
     <div class="now" id="now">–</div>
     <div class="cond" id="cond"></div>
     <div class="meta" id="meta"></div>
@@ -144,7 +148,7 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
 .hot .v{color:var(--hot)}.cold .v{color:var(--cold)}.rain .v{color:var(--rain)}.snow .v{color:var(--snow)}
 </style>
 <section class="band" style="padding-top:0"><div class="wrap">
-  <h2 id="rtitle">같은 날의 역대 기록</h2>
+  <div class="row"><h2 id="rtitle">같은 날의 역대 기록</h2><div class="cal" id="cal" role="group" aria-label="날짜 기준"><button type="button" data-c="solar">양력</button><button type="button" data-c="lunar">음력</button></div></div>
   <p class="sub" id="rsub">과거 기록을 모으는 중이에요.</p>
   <div class="cards" id="cards"></div>
 </div></section>
@@ -280,7 +284,7 @@ async function loadHistory(){
     const s=station();
     try{
       const S=await stnData(s.id);if(my!==run)return;
-      D=(S.rows[mm+dd]||[]).map(toRec).filter(r=>r.tmax!=null||r.tmin!=null).sort((a,b)=>a.year-b.year);
+      D=(calMode==='lunar'&&LF?lunarRows(S):(S.rows[mm+dd]||[]).map(toRec)).filter(r=>r.tmax!=null||r.tmin!=null).sort((a,b)=>a.year-b.year);
       histFrom=`기상청 ${s.name} 관측소 관측값`;
       $('#pg').style.width='100%';$('#msg').textContent='';render();srcInfo();return;
     }catch(e){
@@ -352,6 +356,41 @@ $('#favbtn').onclick=()=>{
 function markZoom(){const z=String(document.documentElement.style.zoom||'1.15');document.querySelectorAll('.zoom button').forEach(b=>{const on=b.dataset.z===z;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})}
 document.querySelectorAll('.zoom button').forEach(b=>b.onclick=()=>{document.documentElement.style.zoom=b.dataset.z;try{localStorage.setItem('wx:zoom',b.dataset.z)}catch(e){}markZoom();drawT();drawR()});
 markZoom();
+
+/* ---------- 음력 ---------- */
+const LF=(()=>{try{return new Intl.DateTimeFormat('ko-KR-u-ca-dangi',{year:'numeric',month:'numeric',day:'numeric',timeZone:'Asia/Seoul'})}catch(e){return null}})();
+let calMode=LF&&store.get('wx:cal')==='lunar'?'lunar':'solar';
+const atNoon=str=>new Date(str+'T12:00:00+09:00');
+function lunarOf(d){const o={};LF.formatToParts(d).forEach(x=>o[x.type]=x.value);return{y:+o.relatedYear,m:String(o.month),d:+o.day}}
+const lunarLabel=l=>`음력 ${l.m}월 ${l.d}일`;
+const lunarCache={};
+/* 해마다 같은 음력 날짜에 해당하는 양력 날짜 찾기: {음력연도: 'YYYY-MM-DD'} */
+function lunarMatches(selStr){
+  if(lunarCache[selStr])return lunarCache[selStr];
+  const t=lunarOf(atNoon(selStr)),[,sm,sd]=selStr.split('-').map(Number),out={};
+  for(let y=1900;y<=new Date().getFullYear()+1;y++){
+    const c=new Date(Date.UTC(y,sm-1,sd,3));
+    for(let k=-50;k<=50;k++){
+      const d=new Date(c.getTime()+k*864e5),l=lunarOf(d);
+      if(l.m===t.m&&l.d===t.d){out[l.y]=`${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}`;break}
+    }
+  }
+  return lunarCache[selStr]={t,map:out};
+}
+function lunarRows(S){
+  const {map}=lunarMatches(sel),rows=[];
+  for(const [ly,ds] of Object.entries(map)){
+    const [y,m,d]=ds.split('-');
+    const a=(S.rows[m+d]||[]).find(r=>r[0]===+y);
+    if(a)rows.push({...toRec(a),year:+ly,sdate:`${+m}/${+d}`});
+  }
+  return rows;
+}
+function markCal(){document.querySelectorAll('#cal button').forEach(b=>{const on=b.dataset.c===calMode;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})}
+if(!LF)$('#cal').hidden=true;
+document.querySelectorAll('#cal button').forEach(b=>b.onclick=()=>{calMode=b.dataset.c;store.set('wx:cal',calMode);markCal();loadHistory()});
+markCal();
+(()=>{const d=atNoon(todayStr),w='일월화수목금토'[d.getDay()];$('#ldate').textContent=`${d.getMonth()+1}월 ${d.getDate()}일 ${w}요일`+(LF?` · ${lunarLabel(lunarOf(d))}`:'')})();
 /* ---------- 자료 출처 ---------- */
 function srcInfo(){
   $('#srcpill').textContent='기상청 관측값';$('#srcpill').className='pill kma';
@@ -391,11 +430,11 @@ const avg=(rows,k)=>{const v=rows.map(r=>r[k]).filter(x=>x!=null);return v.lengt
 const isToday=()=>sel===todayStr&&today&&today.tmax!=null;
 
 function render(){
-  const [,mm,dd]=sel.split('-');const lbl=`${+mm}월 ${+dd}일`;
+  const [,mm,dd]=sel.split('-'),lun=calMode==='lunar'&&LF;const lbl=lun?lunarLabel(lunarOf(atNoon(sel))):`${+mm}월 ${+dd}일`;
   $('#rtitle').textContent=`${lbl}의 역대 기록`;
   if(!D.length){$('#cards').innerHTML='';$('#rsub').textContent='과거 기록을 모으는 중이에요.';$('#gauge').innerHTML='';$('#say').textContent='';drawT();drawR();$('#dec').innerHTML='';$('#tb').innerHTML='';return}
   const y0=D[0].year,y1=D[D.length-1].year;
-  $('#rsub').textContent=`${useKMA()?station().name+' 관측소':place.name}, ${y0}년부터 ${y1}년까지 ${D.length}번의 ${lbl}`;
+  $('#rsub').textContent=`${useKMA()?station().name+' 관측소':place.name}, ${y0}년부터 ${y1}년까지 ${D.length}번의 ${lbl}`+(lun?' (해마다 양력 날짜가 달라서 표에 함께 적었어요. 연도는 음력 연도예요)':'');
   const hi=best('tmax',1),lo=best('tmin',-1),wet=best('prcp',1),sn=best('snow',1),wd=best('wind',1),warmN=best('tmin',1),coolD=best('tmax',-1);
   const norm=D.filter(r=>r.year>=1991&&r.year<=2020),N=norm.length>=10?norm:D;
   const nMax=avg(N,'tmax'),nMin=avg(N,'tmin'),nP=avg(N,'prcp'),nl=norm.length>=10?'평년값 (1991–2020)':'전체 평균';
@@ -423,7 +462,7 @@ function render(){
     if(t){
       const rk=D.filter(r=>r.tmax>t.tmax).length+1,rkL=D.filter(r=>r.tmin<t.tmin).length+1;
       const dif=t.tmax-nMax,word=Math.abs(dif)<.5?'평년과 비슷해요':dif>0?`평년보다 <b>${f1(dif)}° 높아요</b>`:`평년보다 <b>${f1(-dif)}° 낮아요</b>`;
-      let s=`오늘 최고기온 <b>${f1(t.tmax)}°</b>는 ${y0}년 이후 같은 날 ${D.length+1}번 중 <b>${rk}번째로 높고</b>, ${word}. 최저기온 ${f1(t.tmin)}°는 <b>${rkL}번째로 낮아요</b>.`;
+      let s=`오늘 최고기온 <b>${f1(t.tmax)}°</b>는 ${y0}년 이후 ${lun?'같은 음력 날':'같은 날'} ${D.length+1}번 중 <b>${rk}번째로 높고</b>, ${word}. 최저기온 ${f1(t.tmin)}°는 <b>${rkL}번째로 낮아요</b>.`;
       if(t.tmax>hi.tmax)s+=' <b>역대 최고 기록을 넘었어요!</b>';
       if(t.tmin<lo.tmin)s+=' <b>역대 최저 기록보다 추워요!</b>';
       if(t.prcp>0)s+=` 오늘 예상 강수량 ${f1(t.prcp)}mm는 ${D.filter(r=>r.prcp>t.prcp).length+1}번째로 많은 편이에요.`;
@@ -436,17 +475,20 @@ function render(){
   table();drawT();drawR();
 }
 
+const cols=()=>calMode==='lunar'&&LF?[['year','음력 연도'],['sdate','양력 날짜'],...COLS.slice(1)]:COLS;
 const COLS=[['year','연도'],['tmax','최고°'],['tmin','최저°'],['tmean','평균°'],['prcp','강수mm'],['snow','적설cm'],['wind','최대풍속m/s']];
 function table(){
-  $('#th').innerHTML=COLS.map(([k,n])=>`<th><button type="button" data-k="${k}">${n}${sortK===k?(sortDir>0?' ▲':' ▼'):''}</button></th>`).join('');
+  const C=cols();
+  $('#th').innerHTML=C.map(([k,n])=>`<th><button type="button" data-k="${k}">${n}${sortK===k?(sortDir>0?' ▲':' ▼'):''}</button></th>`).join('');
   $('#th').querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;sortDir=sortK===k?-sortDir:-1;sortK=k;table()});
   const recs=new Set([best('tmax',1),best('tmin',-1),best('prcp',1)].filter(Boolean).map(r=>r.year));
-  const rows=D.slice().sort((a,b)=>((a[sortK]??-1e9)-(b[sortK]??-1e9))*sortDir);
-  $('#tb').innerHTML=rows.map(r=>`<tr class="${recs.has(r.year)?'me':''}">${COLS.map(([k])=>`<td>${k==='year'?r.year:f1(r[k])}</td>`).join('')}</tr>`).join('');
+  const key=r=>sortK==='sdate'?(r.sdate||'').split('/').reduce((a,v)=>a*100+(+v),0):(r[sortK]??-1e9);
+  const rows=D.slice().sort((a,b)=>(key(a)-key(b))*sortDir);
+  $('#tb').innerHTML=rows.map(r=>`<tr class="${recs.has(r.year)?'me':''}">${C.map(([k])=>`<td>${k==='year'?r.year:k==='sdate'?esc(r.sdate||''):f1(r[k])}</td>`).join('')}</tr>`).join('');
 }
 $('#csv').onclick=()=>{
   if(!D.length)return;
-  const txt='﻿'+COLS.map(c=>c[1]).join(',')+'\n'+D.map(r=>COLS.map(([k])=>r[k]??'').join(',')).join('\n');
+  const C=cols(),txt='﻿'+C.map(c=>c[1]).join(',')+'\n'+D.map(r=>C.map(([k])=>r[k]??'').join(',')).join('\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv'}));a.download=`날씨기록_${useKMA()?station().name:place.name}_${sel.slice(5)}.csv`.replace(/[^\w가-힣.\-]/g,'_');a.click();
 };
 
