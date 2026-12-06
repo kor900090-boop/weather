@@ -410,10 +410,15 @@ async function getData(name,fresh){
 const stnCache={};
 function stnData(id){if(!stnCache[id])stnCache[id]=getData(`stn/${id}.json`).catch(e=>{delete stnCache[id];throw e});return stnCache[id]}
 const toRec=a=>({year:a[0],tmax:a[1],tmin:a[2],tmean:a[3],prcp:a[4],snow:a[5],wind:a[6]});
+let GRID=null;const placeKey=()=>place.name+'|'+place.lat+'|'+place.lon;
 async function kmaToday(){
   const s=station(),now=new Date(),t8=ymd8(now);
   const [N,F]=await Promise.all([getData('now.json',true).catch(()=>null),getData('fcst.json',true).catch(()=>null)]);
-  const o=(N&&N.st&&N.st[s.id])||{},f=(F&&F.date===t8&&F.st&&F.st[s.id])||null;
+  let o=(N&&N.st&&N.st[s.id])||{};const f=(F&&F.date===t8&&F.st&&F.st[s.id])||null;
+  /* 내 위치 격자의 실황·초단기예보가 있으면 관측소 자리 값보다 먼저 쓴다 (경산처럼 관측소가 없는 곳) */
+  {const g=GRID&&GRID.key===placeKey()?GRID.g:null;
+   if(g){o={...o};if(g.pty!=null){o.pty=g.pty;o.rn1=g.rn1;if(g.t!=null)o.t=g.t;if(g.hum!=null)o.hum=g.hum;if(g.wind!=null)o.wind=g.wind}
+     if(g.nc)o.nc={...(o.nc||{}),...g.nc}}}
   if(o.t==null&&!f)throw new Error('기상청 오늘 자료가 아직 없어요.');
   const hs=f?Object.keys(f.hours||{}).sort():[],hh=pad(now.getHours())+'00',cur=f?(f.hours[hs.find(h=>h>=hh)||hs[hs.length-1]]||{}):{};
   const t=o.t??cur.tmp??null;
@@ -499,11 +504,22 @@ let LIVE='';
 async function loadConfig(){try{const c=await (await fetch('config.json?v='+Date.now())).json();LIVE=String(c.live||'').replace(/\/+$/,'')}catch(e){LIVE=''}}
 async function applyLive(){
   if(!LIVE||!today)return;
-  const key=place.name+'|'+place.lat+'|'+place.lon,tday=today;
+  const key=placeKey();
   try{
     const r=await fetch(`${LIVE}/now?lat=${(+place.lat).toFixed(4)}&lon=${(+place.lon).toFixed(4)}`);
     if(!r.ok)return;
-    const o=await r.json();if(o.ta==null||!today||today!==tday||key!==place.name+'|'+place.lat+'|'+place.lon)return;
+    const o=await r.json();if(key!==placeKey())return;
+    const g=o.grid;
+    if(g&&(g.pty!=null||g.nc)){
+      const sig=(g.base||'')+'|'+(g.ncBase||'');
+      if(!GRID||GRID.key!==key||GRID.sig!==sig){
+        GRID={key,sig,g};
+        try{await kmaToday()}catch(e){}
+        if(key!==placeKey()||!today)return;
+        paintToday();loadHours();
+      }
+    }
+    if(o.ta==null||!today)return;
     const t=today;t.live=o;t.t=o.ta;
     if(o.hm!=null)t.hum=o.hm;if(o.ws!=null)t.wind=o.ws;
     if(t.tmax!=null)t.tmax=Math.max(t.tmax,o.ta);if(t.tmin!=null)t.tmin=Math.min(t.tmin,o.ta);
@@ -557,6 +573,7 @@ async function loadHours(){
   const f=F&&F.date===t8&&F.st&&F.st[s.id];
   if(!f){box.innerHTML='<p class="sub">시간별 예보를 아직 받지 못했어요.</p>';return}
   let NC={};try{const N=await getData('now.json',true);NC=(N.st&&N.st[s.id]&&N.st[s.id].nc)||{}}catch(e){}
+  if(GRID&&GRID.key===placeKey()&&GRID.g.nc)NC={...NC,...GRID.g.nc};
   const hh=pad(now.getHours())+'00',list=[];
   Object.keys(f.hours||{}).sort().filter(t=>t>=hh).forEach(t=>list.push({t,h:f.hours[t],d:0}));
   Object.keys(f.tmr||{}).sort().forEach(t=>list.push({t,h:f.tmr[t],d:1}));
