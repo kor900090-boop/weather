@@ -116,10 +116,6 @@ button,input,select{font:inherit;font-size:16px;color:var(--ink)}button{min-heig
 .hbar .favs .fv.on{background:#d9a227;border-color:#d9a227;color:#1f1b16;font-weight:700}
 .hbar .favs .fv.on .go{padding-right:2px}
 .hbar .favs .fv .x{background:transparent;border:0;color:inherit;min-height:34px;width:32px;padding:0;font-size:17px;line-height:1;opacity:.75}
-.dots{display:flex;justify-content:center;gap:7px;margin-top:12px;height:7px}
-.dots i{width:7px;height:7px;border-radius:50%;background:#f5eedc55}.dots i.on{background:#f5eedc;width:18px;border-radius:4px}
-.herow.sl{animation:sl .28s ease-out}.herow.sr{animation:sr .28s ease-out}
-@keyframes sl{from{transform:translateX(40px);opacity:.2}}@keyframes sr{from{transform:translateX(-40px);opacity:.2}}
 
 .hero .ldate{color:#e2d8c2;font-size:14px}
 .hero #now{color:#fff;text-shadow:0 2px 14px #0005}
@@ -285,7 +281,6 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
     <div class="ldate" id="ldate"></div>
     <div class="nowrow"><div class="now" id="now">–</div><div class="cside"><div id="cond"></div><div class="condtxt" id="condtxt"></div></div></div>
     <div class="meta chips" id="meta"></div>
-    <div class="dots" id="dots" aria-hidden="true"></div>
   </div>
 </section>
 
@@ -488,10 +483,15 @@ function paintToday(){
     t.hum!=null?`<span title="습도">${ic('hum','ic','습도')}${Math.round(t.hum)}%</span>`:'',
     t.wind!=null?`<span title="바람">${ic('wind','ic','바람')}${f1(t.wind)}m/s</span>`:''].join('');
   $('#yday').innerHTML=yday?`<span>어제</span><span><b class="h">↑${f1(yday.tmax)}°</b> <b class="c">↓${f1(yday.tmin)}°</b></span><span>${ic('drop','ic','강수')}${f1(yday.prcp)}mm</span>`:'';
-  const lv=t.live?` · ${t.live.tm.slice(8,10)}:${t.live.tm.slice(10,12)} 관측 (${t.live.name||'AWS'})`:(nowUpd?` · ${nowUpd} 관측`:'');
-  $('#ldate').textContent=ldateBase+lv;
+  $('#ldate').textContent=ldateBase;
+  setSrcText();
 }
 
+function setSrcText(){
+  const L=today&&today.live;
+  $('#srctext').textContent=L?`${L.tm.slice(8,10)}:${L.tm.slice(10,12)} 관측 (${L.name||'AWS'}) · 2분마다 새로 고침`
+    :!KOK?'기상청 자료를 아직 받지 못했어요. 잠시 후 다시 열어 주세요.':(nowUpd?`${nowUpd} 관측 · 15분마다 새로 고침`:'');
+}
 /* ---------- 실시간 (분 단위 AWS, Cloudflare 중계) ---------- */
 let LIVE='';
 async function loadConfig(){try{const c=await (await fetch('config.json?v='+Date.now())).json();LIVE=String(c.live||'').replace(/\/+$/,'')}catch(e){LIVE=''}}
@@ -648,25 +648,16 @@ function renderFavs(){
   $('#favs').innerHTML=favs.map((f,i)=>`<span class="fv${i===k?' on':''}"><button type="button" class="go" data-i="${i}">${esc(f.name)}</button>${i===k?`<button type="button" class="x" data-i="${i}" aria-label="${esc(f.name)} 즐겨찾기 빼기">×</button>`:''}</span>`).join('');
   $('#favs').querySelectorAll('.go').forEach(b=>b.onclick=()=>goFav(+b.dataset.i));
   $('#favs').querySelectorAll('.x').forEach(b=>b.onclick=e=>{e.stopPropagation();favs=favs.filter((_,i)=>i!==+b.dataset.i);store.set('wx:favs',favs);renderFavs()});
-  $('#dots').innerHTML=favs.length>1&&on?favs.map((_,i)=>`<i class="${i===k?'on':''}"></i>`).join(''):'';
   $('#favs .fv.on')?.scrollIntoView({block:'nearest',inline:'center'});
 }
-function goFav(i,dir){
+function goFav(i){
   const f=favs[i];if(!f)return;
-  if(dir){const w=$('.herow');w.classList.remove('sl','sr');void w.offsetWidth;w.classList.add(dir>0?'sl':'sr')}
   setPlace({name:f.name,lat:f.lat,lon:f.lon});
 }
 $('#favbtn').onclick=()=>{
   if(isFav()<0){favs=[...favs,{name:place.name,lat:place.lat,lon:place.lon}];store.set('wx:favs',favs)}
   renderFavs();
 };
-/* 그림 영역을 옆으로 밀면 다음/이전 즐겨찾기 */
-{let x0=null,y0=0;const h=$('#hero');
- h.addEventListener('touchstart',e=>{if(e.target.closest('.favs'))return x0=null;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
- h.addEventListener('touchend',e=>{if(x0==null||favs.length<1)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;
-   if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.5)return;
-   const k=isFav(),n=favs.length,d=dx<0?1:-1;
-   const i=k<0?(d>0?0:n-1):(k+d+n)%n;if(k>=0&&n<2)return;goFav(i,d)},{passive:true});}
 /* ---------- 글자 크기 ---------- */
 function markZoom(){const z=String(document.documentElement.style.zoom||'1.15');document.querySelectorAll('.zoom button').forEach(b=>{const on=b.dataset.z===z;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})}
 document.querySelectorAll('.zoom button').forEach(b=>b.onclick=()=>{document.documentElement.style.zoom=b.dataset.z;try{localStorage.setItem('wx:zoom',b.dataset.z)}catch(e){}markZoom();drawT();drawR()});
@@ -727,7 +718,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
 /* ---------- 자료 출처 ---------- */
 function srcInfo(){
   $('#srcpill').textContent='기상청 관측값';$('#srcpill').className='pill kma';
-  $('#srctext').textContent=!KOK?'기상청 자료를 아직 받지 못했어요. 잠시 후 다시 열어 주세요.':(nowUpd?`실황 ${nowUpd} 기준 · 15분마다 새로 고침`:'');
+  setSrcText();
   $('#note').textContent=`자료: 기상청 (공공데이터포털 · 공공누리 제1유형)${nowUpd?' · 실황 '+nowUpd:''}`;
 }
 function fillStations(){
