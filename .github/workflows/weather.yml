@@ -2,9 +2,9 @@ name: 날씨 자료 받기
 
 on:
   schedule:
-    - cron: '45 * * * *'                       # 매시 45분: 지금 날씨(실황)
+    - cron: '45 * * * *'                       # 매시 45분: 지금 날씨(실황) + 과거 기록 이어받기
     - cron: '20 2,5,8,11,14,17,20,23 * * *'    # 하루 8번: 단기예보 (한국 시각 11:20, 14:20 … 08:20)
-    - cron: '10 1 * * *'                       # 매일 한국 시각 10:10: 어제 관측값 + 과거 기록 이어받기
+    - cron: '10 1 * * *'                       # 매일 한국 시각 10:10: 어제 관측값
     - cron: '15 9,21 * * *'                    # 하루 2번: 중기예보 (한국 시각 06:15, 18:15)
   workflow_dispatch:
     inputs:
@@ -24,33 +24,17 @@ concurrency:
 jobs:
   fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 60
+    env:
+      KMA_KEY: ${{ secrets.KMA_KEY }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: 받을 자료 정하기
-        id: m
-        run: |
-          case "${{ github.event.schedule }}" in
-            '45 * * * *') echo "mode=now" >> "$GITHUB_OUTPUT" ;;
-            '10 1 * * *') echo "mode=now fcst backfill daily" >> "$GITHUB_OUTPUT" ;;
-            '15 9,21 * * *') echo "mode=mid now" >> "$GITHUB_OUTPUT" ;;
-            '')           echo "mode=${{ inputs.mode }}" >> "$GITHUB_OUTPUT" ;;
-            *)            echo "mode=fcst now" >> "$GITHUB_OUTPUT" ;;
-          esac
-
-      - name: 기상청에서 받기
-        env:
-          KMA_KEY: ${{ secrets.KMA_KEY }}
-        run: |
-          mkdir -p data
-          python3 fetch.py ${{ steps.m.outputs.mode }}
-
-      - name: 저장하기
-        if: always()
+      - name: 저장 도구 준비
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cat > /tmp/save.sh <<'SH'
           mkdir -p data
           git add -A data
           if git diff --cached --quiet; then echo "바뀐 자료 없음"; exit 0; fi
@@ -60,3 +44,40 @@ jobs:
             sleep $((i*5))
           done
           exit 1
+          SH
+
+      - name: 받을 자료 정하기
+        id: m
+        run: |
+          case "${{ github.event.schedule }}" in
+            '45 * * * *')    echo "first=now"; echo "later=backfill" ;;
+            '10 1 * * *')    echo "first=now fcst daily"; echo "later=backfill" ;;
+            '15 9,21 * * *') echo "first=mid now"; echo "later=" ;;
+            '')
+              case "${{ inputs.mode }}" in
+                all)      echo "first=now fcst mid"; echo "later=backfill daily" ;;
+                backfill) echo "first="; echo "later=backfill" ;;
+                *)        echo "first=${{ inputs.mode }}"; echo "later=" ;;
+              esac ;;
+            *)               echo "first=fcst now"; echo "later=" ;;
+          esac >> "$GITHUB_OUTPUT"
+
+      - name: 오늘 날씨·예보 받기
+        if: steps.m.outputs.first != ''
+        run: |
+          mkdir -p data
+          python3 fetch.py ${{ steps.m.outputs.first }}
+
+      - name: 먼저 저장하기
+        if: always()
+        run: bash /tmp/save.sh
+
+      - name: 과거 기록 이어받기 (한 번에 35분까지)
+        if: steps.m.outputs.later != ''
+        env:
+          TIME_BUDGET: '35'
+        run: python3 fetch.py ${{ steps.m.outputs.later }}
+
+      - name: 저장하기
+        if: always()
+        run: bash /tmp/save.sh
