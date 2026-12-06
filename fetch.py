@@ -6,6 +6,7 @@
   fcst     : 단기예보 (오늘 최고·최저·강수·하늘)                    -> data/fcst.json
   backfill : 관측소별 과거 일자료 전체 (여러 번에 나눠 받아도 이어서 받음) -> data/stn/<번호>.json
   daily    : 최근 10일 일자료로 관측소 파일 갱신 (어제 관측값 추가)
+  mid      : 중기예보 (4~10일 뒤 날씨·기온)                     -> data/mid.json
 환경변수: KMA_KEY (공공데이터포털 일반 인증키)
 """
 import datetime as dt, json, math, os, sys, threading, time, urllib.parse, urllib.request
@@ -94,7 +95,9 @@ def get(path, params):
                 with lock:
                     stop_reason = '오늘 기상청 호출 한도를 다 썼어요'
                 raise Limit(stop_reason)
-            if 'SERVICE_KEY' in text or 'ACCESS_DENIED' in text:
+            if 'ACCESS_DENIED' in text:
+                raise KmaErr('이 서비스에 활용신청이 안 되어 있어요 (SERVICE_ACCESS_DENIED)')
+            if 'SERVICE_KEY' in text:
                 with lock:
                     stop_reason = '인증키 오류: ' + text[:300]
                 raise Limit(stop_reason)
@@ -117,7 +120,9 @@ def get(path, params):
             with lock:
                 stop_reason = '오늘 기상청 호출 한도를 다 썼어요'
             raise Limit(stop_reason)
-        if code in ('30', '31', '32', '20'):
+        if code == '20':
+            raise KmaErr('이 서비스에 활용신청이 안 되어 있어요 (SERVICE_ACCESS_DENIED)')
+        if code in ('30', '31', '32'):
             with lock:
                 stop_reason = f'인증키 오류 {code} {h.get("resultMsg")}'
             raise Limit(stop_reason)
@@ -202,6 +207,36 @@ def pcp(v):
     return x / 2 if '미만' in v else x
 
 
+SKYN = {1: '맑음', 3: '구름많음', 4: '흐림'}
+PTYN = {1: '비', 2: '비/눈', 3: '눈', 4: '소나기', 5: '빗방울', 6: '빗방울/눈날림', 7: '눈날림'}
+
+
+def wf_text(sky, pty):
+    if pty:
+        p = PTYN.get(pty, '비')
+        return {4: '흐리고 ', 3: '구름많고 '}.get(sky, '') + p
+    return SKYN.get(sky, '')
+
+
+def summarize(hours, tmx, tmn):
+    temps = [h['tmp'] for h in hours.values() if h.get('tmp') is not None]
+    day = [h for t, h in hours.items() if '0600' <= t <= '1800'] or list(hours.values())
+    skies = [int(h['sky']) for h in day if h.get('sky') is not None]
+    ptys = [int(h['pty']) for h in day if h.get('pty')]
+    sky = max(set(skies), key=skies.count) if skies else None
+    pty = max(set(ptys), key=ptys.count) if ptys else 0
+    pops = [h['pop'] for h in hours.values() if h.get('pop') is not None]
+    return dict(tmax=tmx if tmx is not None else (max(temps) if temps else None),
+                tmin=tmn if tmn is not None else (min(temps) if temps else None),
+                pop=max(pops) if pops else None,
+                prcp=round(sum(h.get('pcp', 0) or 0 for h in hours.values()), 1),
+                snow=round(sum(h.get('sno', 0) or 0 for h in hours.values()), 1),
+                wf=wf_text(sky, pty))
+
+
+KEYS = dict(TMP='tmp', SKY='sky', PTY='pty', POP='pop')
+
+
 def mode_fcst():
     n = now_kst()
     cands = []
@@ -218,40 +253,40 @@ def mode_fcst():
 
     def one(s):
         nx, ny = to_xy(s['lat'], s['lon'])
-        items, _ = get('VilageFcstInfoService_2.0/getVilageFcst', dict(pageNo=1, numOfRows=1000, base_date=base.strftime('%Y%m%d'), base_time=base.strftime('%H00'), nx=nx, ny=ny))
-        items = [i for i in items if i.get('fcstDate') == today]
+        items, _ = get('VilageFcstInfoService_2.0/getVilageFcst', dict(pageNo=1, numOfRows=2000, base_date=base.strftime('%Y%m%d'), base_time=base.strftime('%H00'), nx=nx, ny=ny))
+        items = [i for i in items if i.get('fcstDate', '') >= today]
         if not items:
             return None
         prev = oldst.get(str(s['id'])) or {}
-        if prev.get('tmin') is None and not any(i['category'] == 'TMN' for i in items) and n.hour >= 3:
+        if prev.get('tmin') is None and not any(i['category'] == 'TMN' and i['fcstDate'] == today for i in items) and n.hour >= 3:
             # 오늘 아침 최저기온(TMN)은 02시 발표에만 있어서, 처음 받을 때는 02시 발표를 한 번 더 받는다
-            early, _ = get('VilageFcstInfoService_2.0/getVilageFcst', dict(pageNo=1, numOfRows=1000, base_date=today, base_time='0200', nx=nx, ny=ny))
-            later = {(i['category'], i['fcstTime']) for i in items}
-            items = [i for i in early if i.get('fcstDate') == today and (i['category'], i['fcstTime']) not in later] + items
-        hours = {k: dict(v) for k, v in (prev.get('hours') or {}).items()}
-        tmx = tmn = None
+            early, _ = get('VilageFcstInfoService_2.0/getVilageFcst', dict(pageNo=1, numOfRows=2000, base_date=today, base_time='0200', nx=nx, ny=ny))
+            later = {(i['fcstDate'], i['category'], i['fcstTime']) for i in items}
+            items = [i for i in early if i.get('fcstDate') == today and (i['fcstDate'], i['category'], i['fcstTime']) not in later] + items
+        hours_by, tmx, tmn = {}, {}, {}
         for i in items:
-            c, t, v = i['category'], i['fcstTime'], i.get('fcstValue')
-            hr = hours.setdefault(t, {})
-            if c == 'TMP':
-                hr['tmp'] = fnum(v)
-            elif c == 'SKY':
-                hr['sky'] = fnum(v)
-            elif c == 'PTY':
-                hr['pty'] = fnum(v)
+            d, c, t, v = i['fcstDate'], i['category'], i['fcstTime'], i.get('fcstValue')
+            hr = hours_by.setdefault(d, {}).setdefault(t, {})
+            if c in KEYS:
+                hr[KEYS[c]] = fnum(v)
             elif c == 'PCP':
                 hr['pcp'] = pcp(v)
             elif c == 'SNO':
                 hr['sno'] = pcp(v)
             elif c == 'TMX':
-                tmx = fnum(v)
+                tmx[d] = fnum(v)
             elif c == 'TMN':
-                tmn = fnum(v)
-        temps = [h['tmp'] for h in hours.values() if h.get('tmp') is not None]
-        tmax = tmx if tmx is not None else prev.get('tmax', max(temps) if temps else None)
-        tmin = tmn if tmn is not None else prev.get('tmin', min(temps) if temps else None)
-        return dict(tmax=tmax, tmin=tmin, prcp=round(sum(h.get('pcp', 0) or 0 for h in hours.values()), 1),
-                    snow=round(sum(h.get('sno', 0) or 0 for h in hours.values()), 1), hours=hours)
+                tmn[d] = fnum(v)
+        hours = {k: dict(v) for k, v in (prev.get('hours') or {}).items()}
+        for t, h in hours_by.get(today, {}).items():
+            hours.setdefault(t, {}).update(h)
+        tmax = tmx.get(today, prev.get('tmax'))
+        tmin = tmn.get(today, prev.get('tmin'))
+        days = {d: summarize(hb, tmx.get(d), tmn.get(d)) for d, hb in hours_by.items() if d != today}
+        if hours:
+            days[today] = summarize(hours, tmax, tmin)
+            tmax, tmin = days[today]['tmax'], days[today]['tmin']
+        return dict(tmax=tmax, tmin=tmin, prcp=days.get(today, {}).get('prcp', 0), snow=days.get(today, {}).get('snow', 0), hours=hours, days=days)
 
     res = run_all(one, ST)
     st = {str(k): v for k, v in res.items() if v}
@@ -262,6 +297,70 @@ def mode_fcst():
         st.setdefault(k, v)
     save('fcst.json', dict(date=today, base=base.strftime('%Y-%m-%dT%H:00'), updated=n.strftime('%Y-%m-%dT%H:%M'), st=st))
     print(f'단기예보({base:%m-%d %H}시 발표): {sum(1 for v in res.values() if v)}/{len(ST)}곳')
+
+
+# ---------------- 중기예보 (4~10일 뒤) ----------------
+# 도시: 이름, 위도, 경도, 중기기온 구역코드, 중기육상 구역코드
+MID = [('서울', 37.57, 126.97, '11B10101', '11B00000'), ('인천', 37.48, 126.62, '11B20201', '11B00000'), ('수원', 37.27, 126.99, '11B20601', '11B00000'),
+       ('백령도', 37.97, 124.63, '11A00101', '11B00000'), ('춘천', 37.90, 127.74, '11D10301', '11D10000'), ('원주', 37.34, 127.95, '11D10401', '11D10000'),
+       ('강릉', 37.75, 128.89, '11D20501', '11D20000'), ('청주', 36.64, 127.44, '11C10301', '11C10000'), ('대전', 36.37, 127.37, '11C20401', '11C20000'),
+       ('서산', 36.78, 126.49, '11C20101', '11C20000'), ('전주', 35.84, 127.12, '11F10201', '11F10000'), ('광주', 35.17, 126.89, '11F20501', '11F20000'),
+       ('목포', 34.82, 126.38, '21F20801', '11F20000'), ('여수', 34.74, 127.74, '11F20401', '11F20000'), ('대구', 35.88, 128.65, '11H10701', '11H10000'),
+       ('안동', 36.57, 128.71, '11H10501', '11H10000'), ('포항', 36.03, 129.38, '11H10201', '11H10000'), ('울릉도', 37.48, 130.90, '11E00101', '11H10000'),
+       ('부산', 35.10, 129.03, '11H20201', '11H20000'), ('울산', 35.58, 129.33, '11H20101', '11H20000'), ('창원', 35.17, 128.57, '11H20301', '11H20000'),
+       ('제주', 33.51, 126.53, '11G00201', '11G00000'), ('서귀포', 33.25, 126.57, '11G00401', '11G00000')]
+
+
+def near_city(s):
+    return min(MID, key=lambda c: ((c[1] - s['lat']) ** 2 + ((c[2] - s['lon']) * math.cos(math.radians(s['lat']))) ** 2))
+
+
+def mode_mid():
+    n = now_kst()
+    if n.hour * 60 + n.minute >= 18 * 60 + 10:
+        tm = n.replace(hour=18, minute=0, second=0, microsecond=0)
+    elif n.hour * 60 + n.minute >= 6 * 60 + 10:
+        tm = n.replace(hour=6, minute=0, second=0, microsecond=0)
+    else:
+        tm = (n - dt.timedelta(days=1)).replace(hour=18, minute=0, second=0, microsecond=0)
+    tmfc = tm.strftime('%Y%m%d%H00')
+    base = tm.date()
+
+    def one_item(op, reg):
+        try:
+            items, _ = get('MidFcstInfoService/' + op, dict(pageNo=1, numOfRows=10, regId=reg, tmFc=tmfc))
+        except KmaErr as e:
+            print(f'  중기예보 {reg}: {e}')
+            return None
+        return items[0] if items else None
+
+    with ThreadPoolExecutor(WORKERS) as ex:
+        ta = dict(zip([c[3] for c in MID], ex.map(lambda c: one_item('getMidTa', c[3]), MID)))
+        lands = sorted({c[4] for c in MID})
+        land = dict(zip(lands, ex.map(lambda r: one_item('getMidLandFcst', r), lands)))
+    city_days = {}
+    for c in MID:
+        t, l, days = ta.get(c[3]) or {}, land.get(c[4]) or {}, {}
+        for k in range(3, 11):
+            d = (base + dt.timedelta(days=k)).strftime('%Y%m%d')
+            pa, pp, p1 = fnum(l.get(f'rnSt{k}Am')), fnum(l.get(f'rnSt{k}Pm')), fnum(l.get(f'rnSt{k}'))
+            pops = [x for x in (pa, pp, p1) if x is not None]
+            wf = l.get(f'wf{k}Pm') or l.get(f'wf{k}') or l.get(f'wf{k}Am') or ''
+            rec = dict(tmax=fnum(t.get(f'taMax{k}')), tmin=fnum(t.get(f'taMin{k}')), pop=max(pops) if pops else None,
+                       wf=wf, wfAm=l.get(f'wf{k}Am') or '', wfPm=l.get(f'wf{k}Pm') or '')
+            if rec['tmax'] is not None or rec['wf']:
+                days[d] = rec
+        city_days[c[0]] = days
+    ok = sum(1 for v in city_days.values() if v)
+    if not ok:
+        print('중기예보: 받은 곳이 없어요 (활용신청을 확인해 주세요)')
+        return
+    st = {}
+    for s in ST:
+        c = near_city(s)
+        st[str(s['id'])] = dict(city=c[0], days=city_days[c[0]])
+    save('mid.json', dict(tmFc=tm.strftime('%Y-%m-%dT%H:00'), updated=n.strftime('%Y-%m-%dT%H:%M'), st=st))
+    print(f'중기예보({tm:%m-%d %H}시 발표): {ok}/{len(MID)}개 도시')
 
 
 # ---------------- 관측소 일자료 ----------------
@@ -368,8 +467,8 @@ def main():
         sys.exit('KMA_KEY(인증키)가 없어요. GitHub 저장소 Settings → Secrets → Actions에 KMA_KEY를 넣어 주세요.')
     modes = sys.argv[1:] or ['now']
     if 'all' in modes:
-        modes = ['now', 'fcst', 'backfill', 'daily']
-    fns = dict(now=mode_now, fcst=mode_fcst, backfill=mode_backfill, daily=mode_daily)
+        modes = ['now', 'fcst', 'backfill', 'daily', 'mid']
+    fns = dict(now=mode_now, fcst=mode_fcst, backfill=mode_backfill, daily=mode_daily, mid=mode_mid)
     for m in modes:
         if stop_reason:
             break

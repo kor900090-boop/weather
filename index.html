@@ -20,6 +20,7 @@ button,input,select{font:inherit;font-size:16px;color:var(--ink)}button{min-heig
 :focus-visible{outline:3px solid var(--cold);outline-offset:2px}
 .fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .scroll{overflow-x:auto}
+.row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -92,6 +93,25 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
     <p class="say" id="say"></p>
     <div class="prog"><div id="pg"></div></div><div id="msg"></div>
   </div>
+</div></section>
+
+<style>
+.week{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 8px;scrollbar-width:thin}
+.day{flex:0 0 140px;scroll-snap-align:start;background:var(--bg2);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.day .dl{font-weight:900;font-size:17px}.day.sun .dl{color:var(--hot)}.day.sat .dl{color:var(--cold)}
+.day .dd{font-size:13px;color:var(--mute);margin-top:-4px}
+.day .wf{font-weight:500;min-height:2.6em;line-height:1.3}
+.day .pp{font-size:13px;color:var(--rain);min-height:1.3em}
+.day .tt{font-size:22px;font-weight:900;white-space:nowrap}.day .tt .mx{color:var(--hot)}.day .tt .mn{color:var(--cold);font-size:18px}
+.rb{position:relative;height:12px;margin:2px 0}.rb i{position:absolute;top:2px;height:8px;border-radius:4px}
+.rb .nr{top:0;height:12px;border:1.5px dashed var(--mute);border-radius:6px}.rb .tr{background:linear-gradient(90deg,var(--cold),var(--hot))}
+.day .nm{font-size:12px;color:var(--mute);line-height:1.4}.day .nm b{font-weight:700}.day .nm .h{color:var(--hot)}.day .nm .c{color:var(--cold)}
+.day .sr{font-size:11px;color:var(--mute);margin-top:auto}
+.wbtn{display:flex;gap:8px}.wbtn button{min-width:44px;font-size:20px;padding:0}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <div class="row"><div><h2>앞으로 10일</h2><p class="sub" id="wsub">주간 예보를 불러오는 중이에요.</p></div><div class="wbtn"><button type="button" id="wprev" aria-label="앞으로">‹</button><button type="button" id="wnext" aria-label="뒤로">›</button></div></div>
+  <div class="week" id="week" tabindex="0" aria-label="10일 예보"></div>
 </div></section>
 
 <style>
@@ -287,8 +307,55 @@ async function omHistory(my,fallback){
   if(my!==run)return;
   store.set(key,cache);D=out.sort((a,b)=>a.year-b.year);tick();render();srcInfo();
 }
-function loadAll(){loadToday();loadHistory()}
+function loadAll(){loadToday();loadHistory();loadWeek()}
 
+
+/* ---------- 앞으로 10일 ---------- */
+let W=[],wrun=0;
+async function loadWeek(){
+  const my=++wrun,now=new Date(),map={};
+  const dates=[...Array(10)].map((_,i)=>{const d=new Date(now);d.setDate(d.getDate()+i);return d});
+  const k=useKMA(),pos=k?station():place;
+  if(k){
+    const [F,M]=await Promise.all([getData('fcst.json',true).catch(()=>null),getData('mid.json',true).catch(()=>null)]);
+    const s=station(),fd=(F&&F.st&&F.st[s.id]&&F.st[s.id].days)||{},md=(M&&M.st&&M.st[s.id]&&M.st[s.id].days)||{};
+    for(const d of dates){const x=ymd8(d);if(fd[x]&&fd[x].tmax!=null)map[x]={...fd[x],src:'기상청 단기예보'};else if(md[x]&&(md[x].tmax!=null||md[x].wf))map[x]={...md[x],src:'기상청 중기예보'}}
+  }
+  if(dates.some(d=>!map[ymd8(d)])){
+    try{
+      const j=await getJSON(`${FC}?latitude=${(+pos.lat).toFixed(4)}&longitude=${(+pos.lon).toFixed(4)}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&timezone=auto&forecast_days=10`);
+      const d=j.daily;d.time.forEach((t,i)=>{const x=t.replace(/-/g,'');if(!map[x])map[x]={tmax:d.temperature_2m_max[i],tmin:d.temperature_2m_min[i],pop:d.precipitation_probability_max?d.precipitation_probability_max[i]:null,prcp:d.precipitation_sum[i],wf:WMO[d.weather_code[i]]||'',src:'계산값 (Open-Meteo)'}});
+    }catch(e){}
+  }
+  if(my!==wrun)return;
+  W=dates.map(d=>({d,...(map[ymd8(d)]||{})})).filter(x=>x.tmax!=null||x.wf);
+  await renderWeek(my);
+}
+async function renderWeek(my){
+  const box=$('#week');
+  if(!W.length){box.innerHTML='';$('#wsub').textContent='주간 예보를 불러오지 못했어요.';return}
+  const N={};
+  if(useKMA()){try{const S=await stnData(station().id);for(const w of W){const md=pad(w.d.getMonth()+1)+pad(w.d.getDate()),r=(S.rows[md]||[]).map(toRec).filter(x=>x.year>=1991&&x.year<=2020);if(r.length>=10)N[md]={tmax:avg(r,'tmax'),tmin:avg(r,'tmin')}}}catch(e){}}
+  if(my!==wrun)return;
+  const vals=[...W.flatMap(w=>[w.tmax,w.tmin]),...Object.values(N).flatMap(n=>[n.tmax,n.tmin])].filter(v=>v!=null);
+  const lo=Math.min(...vals),hi=Math.max(...vals),P=v=>((v-lo)/((hi-lo)||1)*100).toFixed(1)+'%';
+  const dTxt=d=>Math.abs(d)<.5?'평년 수준':d>0?`<b class="h">평년보다 ${f1(d)}° 높음</b>`:`<b class="c">평년보다 ${f1(-d)}° 낮음</b>`;
+  box.innerHTML=W.map((w,i)=>{
+    const md=pad(w.d.getMonth()+1)+pad(w.d.getDate()),n=N[md],dw=w.d.getDay();
+    const lbl=i===0?'오늘':i===1?'내일':'일월화수목금토'[dw]+'요일';
+    const pp=[w.pop!=null?`강수 ${Math.round(w.pop)}%`:'',w.prcp>0?`${f1(w.prcp)}mm`:''].filter(Boolean).join(' · ');
+    return `<div class="day${dw===0?' sun':dw===6?' sat':''}"><div class="dl">${lbl}</div><div class="dd">${w.d.getMonth()+1}월 ${w.d.getDate()}일</div>`
+      +`<div class="wf">${esc(w.wf||'–')}</div><div class="pp">${esc(pp)}</div>`
+      +`<div class="tt"><span class="mx">${f1(w.tmax)}°</span> <span class="mn">${f1(w.tmin)}°</span></div>`
+      +`<div class="rb">${n?`<i class="nr" style="left:${P(n.tmin)};width:calc(${P(n.tmax)} - ${P(n.tmin)})"></i>`:''}${w.tmax!=null&&w.tmin!=null?`<i class="tr" style="left:${P(w.tmin)};width:calc(${P(w.tmax)} - ${P(w.tmin)})"></i>`:''}</div>`
+      +(n?`<div class="nm">평년 ${f1(n.tmax)}° / ${f1(n.tmin)}°<br>${w.tmax!=null?dTxt(w.tmax-n.tmax):''}</div>`:'')
+      +`<div class="sr">${esc(w.src||'')}</div></div>`}).join('');
+  const srcs=[...new Set(W.map(w=>w.src))];
+  $('#wsub').textContent=`${useKMA()?station().name+' 관측소 기준':place.name} · ${srcs.join(', ')}`+(Object.keys(N).length?' · 점선 칸은 평년(1991–2020) 기온 범위':'');
+}
+$('#wprev').onclick=()=>$('#week').scrollBy({left:-$('#week').clientWidth*.8,behavior:'smooth'});
+$('#wnext').onclick=()=>$('#week').scrollBy({left:$('#week').clientWidth*.8,behavior:'smooth'});
+$('#week').addEventListener('keydown',e=>{if(e.key==='ArrowRight')$('#wnext').click();if(e.key==='ArrowLeft')$('#wprev').click()});
 /* ---------- 자료 출처 ---------- */
 function srcInfo(){
   const k=useKMA();
@@ -421,7 +488,7 @@ function drawR(){
 const ro=new ResizeObserver(()=>{drawT();drawR()});ro.observe($('#tc'));ro.observe($('#rc'));
 
 initData().then(()=>{fillStations();srcInfo();loadAll()});
-setInterval(()=>{if(document.visibilityState==='visible')loadToday()},15*60000);
+setInterval(()=>{if(document.visibilityState==='visible'){loadToday();loadWeek()}},15*60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastToday>15*60000)loadToday()});
 }
 </script>
