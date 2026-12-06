@@ -63,6 +63,17 @@ button,input,select{font:inherit;font-size:16px;color:var(--ink)}button{min-heig
 .lg{display:inline-flex;align-items:center;gap:5px;margin-right:14px}.lg i{display:inline-block;width:18px;height:3px;border-radius:2px}
 .radar{display:inline-flex;align-items:center;gap:8px;margin-top:12px;min-height:48px;padding:0 16px;border:1.5px solid var(--rain);border-radius:6px;color:var(--rain);font-weight:700;font-size:17px;text-decoration:none;background:var(--bg)}
 .radar svg{width:28px;height:28px}.radar:hover{background:var(--bg2)}
+.sx{position:relative}
+.sx::before,.sx::after{content:"";position:absolute;top:0;bottom:10px;width:40px;pointer-events:none;opacity:0;transition:opacity .2s;z-index:1}
+.sx::before{left:0;background:linear-gradient(90deg,var(--bg) 10%,transparent)}
+.sx::after{right:0;background:linear-gradient(270deg,var(--bg) 10%,transparent)}
+.sx.can-l::before,.sx.can-r::after{opacity:1}
+.sx-btn{position:absolute;top:calc(50% - 5px);transform:translateY(-50%);z-index:2;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;background:var(--ink);color:var(--bg);border:0;font-size:26px;line-height:1;display:none;align-items:center;justify-content:center;box-shadow:0 2px 10px #0005}
+.sx-btn.l{left:0}.sx-btn.r{right:0}
+.sx.can-l .sx-btn.l,.sx.can-r .sx-btn.r{display:flex}
+.swipe{display:inline-block;font-family:"Gowun Batang",serif;font-size:15px;color:var(--rain);font-weight:700;margin-left:12px;vertical-align:middle;animation:sw 1.4s ease-in-out infinite}
+.swipe[hidden]{display:none}
+@keyframes sw{50%{transform:translateX(7px)}}
 .zoom{display:flex;align-items:center;gap:6px;margin-top:12px;flex-wrap:wrap}
 .cal{display:flex;gap:6px}.cal button{min-height:40px;padding:0 16px;border-radius:4px}
 .cal button.on{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
@@ -174,7 +185,7 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
 .hr .nd{display:block;font-size:12px;color:var(--hot);height:0;overflow:visible;transform:translateY(-14px)}
 </style>
 <section class="band" style="padding-top:0;padding-bottom:8px"><div class="wrap">
-  <h2>시간별</h2>
+  <h2>시간별<span class="swipe" data-for="hrs">밀어서 더 보기 ›</span></h2>
   <div class="hrs" id="hrs" tabindex="0" aria-label="시간별 예보"></div>
 </div></section>
 
@@ -193,7 +204,7 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
 .wbtn{display:flex;gap:8px}.wbtn button{min-width:44px;font-size:20px;padding:0}
 </style>
 <section class="band" style="padding-top:0"><div class="wrap">
-  <div class="row"><div><h2>앞으로 10일</h2><p class="sub" id="wsub">주간 예보를 불러오는 중이에요.</p></div><div class="wbtn"><button type="button" id="wprev" aria-label="앞으로">‹</button><button type="button" id="wnext" aria-label="뒤로">›</button></div></div>
+  <h2>앞으로 10일<span class="swipe" data-for="week">밀어서 더 보기 ›</span></h2><p class="sub" id="wsub">주간 예보를 불러오는 중이에요.</p>
   <div class="week" id="week" tabindex="0" aria-label="10일 예보"></div>
 </div></section>
 
@@ -395,6 +406,28 @@ async function loadHours(){
     const mid=r.d===1&&r.t==='0000';
     return `<div class="hr${i===0?' now d0':''}">${mid?'<span class="nd">내일</span>':''}<div class="t">${lbl}</div>${desc?wxIcon(desc,'hi'):'<span class="hi"></span>'}<div class="v">${h.tmp!=null?Math.round(h.tmp)+'°':'–'}</div><div class="p">${h.pop>=20?ic('drop','ic','강수확률')+Math.round(h.pop)+'%':''}</div></div>`}).join('');
 }
+
+/* ---------- 가로로 미는 줄: 화살표·흐림·처음 한 번 움직이기 ---------- */
+function slider(el){
+  const wrap=document.createElement('div');wrap.className='sx';el.parentNode.insertBefore(wrap,el);wrap.appendChild(el);
+  const mk=(c,t,lbl)=>{const b=document.createElement('button');b.type='button';b.className='sx-btn '+c;b.textContent=t;b.setAttribute('aria-label',lbl);wrap.appendChild(b);return b};
+  const bl=mk('l','‹','앞으로'),br=mk('r','›','더 보기');
+  const step=d=>el.scrollBy({left:d*el.clientWidth*.8,behavior:'smooth'});
+  bl.onclick=()=>step(-1);br.onclick=()=>step(1);
+  el.addEventListener('keydown',e=>{if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
+  const hint=document.querySelector(`.swipe[data-for="${el.id}"]`);
+  let seen=!!store.get('wx:swiped');if(seen&&hint)hint.hidden=true;
+  const upd=()=>{wrap.classList.toggle('can-l',el.scrollLeft>4);wrap.classList.toggle('can-r',el.scrollLeft+el.clientWidth<el.scrollWidth-4)};
+  let auto=false;
+  el.addEventListener('scroll',()=>{upd();if(!auto&&el.scrollLeft>30&&!seen){seen=true;store.set('wx:swiped',1);document.querySelectorAll('.swipe').forEach(h=>h.hidden=true)}},{passive:true});
+  const ro2=new ResizeObserver(upd);ro2.observe(el);
+  let nudged=false;
+  const mo=new MutationObserver(()=>{upd();
+    if(!nudged&&!seen&&el.scrollWidth>el.clientWidth+20&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      nudged=true;setTimeout(()=>{auto=true;el.scrollTo({left:70,behavior:'smooth'});setTimeout(()=>{el.scrollTo({left:0,behavior:'smooth'});setTimeout(()=>{auto=false},700)},650)},500)}});
+  mo.observe(el,{childList:true});
+}
+slider($('#hrs'));slider($('#week'));
 /* ---------- 앞으로 10일 ---------- */
 let W=[],wrun=0;
 async function loadWeek(){
@@ -431,9 +464,6 @@ async function renderWeek(my){
   const srcs=[...new Set(W.map(w=>w.src))];
   $('#wsub').textContent=`${station().name} · 기상청 예보`+(Object.keys(N).length?' · 점선 = 평년':'');
 }
-$('#wprev').onclick=()=>$('#week').scrollBy({left:-$('#week').clientWidth*.8,behavior:'smooth'});
-$('#wnext').onclick=()=>$('#week').scrollBy({left:$('#week').clientWidth*.8,behavior:'smooth'});
-$('#week').addEventListener('keydown',e=>{if(e.key==='ArrowRight')$('#wnext').click();if(e.key==='ArrowLeft')$('#wprev').click()});
 
 /* ---------- 즐겨찾기 ---------- */
 let favs=(store.get('wx:favs')||[]).filter(id=>ST.some(s=>s.id===id));
