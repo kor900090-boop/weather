@@ -6,10 +6,10 @@
 <title>조선날씨</title>
 <script>try{document.documentElement.style.zoom=localStorage.getItem('wx:zoom')||'1.15'}catch(e){document.documentElement.style.zoom='1.15'}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Song+Myung&family=Nanum+Brush+Script&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Song+Myung&family=Nanum+Myeongjo:wght@800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 조선의 기상 기록(측우기·일기) 같은 단정한 연감. IDEA: 한지에 먹으로 적은 날씨 장부. PICTURE: 역대 최저~최고 사이에 오늘을 찍은 온도 띠.
-   COLOUR: 한지 바탕, 먹 글씨, 단청의 주홍(더위)·군청(추위)·녹청(비)·황. TYPE: 송명(제목), 고운바탕(본문), 나눔손글씨 붓(앱 이름). LAYOUT: 창살 무늬 머리 → 오늘 → 10일 → 기록 → 그래프 → 표 */
+   COLOUR: 한지 바탕, 먹 글씨, 단청의 주홍(더위)·군청(추위)·녹청(비)·황. TYPE: 나눔명조 ExtraBold(앱 이름), 송명(제목), 고운바탕(본문). LAYOUT: 창살 무늬 머리 → 오늘 → 10일 → 기록 → 그래프 → 표 */
 :root{color-scheme:light dark;--bg:light-dark(#f5eedc,#1a1916);--bg2:light-dark(#ece1c7,#25231e);--ink:light-dark(#1f1b16,#efe6d0);--mute:light-dark(#6e604c,#a89a82);--line:light-dark(#d4c4a1,#3b372e);--hot:light-dark(#b5322a,#e46c5d);--cold:light-dark(#22508f,#83a8dd);--rain:light-dark(#1d6b58,#5fb79d);--snow:light-dark(#6a4c93,#b7a0e0);--gold:#d9a227;--head:#1f1b16}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -52,8 +52,8 @@ button,input,select{font:inherit;font-size:16px;color:var(--ink)}button{min-heig
 .drawer .zoom button.on{background:#f5eedc;color:#1f1b16;border-color:#f5eedc;font-weight:700}
 .drawer .sub2{margin-top:18px}
 .favhint{font-size:14px;color:#cdbf9f}
-.top h1{font-family:"Nanum Brush Script",cursive;font-weight:400;font-size:clamp(52px,8vw,76px);line-height:1;display:flex;align-items:center;gap:14px}
-.seal{font-family:"Song Myung",serif;font-size:clamp(15px,2vw,18px);line-height:1.05;color:#f5eedc;background:#b5322a;border:2px solid #f5eedc33;padding:6px 7px;border-radius:3px;writing-mode:vertical-rl;letter-spacing:2px;transform:rotate(-4deg)}
+.top h1{font-family:"Nanum Myeongjo","Song Myung",serif;font-weight:800;font-size:clamp(34px,5.5vw,48px);letter-spacing:6px;line-height:1;display:flex;align-items:center;gap:14px}
+.seal{font-family:"Song Myung",serif;font-size:clamp(13px,1.8vw,16px);line-height:1.05;letter-spacing:2px;color:#f5eedc;background:#b5322a;padding:5px 6px;border-radius:2px;writing-mode:vertical-rl}
 .top .sub2{font-size:15px;color:#cdbf9f;margin:4px 0 0}
 .ic{width:1.25em;height:1.25em;vertical-align:-.28em;margin-right:2px}
 .nowrow{display:flex;align-items:center;gap:10px}.wxi{width:clamp(76px,12vw,110px);height:clamp(76px,12vw,110px);flex:none}
@@ -63,14 +63,15 @@ button,input,select{font:inherit;font-size:16px;color:var(--ink)}button{min-heig
 .lg{display:inline-flex;align-items:center;gap:5px;margin-right:14px}.lg i{display:inline-block;width:18px;height:3px;border-radius:2px}
 .radar{display:inline-flex;align-items:center;gap:8px;margin-top:12px;min-height:48px;padding:0 16px;border:1.5px solid var(--rain);border-radius:6px;color:var(--rain);font-weight:700;font-size:17px;text-decoration:none;background:var(--bg)}
 .radar svg{width:28px;height:28px}.radar:hover{background:var(--bg2)}
-.sx{position:relative}
-.sx::before,.sx::after{content:"";position:absolute;top:0;bottom:10px;width:40px;pointer-events:none;opacity:0;transition:opacity .2s;z-index:1}
-.sx::before{left:0;background:linear-gradient(90deg,var(--bg) 10%,transparent)}
-.sx::after{right:0;background:linear-gradient(270deg,var(--bg) 10%,transparent)}
+.sx{position:relative;padding:0 34px}
+.sx::before,.sx::after{content:"";position:absolute;top:0;bottom:10px;width:34px;pointer-events:none;opacity:0;transition:opacity .2s;z-index:1}
+.sx::before{left:34px;background:linear-gradient(90deg,var(--bg) 5%,transparent)}
+.sx::after{right:34px;background:linear-gradient(270deg,var(--bg) 5%,transparent)}
 .sx.can-l::before,.sx.can-r::after{opacity:1}
-.sx-btn{position:absolute;top:calc(50% - 5px);transform:translateY(-50%);z-index:2;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;background:var(--ink);color:var(--bg);border:0;font-size:26px;line-height:1;display:none;align-items:center;justify-content:center;box-shadow:0 2px 10px #0005}
+.sx-btn{position:absolute;top:4px;bottom:14px;width:30px;min-height:0;height:auto;padding:0;z-index:2;display:flex;align-items:center;justify-content:center;
+  border-radius:6px;border:1px solid var(--line);background:var(--bg2);color:var(--mute);font-size:28px;line-height:1;opacity:.45;pointer-events:none;transition:opacity .2s,background .2s}
 .sx-btn.l{left:0}.sx-btn.r{right:0}
-.sx.can-l .sx-btn.l,.sx.can-r .sx-btn.r{display:flex}
+.sx.can-l .sx-btn.l,.sx.can-r .sx-btn.r{opacity:1;pointer-events:auto;background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .swipe{display:inline-block;font-family:"Gowun Batang",serif;font-size:15px;color:var(--rain);font-weight:700;margin-left:12px;vertical-align:middle;animation:sw 1.4s ease-in-out infinite}
 .swipe[hidden]{display:none}
 @keyframes sw{50%{transform:translateX(7px)}}
