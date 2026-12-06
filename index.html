@@ -358,6 +358,7 @@ async function loadToday(){
 }
 function paintToday(){
   const t=today;if(!t)return;
+  syncNowCell();
   $('#now').textContent=f1(t.t)+'°';$('#cond').innerHTML=wxIcon(t.desc,'wxi');
   $('#meta').innerHTML=[`<span><b class="h">↑${f1(t.tmax)}°</b> <b class="c">↓${f1(t.tmin)}°</b></span>`,
     t.feel!=null?`<span title="체감온도">${ic('feel','ic','체감')}${f1(t.feel)}°</span>`:'',
@@ -384,7 +385,8 @@ async function applyLive(){
     if(o.hm!=null)t.hum=o.hm;if(o.ws!=null)t.wind=o.ws;
     if(t.tmax!=null)t.tmax=Math.max(t.tmax,o.ta);if(t.tmin!=null)t.tmin=Math.min(t.tmin,o.ta);
     const vk=t.wind!=null?t.wind*3.6:null;t.feel=vk!=null&&t.t<=10&&vk>=4.8?13.12+.6215*t.t-11.37*vk**.16+.3965*t.t*vk**.16:t.t;
-    const wet=o.re===1||o.rn15>0;
+    /* 이슬비는 빗물 측정기에 안 잡힐 만큼 적게 온다: 최근 1시간에 비가 왔고 습도가 90% 이상이면 아직 오는 것으로 본다 */
+    const wet=o.re===1||o.rn15>0||(o.rn60>0&&o.hm>=90);
     if(wet&&!/비|눈|빗|소나기|뇌/.test(t.desc))t.desc=o.rn15>=1?'비':'빗방울';
     paintToday();render();
     try{if(window.Android&&Android.setLive)Android.setLive(LIVE,+place.lat,+place.lon,place.name)}catch(e){}
@@ -420,6 +422,12 @@ function loadAll(){renderFavs();loadToday();loadHistory();loadWeek();loadHours()
 
 
 /* ---------- 시간별 (지금부터 24시간) ---------- */
+/* 시간별 '지금' 칸은 위쪽 큰 아이콘·기온과 늘 같게 */
+function syncNowCell(){
+  const c=document.querySelector('#hrs .hr.now');if(!c||!today)return;
+  const ic0=c.querySelector('svg.hi, span.hi');if(ic0&&today.desc)ic0.outerHTML=wxIcon(today.desc,'hi');
+  const v=c.querySelector('.v');if(v&&today.t!=null)v.textContent=Math.round(today.t)+'°';
+}
 async function loadHours(){
   const box=$('#hrs'),s=station(),now=new Date(),t8=ymd8(now);
   let F=null;try{F=await getData('fcst.json',true)}catch(e){}
@@ -434,6 +442,7 @@ async function loadHours(){
     const n=NC[(r.d?ymd8(new Date(now.getTime()+864e5)):t8)+r.t],h=n?{...r.h,...Object.fromEntries(Object.entries(n).filter(([,v])=>v!=null))}:r.h,desc=h.lgt>0?'뇌우':h.pty>0?PTY[h.pty]:(SKY[h.sky]||''),lbl=i===0?'지금':(+r.t.slice(0,2))+'시';
     const mid=r.d===1&&r.t==='0000';
     return `<div class="hr${i===0?' now d0':''}">${mid?'<span class="nd">내일</span>':''}<div class="t">${lbl}</div>${desc?wxIcon(desc,'hi'):'<span class="hi"></span>'}<div class="v">${h.tmp!=null?Math.round(h.tmp)+'°':'–'}</div><div class="p">${h.pop>=20?ic('drop','ic','강수확률')+Math.round(h.pop)+'%':''}</div></div>`}).join('');
+  syncNowCell();
 }
 
 /* ---------- 가로로 미는 줄: 화살표·흐림·처음 한 번 움직이기 ---------- */
