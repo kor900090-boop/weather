@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>조선날씨</title>
+<script>try{document.documentElement.style.zoom=localStorage.getItem('wx:zoom')||'1.15'}catch(e){document.documentElement.style.zoom='1.15'}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Song+Myung&family=Nanum+Brush+Script&display=swap" rel="stylesheet">
 <style>
@@ -35,6 +36,11 @@ button,input,select{font:inherit;font-size:16px;color:var(--ink)}button{min-heig
 .top h1{font-family:"Nanum Brush Script",cursive;font-weight:400;font-size:clamp(52px,8vw,76px);line-height:1;display:flex;align-items:center;gap:14px}
 .seal{font-family:"Song Myung",serif;font-size:clamp(15px,2vw,18px);line-height:1.05;color:#f5eedc;background:#b5322a;border:2px solid #f5eedc33;padding:6px 7px;border-radius:3px;writing-mode:vertical-rl;letter-spacing:2px;transform:rotate(-4deg)}
 .top .sub2{font-size:15px;color:#cdbf9f;margin:4px 0 0}
+.zoom{display:flex;align-items:center;gap:6px;margin-top:12px;flex-wrap:wrap}
+.zoom span{font-size:14px;color:#cdbf9f;margin-right:4px}
+.zoom button{min-height:40px;padding:0 12px;border-radius:4px}
+.zoom button[data-z="1"]{font-size:14px}.zoom button[data-z="1.15"]{font-size:17px}.zoom button[data-z="1.3"]{font-size:20px}
+.top .zoom button.on{background:#f5eedc;color:#1f1b16;border-color:#f5eedc;font-weight:700}
 .bar{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
 .bar input,.bar select{min-height:44px;border-radius:6px;color:#1f1b16;border:0;padding:0 14px;background:#f5eedc;flex:1 1 220px}
 .bar input[type=date]{flex:0 1 180px}.bar select{flex:0 1 200px}
@@ -61,6 +67,7 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
 <header class="band top"><div class="wrap">
   <h1>조선날씨<span class="seal" aria-hidden="true">日氣</span></h1>
   <p class="sub2">오늘 날씨를 백 년 넘는 기상청 기록과 견주어 봅니다</p>
+  <div class="zoom" role="group" aria-label="글자 크기"><span>글자 크기</span><button type="button" data-z="1">보통</button><button type="button" data-z="1.15">크게</button><button type="button" data-z="1.3">아주 크게</button></div>
   <form class="bar" id="f">
     <input id="q" placeholder="관측소·시군 이름 (예: 서울, 청송, 부산)" aria-label="도시 검색" autocomplete="off">
     <button class="go" type="submit">검색</button>
@@ -340,6 +347,11 @@ $('#favbtn').onclick=()=>{
   favs=favs.includes(id)?favs.filter(x=>x!==id):[...favs,id];
   store.set('wx:favs',favs);renderFavs();
 };
+
+/* ---------- 글자 크기 ---------- */
+function markZoom(){const z=String(document.documentElement.style.zoom||'1.15');document.querySelectorAll('.zoom button').forEach(b=>{const on=b.dataset.z===z;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})}
+document.querySelectorAll('.zoom button').forEach(b=>b.onclick=()=>{document.documentElement.style.zoom=b.dataset.z;try{localStorage.setItem('wx:zoom',b.dataset.z)}catch(e){}markZoom();drawT();drawR()});
+markZoom();
 /* ---------- 자료 출처 ---------- */
 function srcInfo(){
   $('#srcpill').textContent='기상청 관측값';$('#srcpill').className='pill kma';
