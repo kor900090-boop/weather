@@ -52,7 +52,7 @@ button,input,select{font:inherit;font-size:16px;color:var(--ink)}button{min-heig
 .drawer .zoom button.on{background:#f5eedc;color:#1f1b16;border-color:#f5eedc;font-weight:700}
 .drawer .sub2{margin-top:18px}
 .favhint{font-size:14px;color:#cdbf9f}
-.top h1{font-family:"Nanum Myeongjo","Song Myung",serif;font-weight:800;font-size:clamp(34px,5.5vw,48px);letter-spacing:6px;line-height:1;display:flex;align-items:center;gap:14px}
+.top h1{font-family:"Nanum Myeongjo","Song Myung",serif;font-weight:800;font-size:clamp(28px,5vw,42px);letter-spacing:6px;line-height:1;display:flex;align-items:center;gap:14px}
 .seal{font-family:"Song Myung",serif;font-size:clamp(13px,1.8vw,16px);line-height:1.05;letter-spacing:2px;color:#f5eedc;background:#b5322a;padding:5px 6px;border-radius:2px;writing-mode:vertical-rl}
 .top .sub2{font-size:15px;color:#cdbf9f;margin:4px 0 0}
 .ic{width:1.25em;height:1.25em;vertical-align:-.28em;margin-right:2px}
@@ -75,6 +75,49 @@ button,input,select{font:inherit;font-size:16px;color:var(--ink)}button{min-heig
 .swipe{display:inline-block;font-family:"Gowun Batang",serif;font-size:15px;color:var(--rain);font-weight:700;margin-left:12px;vertical-align:middle;animation:sw 1.4s ease-in-out infinite}
 .swipe[hidden]{display:none}
 @keyframes sw{50%{transform:translateX(7px)}}
+
+/* 첫 화면: 산수화 배경 */
+.hero{position:relative;overflow:hidden;color:#f5eedc;background:linear-gradient(180deg,#4e6874 0%,#86999b 70%,#a9b2ab 100%);}
+.hero.night{background:linear-gradient(180deg,#141b27 0%,#26344a 65%,#3a4a5c 100%)}
+.hero.wet{background:linear-gradient(180deg,#3d474f 0%,#5d676c 70%,#7b8282 100%)}
+.hero.wet.night{background:linear-gradient(180deg,#151a20 0%,#2b333b 70%,#3c444b 100%)}
+.scene{position:absolute;inset:0;width:100%;height:100%}
+.scene .orb{fill:#b5322a;opacity:.9}.hero.night .orb{fill:#efe4c4;opacity:.85}.hero.cloud .orb,.hero.wet .orb{opacity:.18}
+.scene .m1{fill:#22313a;opacity:.38}.scene .m2{fill:#1c2a30;opacity:.6}.scene .m3{fill:#141a1c;opacity:.9}
+.rainfx{position:absolute;inset:0;opacity:0;pointer-events:none;background:repeating-linear-gradient(105deg,transparent 0 22px,rgba(220,232,240,.28) 22px 23px,transparent 23px 47px);background-size:120px 120px;animation:rain .7s linear infinite}
+.hero.wet .rainfx{opacity:1}
+@keyframes rain{to{background-position:-28px 120px}}
+.herow{position:relative;padding:10px max(5vw,16px) 16px}
+.hero .place{font-family:"Song Myung",serif;font-size:22px}
+.hero .favbtn{background:transparent;color:#f5eedc;border-color:#f5eedc66}.hero .favbtn.on{background:#b5322a;border-color:#b5322a}
+.hero .ldate{color:#e2d8c2;font-size:14px}
+.hero #now{color:#fff;text-shadow:0 2px 14px #0005}
+.condtxt{font-family:"Song Myung",serif;font-size:21px;line-height:1.1}
+.hero .nowrow{gap:14px}.hero #now{font-size:clamp(54px,13vw,88px)}
+.hero .cside{display:flex;flex-direction:column;align-items:center}
+.hero .wxi{width:64px;height:64px;filter:brightness(1.9) saturate(.7)}
+.hero .chips{font-size:15px;gap:5px 6px;margin-top:6px}.hero .chips .ic{filter:brightness(1.7)}
+.hero .meta.chips{color:#f5eedc}.hero .h{color:#ffab99}.hero .c,.hero .chips .c{color:#a9caff}
+.hero .chips span{background:#00000030;padding:1px 7px;border-radius:4px}
+/* 주간: 세로 목록 */
+.hrband{padding-top:10px;padding-bottom:4px}.hrband h2{font-size:22px;margin-bottom:4px}
+.wkband{padding-top:4px;padding-bottom:12px}
+
+.wkband h2{font-size:22px;display:inline-block;margin-right:10px}.wkband .sub{display:inline;font-size:13px}
+.wk{display:grid;margin-top:6px}
+.wr{display:grid;grid-template-columns:4.2em 3.2em 32px 2.4em minmax(40px,1fr) 2.4em;align-items:center;gap:6px;padding:2px 0;border-bottom:1px solid var(--line);font-size:16px}
+.wr:last-child{border-bottom:0}
+.wr .wd b{font-family:"Song Myung",serif;font-weight:400;font-size:18px;margin-right:4px}.wr .wd span{font-size:12px;color:var(--mute)}
+.wr.sun .wd b{color:var(--hot)}.wr.sat .wd b{color:var(--cold)}
+.wr .wp{font-size:14px;color:var(--rain);white-space:nowrap}
+.wr .wfi{width:32px;height:32px}
+.wr .wn{text-align:right;color:var(--cold);font-family:"Song Myung",serif;font-size:19px}
+.wr .wx{color:var(--hot);font-family:"Song Myung",serif;font-size:19px}
+.wr .rb{margin:0}
+/* 시간별 기온 곡선 */
+.hrs{position:relative}
+.hr .cv{height:30px}
+.hcurve{position:absolute;left:0;pointer-events:none;overflow:visible}
 .zoom{display:flex;align-items:center;gap:6px;margin-top:12px;flex-wrap:wrap}
 .cal{display:flex;gap:6px}.cal button{min-height:40px;padding:0 16px;border-radius:4px}
 .cal button.on{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
@@ -107,7 +150,7 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
 .key ol{margin:6px 0 0;padding-left:20px;max-width:75ch}.key a{color:inherit}
 #keymsg{font-weight:700}
 </style>
-<header class="band top"><div class="wrap">
+<header class="band top" style="padding-top:12px;padding-bottom:4px"><div class="wrap">
   <div class="titlebar">
     <button type="button" class="menu" id="menu" aria-label="메뉴 열기" aria-controls="drawer" aria-expanded="false"><span></span><span></span><span></span></button>
     <h1>조선날씨<span class="seal" aria-hidden="true">日氣</span></h1>
@@ -140,7 +183,7 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
 
 <style>
 .today{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:28px;align-items:center}
-.place{font-family:"Song Myung",serif;font-size:24px}.now{font-family:"Song Myung",serif;font-size:clamp(64px,10vw,108px);line-height:1;letter-spacing:-1px}
+.place{font-family:"Song Myung",serif;font-size:24px}#now{font-family:"Song Myung",serif;font-size:clamp(64px,10vw,108px);line-height:1;letter-spacing:-1px}
 .cond{font-size:20px;font-weight:500}.meta{color:var(--mute);font-size:14px;margin-top:8px}
 .meta.y{color:var(--ink)}
 .say{font-size:17px;margin:18px 0 0;max-width:62ch}.say b{font-weight:700}
@@ -158,22 +201,7 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
 .err{color:var(--hot)}
 @media(max-width:760px){.today{grid-template-columns:minmax(0,1fr)}}
 </style>
-<section class="band"><div class="wrap today">
-  <div>
-    <div><span class="place" id="place">위치를 불러오는 중…</span><button type="button" class="favbtn" id="favbtn">☆ 즐겨찾기</button></div>
-    <div class="ldate" id="ldate"></div>
-    <div class="nowrow"><div class="now" id="now">–</div><div id="cond"></div></div>
-    <div class="meta chips" id="meta"></div>
-    <div class="meta chips y" id="yday"></div>
-    <a class="radar" href="https://www.weather.go.kr/w/image/radar.do" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#w-radar"/></svg>기상청 레이더 보기</a>
-  </div>
-  <div>
-    <div class="gauge" id="gauge"></div>
-    <div class="legend"><span><i style="background:var(--ink)"></i>오늘</span><span><i style="border:2px dashed var(--mute)"></i>평년</span></div>
-    <p class="say" id="say"></p>
-    <div class="prog"><div id="pg"></div></div><div id="msg"></div>
-  </div>
-</div></section>
+
 
 <style>
 .hrs{display:flex;gap:4px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 10px;scrollbar-width:thin}
@@ -184,11 +212,20 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
 .hr .v{font-family:"Song Myung",serif;font-size:21px}
 .hr .p{font-size:13px;color:var(--rain);min-height:1.3em}
 .hr .nd{display:block;font-size:12px;color:var(--hot);height:0;overflow:visible;transform:translateY(-14px)}
+
+/* 시간별 촘촘하게 (첫 화면에 6칸쯤) */
+.hrband .sx{padding:0 24px}.hrband .sx::before{left:24px}.hrband .sx::after{right:24px}
+.hrband .sx-btn{width:22px}
+.hrband .hrs{gap:2px}
+.hrband .hr{flex:0 0 50px;padding:6px 0}
+.hrband .hr .t{font-size:14px}
+.hrband .hr .hi{width:32px;height:32px;margin:3px auto}
+.hrband .hr .v{font-size:19px}
+.hrband .hr .p{font-size:12px;white-space:nowrap;letter-spacing:-.3px}
+.hrband .hr .p .ic{width:11px;height:11px}
+.hrband .hr .cv{height:26px}
 </style>
-<section class="band" style="padding-top:0;padding-bottom:8px"><div class="wrap">
-  <h2>시간별<span class="swipe" data-for="hrs">밀어서 더 보기 ›</span></h2>
-  <div class="hrs" id="hrs" tabindex="0" aria-label="시간별 예보"></div>
-</div></section>
+
 
 <style>
 .week{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 8px;scrollbar-width:thin}
@@ -204,9 +241,47 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
 .day .sr{font-size:11px;color:var(--mute);margin-top:auto}
 .wbtn{display:flex;gap:8px}.wbtn button{min-width:44px;font-size:20px;padding:0}
 </style>
-<section class="band" style="padding-top:0"><div class="wrap">
-  <h2><span id="wtitle">앞으로 10일</span><span class="swipe" data-for="week">밀어서 더 보기 ›</span></h2><p class="sub" id="wsub">주간 예보를 불러오는 중이에요.</p>
-  <div class="week" id="week" tabindex="0" aria-label="10일 예보"></div>
+
+
+<section class="hero" id="hero">
+  <svg class="scene" viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <circle class="orb" cx="960" cy="118" r="44"/>
+    <path class="m1" d="M0,262 C120,202 200,232 300,192 C380,162 460,212 540,182 C640,142 720,202 820,172 C920,142 1000,202 1100,182 C1150,172 1180,192 1200,187 L1200,420 L0,420 Z"/>
+    <path class="m2" d="M0,305 C100,255 180,285 260,255 C340,225 420,275 520,250 C620,225 700,285 800,265 C900,245 980,295 1080,270 C1140,255 1180,275 1200,273 L1200,420 L0,420 Z"/>
+    <path class="m3" d="M0,350 C150,318 260,358 400,338 C540,318 640,368 800,348 C950,328 1050,363 1200,343 L1200,420 L0,420 Z"/>
+  </svg>
+  <div class="rainfx" aria-hidden="true"></div>
+  <div class="wrap herow">
+    <div class="hplace"><span class="place" id="place">위치를 불러오는 중…</span><button type="button" class="favbtn" id="favbtn">☆ 즐겨찾기</button></div>
+    <div class="ldate" id="ldate"></div>
+    <div class="nowrow"><div class="now" id="now">–</div><div class="cside"><div id="cond"></div><div class="condtxt" id="condtxt"></div></div></div>
+    <div class="meta chips" id="meta"></div>
+  </div>
+</section>
+
+<section class="band hrband"><div class="wrap">
+  <h2>시간별<span class="swipe" data-for="hrs">밀어서 더 보기 ›</span></h2>
+  <div class="hrs" id="hrs" tabindex="0" aria-label="시간별 예보"></div>
+</div></section>
+
+<section class="band wkband"><div class="wrap">
+  <h2><span id="wtitle">앞으로 10일</span></h2><p class="sub" id="wsub">주간 예보를 불러오는 중이에요.</p>
+  <div class="wk" id="week" aria-label="주간 예보"></div>
+</div></section>
+
+
+
+<section class="band" style="padding-top:0"><div class="wrap today">
+  <div>
+    <div class="meta chips y" id="yday"></div>
+    <a class="radar" href="https://www.weather.go.kr/w/image/radar.do" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#w-radar"/></svg>기상청 레이더 보기</a>
+  </div>
+  <div>
+    <div class="gauge" id="gauge"></div>
+    <div class="legend"><span><i style="background:var(--ink)"></i>오늘</span><span><i style="border:2px dashed var(--mute)"></i>평년</span></div>
+    <p class="say" id="say"></p>
+    <div class="prog"><div id="pg"></div></div><div id="msg"></div>
+  </div>
 </div></section>
 
 <style>
@@ -373,6 +448,8 @@ function paintToday(){
   t.hint=rainHint(t);
   syncNowCell();
   $('#now').textContent=f1(t.t)+'°';$('#cond').innerHTML=wxIcon(t.desc,'wxi');
+  $('#condtxt').textContent=t.desc||'';
+  {const h=new Date().getHours(),hr=$('#hero');hr.classList.toggle('night',h<6||h>=18);hr.classList.toggle('wet',/비|눈|빗|소나기|뇌/.test(t.desc||''));hr.classList.toggle('cloud',/흐|구름/.test(t.desc||''))}
   $('#meta').innerHTML=[`<span><b class="h">↑${f1(t.tmax)}°</b> <b class="c">↓${f1(t.tmin)}°</b></span>`,
     t.feel!=null?`<span title="체감온도">${ic('feel','ic','체감')}${f1(t.feel)}°</span>`:'',
     t.hint?`<span title="앞으로 6시간 비"><b>${ic('rain','ic','비')}${esc(t.hint)}</b></span>`:'',
@@ -440,7 +517,7 @@ function loadAll(){renderFavs();loadToday();loadHistory();loadWeek();loadHours()
 function syncNowCell(){
   const c=document.querySelector('#hrs .hr.now');if(!c||!today)return;
   const ic0=c.querySelector('svg.hi, span.hi');if(ic0&&today.desc)ic0.outerHTML=wxIcon(today.desc,'hi');
-  const v=c.querySelector('.v');if(v&&today.t!=null)v.textContent=Math.round(today.t)+'°';
+  const v=c.querySelector('.v');if(v&&today.t!=null){v.textContent=Math.round(today.t)+'°';v.dataset.t=today.t;drawCurve()}
 }
 async function loadHours(){
   const box=$('#hrs'),s=station(),now=new Date(),t8=ymd8(now);
@@ -455,8 +532,9 @@ async function loadHours(){
   box.innerHTML=rows.map((r,i)=>{
     const n=NC[(r.d?ymd8(new Date(now.getTime()+864e5)):t8)+r.t],h=n?{...r.h,...Object.fromEntries(Object.entries(n).filter(([,v])=>v!=null))}:r.h,desc=h.lgt>0?'뇌우':h.pty>0?PTY[h.pty]:(SKY[h.sky]||''),lbl=i===0?'지금':(+r.t.slice(0,2))+'시';
     const mid=r.d===1&&r.t==='0000';
-    return `<div class="hr${i===0?' now d0':''}">${mid?'<span class="nd">내일</span>':''}<div class="t">${lbl}</div>${desc?wxIcon(desc,'hi'):'<span class="hi"></span>'}<div class="v">${h.tmp!=null?Math.round(h.tmp)+'°':'–'}</div><div class="p">${h.pop>=20?ic('drop','ic','강수확률')+Math.round(h.pop)+'%':''}</div></div>`}).join('');
+    return `<div class="hr${i===0?' now d0':''}">${mid?'<span class="nd">내일</span>':''}<div class="t">${lbl}</div>${desc?wxIcon(desc,'hi'):'<span class="hi"></span>'}<div class="v" data-t="${h.tmp!=null?h.tmp:''}">${h.tmp!=null?Math.round(h.tmp)+'°':'–'}</div><div class="cv"></div><div class="p">${h.pop>=20?ic('drop','ic','강수확률')+Math.round(h.pop)+'%':''}</div></div>`}).join('');
   syncNowCell();
+  drawCurve();
 }
 
 /* ---------- 가로로 미는 줄: 화살표·흐림·처음 한 번 움직이기 ---------- */
@@ -479,7 +557,21 @@ function slider(el){
       nudged=true;setTimeout(()=>{auto=true;el.scrollTo({left:70,behavior:'smooth'});setTimeout(()=>{el.scrollTo({left:0,behavior:'smooth'});setTimeout(()=>{auto=false},700)},650)},500)}});
   mo.observe(el,{childList:true});
 }
-slider($('#hrs'));slider($('#week'));
+slider($('#hrs'));
+function drawCurve(){
+  const box=$('#hrs');box.querySelector('.hcurve')?.remove();
+  const cells=[...box.querySelectorAll('.hr')];if(cells.length<2)return;
+  const pts=cells.map(c=>{const v=c.querySelector('.v'),cv=c.querySelector('.cv');return{x:c.offsetLeft+c.offsetWidth/2,t:parseFloat(v.dataset.t),y0:c.offsetTop+cv.offsetTop}}).filter(p=>!isNaN(p.t));
+  if(pts.length<2)return;
+  const mn=Math.min(...pts.map(p=>p.t)),mx=Math.max(...pts.map(p=>p.t)),H=22,top=Math.max(...pts.map(p=>p.y0));
+  const Y=t=>4+(mx===mn?H/2:(mx-t)/(mx-mn)*H);
+  let d=`M${pts[0].x},${Y(pts[0].t)}`;
+  for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],cx=(a.x+b.x)/2;d+=` C${cx},${Y(a.t)} ${cx},${Y(b.t)} ${b.x},${Y(b.t)}`}
+  const W=pts[pts.length-1].x+40;
+  const svg=`<svg class="hcurve" width="${W}" height="${H+8}" style="top:${top}px" viewBox="0 0 ${W} ${H+8}"><path d="${d}" fill="none" stroke="#d9a227" stroke-width="2.5"/>${pts.map(p=>`<circle cx="${p.x}" cy="${Y(p.t)}" r="3.5" fill="var(--bg)" stroke="#d9a227" stroke-width="2"/>`).join('')}</svg>`;
+  box.insertAdjacentHTML('afterbegin',svg);
+}
+new ResizeObserver(()=>drawCurve()).observe(document.getElementById('hrs'));
 /* ---------- 앞으로 10일 ---------- */
 let W=[],wrun=0;
 async function loadWeek(){
@@ -506,14 +598,13 @@ async function renderWeek(my){
   box.innerHTML=W.map((w,i)=>{
     const md=pad(w.d.getMonth()+1)+pad(w.d.getDate()),n=N[md],dw=w.d.getDay();
     const lbl=i===0?'오늘':i===1?'내일':'일월화수목금토'[dw];
-    const pp=(w.pop!=null?`${ic('drop','ic','강수확률')}${Math.round(w.pop)}%`:'')+(w.prcp>0?` ${f1(w.prcp)}mm`:'');
-    return `<div class="day${dw===0?' sun':dw===6?' sat':''}"><div class="dl">${lbl}</div><div class="dd">${w.d.getMonth()+1}/${w.d.getDate()}</div>`
-      +`${w.wf?wxIcon(w.wf,'wfi'):'<div class="wfi"></div>'}<div class="pp">${pp}</div>`
-      +`<div class="tt"><span class="mx">${f1(w.tmax)}°</span> <span class="mn">${f1(w.tmin)}°</span></div>`
+    const tip=n&&w.tmax!=null?` title="평년 최고 ${f1(n.tmax)}° · ${(w.tmax-n.tmax>=0?'▲':'▼')+f1(Math.abs(w.tmax-n.tmax))}°"`:'';
+    return `<div class="wr${dw===0?' sun':dw===6?' sat':''}"${tip}><div class="wd"><b>${lbl}</b><span>${w.d.getMonth()+1}/${w.d.getDate()}</span></div>`
+      +`<div class="wp">${w.pop>=20?ic('drop','ic','강수확률')+Math.round(w.pop)+'%':''}</div>`
+      +`${w.wf?wxIcon(w.wf,'wfi'):'<span class="wfi"></span>'}`
+      +`<div class="wn">${w.tmin!=null?Math.round(w.tmin)+'°':'–'}</div>`
       +`<div class="rb">${n?`<i class="nr" style="left:${P(n.tmin)};width:calc(${P(n.tmax)} - ${P(n.tmin)})"></i>`:''}${w.tmax!=null&&w.tmin!=null?`<i class="tr" style="left:${P(w.tmin)};width:calc(${P(w.tmax)} - ${P(w.tmin)})"></i>`:''}</div>`
-      +(n&&w.tmax!=null?`<div class="nm">${dTxt(w.tmax-n.tmax)}</div>`:'')
-      +`</div>`}).join('');
-  $('#wtitle').textContent=`앞으로 ${W.length}일`;
+      +`<div class="wx">${w.tmax!=null?Math.round(w.tmax)+'°':'–'}</div></div>`}).join('');
   const srcs=[...new Set(W.map(w=>w.src))];
   $('#wsub').textContent=`${station().name} · 기상청 예보`+(Object.keys(N).length?' · 점선 = 평년':'');
 }
