@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>조선날씨</title>
+<title>하늘일기</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20108%20108%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%235b9be0%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23a7d0f5%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%22108%22%20height%3D%22108%22%20rx%3D%2224%22%20fill%3D%22url%28%23g%29%22/%3E%3Ccircle%20cx%3D%2264%22%20cy%3D%2244%22%20r%3D%2214%22%20fill%3D%22%23f2b33d%22/%3E%3Cpath%20d%3D%22M33%2072a12%2012%200%200%201%204-23%2015%2015%200%200%201%2028-3%2011%2011%200%200%201%2014%2011%208%208%200%200%201-1%2015z%22%20fill%3D%22%23fff%22/%3E%3C/svg%3E">
 <script>try{if(window.Android&&!(Android.hasInsets&&Android.hasInsets()))document.documentElement.classList.add('apppad')}catch(e){}</script>
 <script>try{document.documentElement.style.zoom=localStorage.getItem('wx:zoom')||'1.15'}catch(e){document.documentElement.style.zoom='1.15'}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -64,6 +65,15 @@ button,input,select{font:inherit;font-size:16px;color:var(--ink)}button{min-heig
 .drawer .zoom{margin-top:0}
 .drawer .zoom button.on{background:#f5eedc;color:#1f1b16;border-color:#f5eedc;font-weight:700}
 .drawer .sub2{margin-top:18px}
+.drawer .alrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.drawer input[type=time]{min-height:44px;border-radius:6px;border:0;padding:0 10px;background:#f5eedc;color:#1f1b16;font:inherit;font-size:18px;flex:1 1 120px}
+.drawer #alDays{flex:1 1 140px;display:flex;gap:6px}.drawer #alDays button{flex:1;min-height:44px}
+.drawer #alDays button.on{background:#f5eedc;color:#1f1b16;border-color:#f5eedc;font-weight:700}
+.drawer .alon{width:100%;margin-top:10px;min-height:46px;font-size:17px;font-weight:700}
+.drawer .alon.on{background:#f2b33d;color:#1f1b16;border-color:#f2b33d}
+.drawer .altest{width:100%;margin-top:8px}
+.drawer .alinfo{font-size:14px;color:#e2d8c2;margin:8px 0 0;line-height:1.5}
+
 .favhint{font-size:14px;color:#cdbf9f}
 .top h1{font-family:"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:800;font-size:clamp(28px,5vw,42px);letter-spacing:6px;line-height:1;display:flex;align-items:center;gap:14px}
 .seal{font-family:"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:clamp(13px,1.8vw,16px);line-height:1.05;letter-spacing:2px;color:#f5eedc;background:#b5322a;padding:5px 6px;border-radius:2px;writing-mode:vertical-rl}
@@ -97,6 +107,13 @@ button,input,select{font:inherit;font-size:16px;color:var(--ink)}button{min-heig
 .hbar .favs{margin:0;flex:1;min-width:0}
 .hbar .favs button{background:#00000033;color:#f5eedc;border-color:#f5eedc55;min-height:36px;padding:0 12px}
 .hbar .favs button.on{background:#d9a227;color:#1f1b16;border-color:#d9a227;font-weight:700}
+/* 듣기 버튼 */
+.hplace{display:flex;align-items:center;gap:2px}
+.hero .speak{margin-left:auto;display:inline-flex;align-items:center;gap:4px;background:#00000033;color:#f5eedc;border:1px solid #f5eedc55;border-radius:18px;min-height:38px;padding:0 12px 0 9px;font:inherit;font-size:15px}
+.hero .speak svg{width:22px;height:22px}
+.hero .speak.on{background:#f2b33d;color:#1f1b16;border-color:#f2b33d}
+.hero .speak.on .w1{animation:wv 1s infinite}.hero .speak.on .w2{animation:wv 1s .3s infinite}
+@keyframes wv{50%{opacity:.2}}
 /* 비의 세기 띠 */
 .rainlv{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:8px 0 2px;padding:5px 12px;border-radius:8px;font-size:16px;color:#1f1b16;background:#f5eedc}
 .rainlv[hidden]{display:none}
@@ -206,6 +223,16 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
   <input type="date" id="dt" aria-label="비교할 날짜">
   <h3>글자 크기</h3>
   <div class="zoom" role="group" aria-label="글자 크기"><button type="button" data-z="1">보통</button><button type="button" data-z="1.15">크게</button><button type="button" data-z="1.3">아주 크게</button></div>
+  <div id="alarmSec" hidden>
+    <h3>날씨 알람</h3>
+    <div class="alrow">
+      <input type="time" id="alTime" value="07:00" aria-label="알람 시각">
+      <div class="seg" id="alDays" role="group" aria-label="알람 요일"><button type="button" data-d="all">매일</button><button type="button" data-d="weekday">평일만</button></div>
+    </div>
+    <button type="button" class="alon" id="alOn">알람 켜기</button>
+    <button type="button" class="altest" id="alTest">🔊 지금 들어보기</button>
+    <p class="alinfo" id="alInfo"></p>
+  </div>
   <h3>레이더</h3>
   <a class="radar" style="margin-top:0" href="https://www.weather.go.kr/w/image/radar.do" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#w-radar"/></svg>기상청 레이더 보기</a>
   <h3>자료</h3>
@@ -288,7 +315,7 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
       <button type="button" class="menu" id="menu" aria-label="메뉴 열기" aria-controls="drawer" aria-expanded="false"><span></span><span></span><span></span></button>
       <div class="favs" id="favs" aria-label="즐겨찾기 관측소"></div>
     </div>
-    <div class="hplace"><span class="place" id="place">위치를 불러오는 중…</span><button type="button" class="favbtn" id="favbtn" aria-label="즐겨찾기에 넣기">☆</button></div>
+    <div class="hplace"><span class="place" id="place">위치를 불러오는 중…</span><button type="button" class="favbtn" id="favbtn" aria-label="즐겨찾기에 넣기">☆</button><button type="button" class="speak" id="speak" aria-label="오늘 날씨 읽어주기" title="오늘 날씨 읽어주기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="w1" d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="w2" d="M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>듣기</span></button></div>
     <div class="ldate" id="ldate"></div>
     <div class="nowrow"><div class="now" id="now">–</div><div class="cside"><div id="cond"></div><div class="condtxt" id="condtxt"></div></div></div>
     <div class="rainlv" id="rainlv" hidden></div>
@@ -379,6 +406,7 @@ const ST=[[90,'속초',38.25,128.56],[93,'북춘천',37.95,127.75],[95,'철원',
 
 const SG=[["서울특별시",37.566,126.978],["부산광역시",35.18,129.075],["대구광역시",35.871,128.601],["인천광역시",37.456,126.705],["광주광역시",35.16,126.851],["대전광역시",36.35,127.384],["울산광역시",35.538,129.311],["세종시",36.48,127.289],["수원시",37.263,127.028],["성남시",37.42,127.126],["고양시",37.658,126.832],["용인시",37.241,127.177],["부천시",37.503,126.766],["안산시",37.321,126.83],["안양시",37.394,126.957],["남양주시",37.636,127.216],["화성시",37.199,126.831],["평택시",36.992,127.112],["의정부시",37.738,127.034],["시흥시",37.38,126.803],["파주시",37.76,126.78],["김포시",37.615,126.716],["광명시",37.479,126.865],["경기 광주시",37.429,127.255],["군포시",37.362,126.935],["하남시",37.539,127.215],["오산시",37.15,127.077],["이천시",37.272,127.435],["안성시",37.008,127.28],["의왕시",37.345,126.968],["양주시",37.785,127.046],["구리시",37.594,127.13],["포천시",37.895,127.2],["동두천시",37.904,127.061],["과천시",37.429,126.988],["여주시",37.298,127.637],["양평군",37.492,127.488],["가평군",37.831,127.51],["연천군",38.096,127.075],["춘천시",37.881,127.73],["원주시",37.342,127.92],["강릉시",37.752,128.876],["동해시",37.525,129.114],["태백시",37.164,128.986],["속초시",38.207,128.592],["삼척시",37.45,129.165],["홍천군",37.697,127.889],["횡성군",37.492,127.985],["영월군",37.184,128.462],["평창군",37.371,128.39],["정선군",37.381,128.661],["철원군",38.147,127.313],["화천군",38.106,127.708],["양구군",38.11,127.99],["인제군",38.07,128.17],["강원 고성군",38.38,128.468],["양양군",38.075,128.619],["청주시",36.642,127.489],["충주시",36.991,127.926],["제천시",37.133,128.191],["보은군",36.489,127.729],["옥천군",36.306,127.571],["영동군",36.175,127.783],["증평군",36.785,127.581],["진천군",36.855,127.436],["괴산군",36.815,127.787],["음성군",36.94,127.69],["단양군",36.985,128.366],["천안시",36.815,127.114],["공주시",36.447,127.119],["보령시",36.333,126.613],["아산시",36.79,127.002],["서산시",36.785,126.45],["논산시",36.187,127.099],["계룡시",36.275,127.249],["당진시",36.89,126.628],["금산군",36.109,127.488],["부여군",36.276,126.91],["서천군",36.08,126.692],["청양군",36.459,126.802],["홍성군",36.601,126.661],["예산군",36.683,126.845],["태안군",36.746,126.298],["전주시",35.824,127.148],["군산시",35.968,126.737],["익산시",35.948,126.958],["정읍시",35.57,126.856],["남원시",35.416,127.39],["김제시",35.804,126.881],["완주군",35.905,127.162],["진안군",35.792,127.425],["무주군",36.007,127.661],["장수군",35.647,127.521],["임실군",35.618,127.289],["순창군",35.374,127.137],["고창군",35.436,126.702],["부안군",35.732,126.733],["목포시",34.812,126.392],["여수시",34.76,127.662],["순천시",34.951,127.487],["나주시",35.016,126.711],["광양시",34.941,127.696],["담양군",35.321,126.988],["곡성군",35.282,127.292],["구례군",35.203,127.463],["고흥군",34.611,127.285],["보성군",34.771,127.08],["화순군",35.064,126.987],["장흥군",34.682,126.907],["강진군",34.642,126.767],["해남군",34.573,126.599],["영암군",34.8,126.697],["무안군",34.99,126.482],["함평군",35.066,126.517],["영광군",35.277,126.512],["장성군",35.302,126.785],["완도군",34.311,126.755],["진도군",34.487,126.263],["신안군",34.833,126.352],["포항시",36.019,129.343],["경주시",35.856,129.225],["김천시",36.14,128.114],["안동시",36.568,128.73],["구미시",36.12,128.344],["영주시",36.806,128.624],["영천시",35.973,128.939],["상주시",36.411,128.159],["문경시",36.587,128.187],["경산시",35.825,128.741],["의성군",36.353,128.697],["청송군",36.436,129.057],["영양군",36.667,129.112],["영덕군",36.415,129.365],["청도군",35.647,128.734],["고령군",35.727,128.263],["성주군",35.919,128.283],["칠곡군",35.995,128.402],["예천군",36.658,128.452],["봉화군",36.893,128.732],["울진군",36.993,129.4],["울릉군",37.484,130.906],["군위군",36.243,128.573],["창원시",35.228,128.682],["진주시",35.18,128.108],["통영시",34.854,128.433],["사천시",35.004,128.064],["김해시",35.229,128.889],["밀양시",35.504,128.746],["거제시",34.881,128.621],["양산시",35.335,129.037],["의령군",35.322,128.262],["함안군",35.272,128.406],["창녕군",35.545,128.492],["경남 고성군",34.973,128.322],["남해군",34.838,127.893],["하동군",35.067,127.751],["산청군",35.415,127.873],["함양군",35.52,127.725],["거창군",35.687,127.91],["합천군",35.567,128.166],["제주시",33.5,126.531],["서귀포시",33.254,126.56]].map(([name,lat,lon])=>({name,lat,lon}));
 let place=store.get('wx:place')||{name:'서울',lat:37.566,lon:126.978};
+let _fixHere=place.name==='현재 위치';
 const todayStr=ymd(new Date());
 let sel=todayStr,today=null,yday=null,D=[],run=0,trun=0,sortK='year',sortDir=-1;
 let stnId=null,todayFrom='',histFrom='',nowUpd='',lastToday=0;
@@ -700,9 +728,113 @@ async function renderWeek(my){
   $('#wsub').textContent=`${station().name}`+(Object.keys(N).length?' · 점선 = 평년':'');
 }
 
+/* 좌표 → 지역 이름. 앱 안에서는 휴대폰 주소 찾기로 '경산시 중방동'처럼, 아니면 가장 가까운 시·군 이름 */
+function hereName(lat,lon){
+  try{if(window.Android&&Android.placeName){const n=Android.placeName(lat,lon);if(n)return n}}catch(e){}
+  let best=null,bd=1e9;const c=Math.cos(lat*Math.PI/180);
+  for(const g of SG){const d=(g.lat-lat)**2+((g.lon-lon)*c)**2;if(d<bd){bd=d;best=g.name}}
+  return best||'현재 위치';
+}
+if(_fixHere){place={...place,name:hereName(place.lat,place.lon)};store.set('wx:place',place)}
+
+/* ---------- 오늘 날씨 읽어주기 ---------- */
+let SPK=null;
+const deg=v=>{if(v==null||isNaN(v))return '';const r=Math.round(v);return r<0?`영하 ${-r}도`:`${r}도`};
+const spokenHour=h=>{h=+h%24;const ap=h<6?'새벽':h<12?'오전':h<18?'오후':'저녁';const k=h%12||12;return `${ap} ${k}시`};
+function speechText(){
+  const t=today;if(!t)return '';
+  const d=new Date(),W='일월화수목금토'[d.getDay()];
+  const out=[`${d.getMonth()+1}월 ${d.getDate()}일 ${W}요일, ${plainName(place.name)} 날씨예요.`];
+  const ds=t.desc||'';
+  let sky=/뇌/.test(ds)?'천둥 번개가 치고 있어요':/소나기/.test(ds)?'소나기가 오고 있어요':/빗방울/.test(ds)?'빗방울이 떨어지고 있어요':/비.*눈|눈.*비/.test(ds)?'비나 눈이 오고 있어요':/눈/.test(ds)?'눈이 오고 있어요':/비/.test(ds)?'비가 오고 있어요':/흐/.test(ds)?'하늘은 흐려요':/구름/.test(ds)?'구름이 많아요':ds?'하늘은 맑아요':'';
+  const R=rainLevel(t.live);
+  if(R&&(R.lv===2||R.lv===3)&&/비|빗/.test(sky))sky=`${R.name} 비가 오고 있어요`;
+  out.push(`지금 기온은 ${deg(t.t)}${sky?'이고, '+sky:'예요'}.`);
+  if(R&&R.lv>=2)out.push(R.lv>=4?`지금 ${R.name==='재난성 호우'?'재난성 호우가':'극한호우 수준의 비가'} 쏟아지고 있어요. 하천과 지하차도에 가지 마세요.`:'길이 미끄러우니 조심하세요.');
+  if(t.tmax!=null&&t.tmin!=null)out.push(`오늘 최고 ${deg(t.tmax)}, 최저 ${deg(t.tmin)}예요.`);
+  if(t.feel!=null&&t.t!=null&&Math.abs(t.feel-t.t)>=2)out.push(`바람 때문에 몸으로는 ${deg(t.feel)}처럼 느껴져요.`);
+  const h=t.hint||'';let m;
+  if((m=h.match(/^(\d+)시쯤 그침/)))out.push(`비는 ${spokenHour(m[1])}쯤 그치겠어요.`);
+  else if(h==='계속 비')out.push('비는 앞으로 몇 시간 동안 계속 오겠어요.');
+  else if((m=h.match(/^(\d+)시쯤 (.+) 시작/)))out.push(`${spokenHour(m[1])}쯤부터 ${m[2]}${/[가-힣]/.test(m[2])&&((m[2].charCodeAt(m[2].length-1)-44032)%28)?'이':'가'} 오겠어요. 우산을 챙기세요.`);
+  if(yday&&yday.tmax!=null&&t.tmax!=null){const df=Math.round(t.tmax-yday.tmax);out.push(df===0?'낮 기온은 어제와 비슷해요.':`낮 기온은 어제보다 ${Math.abs(df)}도 ${df>0?'높아요':'낮아요'}.`)}
+  if(SPK){
+    if(SPK.rk===1)out.push(`기록이 있는 ${SPK.n}해 가운데 오늘이 가장 따뜻해요.`);
+    else if(SPK.rkL===1)out.push(`기록이 있는 ${SPK.n}해 가운데 오늘이 가장 추워요.`);
+    else if(Math.abs(SPK.dif)>=0.5)out.push(`예년 이맘때보다 ${Math.round(Math.abs(SPK.dif))||1}도 ${SPK.dif>0?'따뜻해요':'추워요'}.`);
+    else out.push('예년 이맘때와 비슷해요.');
+  }
+  const wk=weekSpeech();if(wk)out.push(wk);
+  return out.join(' ');
+}
+/* 주간 예보 요약: 비·눈 오는 날, 가장 추운 날, 크게 추워지는 날만 짧게 */
+function weekSpeech(){
+  const L=(W||[]).filter(w=>w&&w.d).slice(1);if(!L.length)return '';
+  const name=w=>{const i=W.indexOf(w),wd='일월화수목금토'[w.d.getDay()]+'요일';return i===1?'내일':i===2?'모레':i>=7?'다음 주 '+wd:wd};
+  const jong=w=>{const c=w.charCodeAt(w.length-1)-44032;return c>=0&&c<11172&&c%28>0};
+  const join=a=>{if(a.length<=1)return a.join('');const h=a.slice(0,-1).join(', ');return h+(jong(h)?'과 ':'와 ')+a[a.length-1]};
+  const out=[`앞으로 ${L.length}일 날씨예요.`];
+  const wet=L.filter(w=>/비|눈|소나기/.test(w.wf||'')||(w.pop||0)>=60);
+  if(wet.length){
+    const snow=wet.every(w=>/눈/.test(w.wf||'')&&!/비/.test(w.wf||''));
+    const nm=wet.slice(0,3).map(name);
+    out.push(`${join(nm)}${wet.length>3?' 등':''}에 ${snow?'눈':'비'} 소식이 있어요.`);
+  }else out.push('비 소식은 없어요.');
+  const cold=L.filter(w=>w.tmin!=null).reduce((a,b)=>!a||b.tmin<a.tmin?b:a,null);
+  if(cold)out.push(`가장 추운 날은 ${name(cold)} 아침으로, ${deg(cold.tmin)}까지 내려가겠어요.`);
+  for(let i=1;i<W.length;i++){const a=W[i-1],b=W[i];if(a&&b&&a.tmin!=null&&b.tmin!=null&&a.tmin-b.tmin>=5){out.push(`${name(b)}에는 기온이 크게 떨어지니 옷을 따뜻하게 입으세요.`);break}}
+  return out.join(' ');
+}
+let speaking=false;
+function setSpeaking(on){speaking=on;const b=$('#speak');b.classList.toggle('on',on);b.querySelector('span').textContent=on?'멈춤':'듣기';b.setAttribute('aria-label',on?'읽기 멈추기':'오늘 날씨 읽어주기')}
+window.onSpeakEnd=()=>setSpeaking(false);
+function canSpeak(){return !!((window.Android&&Android.speak)||('speechSynthesis' in window))}
+$('#speak').onclick=()=>{
+  if(speaking){try{if(window.Android&&Android.stopSpeak)Android.stopSpeak();else speechSynthesis.cancel()}catch(e){}setSpeaking(false);return}
+  const text=speechText();if(!text)return;
+  try{
+    if(window.Android&&Android.speak){Android.speak(text);setSpeaking(true);return}
+    if(window.Android){alert('읽어주기는 새 버전 앱에서 돼요. 앱을 최신으로 설치해 주세요.');return}
+    if('speechSynthesis' in window){
+      speechSynthesis.cancel();
+      const u=new SpeechSynthesisUtterance(text);u.lang='ko-KR';u.rate=0.9;
+      const v=speechSynthesis.getVoices().find(v=>/^ko/i.test(v.lang));if(v)u.voice=v;
+      u.onend=u.onerror=()=>setSpeaking(false);
+      speechSynthesis.speak(u);setSpeaking(true);
+      setTimeout(()=>{if(speaking&&!speechSynthesis.speaking&&!speechSynthesis.pending){setSpeaking(false);alert('이 기기에서는 읽어주기를 쓸 수 없어요.')}},2500);return;
+    }
+  }catch(e){}
+  alert('이 기기에서는 읽어주기를 쓸 수 없어요. 앱을 최신으로 설치해 주세요.');
+};
+if(!canSpeak())$('#speak').hidden=true;
+
+/* ---------- 날씨 알람 (앱에서만) ---------- */
+{
+  const A=window.Android,has=A&&A.getAlarm&&A.setAlarm;
+  if(has){
+    $('#alarmSec').hidden=false;
+    let st={on:false,h:7,m:0,days:'all',exact:true};
+    const read=()=>{try{st=JSON.parse(A.getAlarm())}catch(e){}};
+    const show=()=>{
+      $('#alTime').value=pad(st.h)+':'+pad(st.m);
+      $('#alDays').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.d===st.days));
+      const on=$('#alOn');on.classList.toggle('on',st.on);on.textContent=st.on?'알람 끄기':'알람 켜기';
+      $('#alInfo').textContent=st.on?`${st.days==='weekday'?'평일':'매일'} ${spokenHour(st.h)}${st.m?' '+st.m+'분':''}에 오늘 날씨를 소리로 읽어 드려요.`+(st.exact?'':' (휴대폰 설정에서 ‘알람 및 리마인더’를 허용해야 제시각에 울려요. 지금은 몇 분 늦을 수 있어요.)')
+        :'정한 시각에 오늘 날씨와 주간 예보를 소리로 읽어 드려요. 위젯과 같은 곳(앱을 마지막으로 연 곳)의 날씨예요.';
+    };
+    const save=on=>{const [h,m]=($('#alTime').value||'07:00').split(':').map(Number);try{st=JSON.parse(A.setAlarm(h,m,st.days,on))}catch(e){}show()};
+    $('#alOn').onclick=()=>save(!st.on);
+    $('#alTime').onchange=()=>{if(st.on)save(true);else{const [h,m]=$('#alTime').value.split(':').map(Number);st.h=h;st.m=m;show()}};
+    $('#alDays').querySelectorAll('button').forEach(b=>b.onclick=()=>{st.days=b.dataset.d;if(st.on)save(true);else show()});
+    $('#alTest').onclick=()=>{try{A.testAlarm()}catch(e){}$('#alInfo').textContent='날씨를 알아보고 있어요. 잠시 뒤 읽어 드려요.'};
+    window.onAlarmChanged=()=>{read();show()};
+    read();show();
+  }
+}
 /* ---------- 즐겨찾기 ---------- */
 const plainName=n=>String(n||'').replace(/\s*관측소$/,'');
 let favs=(store.get('wx:favs')||[]).map(f=>typeof f==='number'?(()=>{const s=ST.find(x=>x.id===f);return s?{name:s.name,lat:s.lat,lon:s.lon}:null})():f).filter(Boolean);
+if(favs.some(f=>f.name==='현재 위치')){favs=favs.map(f=>f.name==='현재 위치'?{...f,name:hereName(f.lat,f.lon)}:f);store.set('wx:favs',favs)}
 const isFav=()=>favs.findIndex(f=>f.name===place.name&&Math.abs(f.lat-place.lat)<1e-3);
 function renderFavs(){
   const k=isFav(),on=k>=0;
@@ -808,7 +940,7 @@ $('#f').addEventListener('submit',e=>{
 $('#geo').onclick=()=>{
   if(!navigator.geolocation){$('#results').textContent='이 브라우저는 위치 찾기를 지원하지 않아요.';return}
   $('#results').textContent='위치 확인 중…';
-  navigator.geolocation.getCurrentPosition(p=>{$('#results').textContent='';setPlace({name:'현재 위치',lat:+p.coords.latitude.toFixed(3),lon:+p.coords.longitude.toFixed(3)})},
+  navigator.geolocation.getCurrentPosition(p=>{$('#results').textContent='';{const la=+p.coords.latitude.toFixed(3),lo=+p.coords.longitude.toFixed(3);setPlace({name:hereName(la,lo),lat:la,lon:lo})}},
     ()=>{$('#results').textContent='위치를 가져오지 못했어요. 도시 이름으로 검색해 주세요.'});
 };
 $('#dt').addEventListener('change',()=>{const v=$('#dt').value;if(v){sel=v;loadHistory();closeMenu()}});
@@ -819,7 +951,7 @@ const best=(k,dir)=>D.filter(r=>r[k]!=null).reduce((a,r)=>!a||(dir>0?r[k]>a[k]:r
 const avg=(rows,k)=>{const v=rows.map(r=>r[k]).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
 const isToday=()=>sel===todayStr&&today&&today.tmax!=null;
 
-function render(){
+function render(){if(isToday())SPK=null;
   const [,mm,dd]=sel.split('-'),lun=calMode==='lunar'&&LF&&LOK;const lbl=lun?lunarLabel(lunarOf(atNoon(sel))):`${+mm}월 ${+dd}일`;
   $('#rtitle').textContent=`${lbl} 역대 기록`;
   if(!D.length){$('#cards').innerHTML='';$('#rsub').textContent='과거 기록을 모으는 중이에요.';$('#gauge').innerHTML='';$('#say').textContent='';drawT();drawR();$('#dec').innerHTML='';$('#tb').innerHTML='';return}
@@ -859,6 +991,7 @@ function render(){
       const dif=t.tmax-nMax;
       const dTx=Math.abs(dif)<.5?'평년 수준':dif>0?`평년보다 <b class="h">▲${f1(dif)}°</b>`:`평년보다 <b class="c">▼${f1(-dif)}°</b>`;
       let s=(own?`<b>${tl} ${lbl}</b> · ${ic('drop','ic','강수')}${f1(own.prcp)}mm<br>`:'')+`${dTx}<br>${n}해 중 따뜻한 순 <b>${rk}위</b> · 추운 순 <b>${rkL}위</b>`;
+      if(!own)SPK={dif,rk,rkL,n};
       if(rk===1)s+='<br><b class="h">역대 가장 따뜻!</b>';
       if(rkL===1)s+='<br><b class="c">역대 가장 추움!</b>';
       $('#say').innerHTML=s;
