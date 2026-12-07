@@ -11,7 +11,7 @@ on:
       mode:
         description: '무엇을 받을까요'
         type: choice
-        options: [all, now, fcst, mid, air, daily, backfill]
+        options: [all, now, fcst, mid, air, fest, daily, backfill]
         default: all
 
 permissions:
@@ -51,11 +51,11 @@ jobs:
         run: |
           case "${{ github.event.schedule }}" in
             '45 * * * *')    echo "first=air now"; echo "later=backfill" ;;
-            '10 1 * * *')    echo "first=now fcst daily"; echo "later=backfill"; echo "skipnc=1" ;;
+            '10 1 * * *')    echo "first=fest now fcst daily"; echo "later=backfill"; echo "skipnc=1" ;;
             '20 9,10 * * *') echo "first=mid now"; echo "later="; echo "skipnc=1" ;;
             '')
               case "${{ inputs.mode }}" in
-                all)      echo "first=air now fcst mid"; echo "later=backfill daily" ;;
+                all)      echo "first=air fest now fcst mid"; echo "later=backfill daily" ;;
                 backfill) echo "first="; echo "later=backfill" ;;
                 *)        echo "first=${{ inputs.mode }}"; echo "later=" ;;
               esac ;;
