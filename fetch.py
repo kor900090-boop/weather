@@ -7,6 +7,7 @@
   backfill : 관측소별 과거 일자료 전체 (여러 번에 나눠 받아도 이어서 받음) -> data/stn/<번호>.json
   daily    : 최근 10일 일자료로 관측소 파일 갱신 (어제 관측값 추가)
   mid      : 중기예보 (4~10일 뒤 날씨·기온)                     -> data/mid.json
+  air      : 에어코리아 미세먼지 (전국 측정소 실시간 + 오늘·내일 예보) -> data/air.json
 환경변수: KMA_KEY (공공데이터포털 일반 인증키)
 """
 import datetime as dt, json, math, os, sys, threading, time, urllib.parse, urllib.request
@@ -73,7 +74,7 @@ def get(path, params):
     q = dict(params)
     q['serviceKey'] = KEY
     q.setdefault('dataType', 'JSON')
-    url = BASE + path + '?' + urllib.parse.urlencode(q)
+    url = (path if path.startswith('http') else BASE + path) + '?' + urllib.parse.urlencode(q)
     for i in range(4):
         with lock:
             if stop_reason:
@@ -115,9 +116,12 @@ def get(path, params):
         if code == '00':
             body = j['response'].get('body') or {}
             items = body.get('items')
-            items = items.get('item', []) if isinstance(items, dict) else []
+            if isinstance(items, dict):
+                items = items.get('item', [])
             if isinstance(items, dict):
                 items = [items]
+            if not isinstance(items, list):
+                items = []
             return items, int(body.get('totalCount') or len(items))
         if code == '03':
             return [], 0
@@ -519,6 +523,104 @@ def mode_daily():
     res = run_all(one, ready)
     print(f'어제 관측값: {sum(1 for v in res.values() if v)}/{len(ready)}곳 갱신')
 
+AIR = 'https://apis.data.go.kr/B552584/'
+
+
+def gnum(v):
+    try:
+        x = int(float(v))
+    except (TypeError, ValueError):
+        return None
+    return x if 1 <= x <= 4 else None
+
+
+def air_stations():
+    """측정소 위치 (일주일에 한 번만 새로 받는다)"""
+    old = load('airstn.json')
+    today = now_kst().strftime('%Y%m%d')
+    if old and old.get('list') and old.get('date', '') > (now_kst() - dt.timedelta(days=7)).strftime('%Y%m%d'):
+        return old['list']
+    items, _ = get(AIR + 'MsrstnInfoInqireSvc/getMsrstnList', dict(returnType='json', numOfRows=1000, pageNo=1))
+    out = []
+    for it in items:
+        a, b = fnum(it.get('dmX')), fnum(it.get('dmY'))
+        if a is None or b is None:
+            continue
+        lat, lon = (a, b) if a < b else (b, a)      # 위도(33~39)가 경도(124~132)보다 작다
+        if not (32 < lat < 40 and 123 < lon < 133):
+            continue
+        sido = (it.get('addr') or '').split(' ')[0]
+        out.append([it.get('stationName'), sido, round(lat, 4), round(lon, 4)])
+    if out:
+        save('airstn.json', dict(date=today, list=out))
+        return out
+    return (old or {}).get('list') or []
+
+
+SIDO = {'서울특별시': '서울', '부산광역시': '부산', '대구광역시': '대구', '인천광역시': '인천', '광주광역시': '광주', '대전광역시': '대전',
+        '울산광역시': '울산', '세종특별자치시': '세종', '경기도': '경기', '강원특별자치도': '강원', '강원도': '강원', '충청북도': '충북',
+        '충청남도': '충남', '전북특별자치도': '전북', '전라북도': '전북', '전라남도': '전남', '경상북도': '경북', '경상남도': '경남',
+        '제주특별자치도': '제주'}
+
+
+def mode_air():
+    """에어코리아: 전국 측정소 실시간 미세먼지 + 오늘·내일 예보 등급 (호출 3~4번)"""
+    global stop_reason
+    keep = stop_reason
+    try:
+        stns = air_stations()
+        pos = {}
+        for name, addr_sido, lat, lon in stns:
+            pos[(SIDO.get(addr_sido, addr_sido), name)] = (lat, lon)
+            pos.setdefault(('', name), (lat, lon))
+        items, _ = get(AIR + 'ArpltnInforInqireSvc/getCtprvnRltmMesureDnsty',
+                       dict(returnType='json', numOfRows=1000, pageNo=1, sidoName='전국', ver='1.0'))
+        rows, tm = [], ''
+        for it in items:
+            name, sido = it.get('stationName'), it.get('sidoName') or ''
+            ll = pos.get((sido, name)) or pos.get(('', name))
+            if not ll:
+                continue
+            p10, p25 = fnum(it.get('pm10Value')), fnum(it.get('pm25Value'))
+            if p10 is None and p25 is None:
+                continue
+            tm = max(tm, it.get('dataTime') or '')
+            rows.append([name, sido, ll[0], ll[1], p10, p25,
+                         gnum(it.get('pm10Grade1h')) or gnum(it.get('pm10Grade')),
+                         gnum(it.get('pm25Grade1h')) or gnum(it.get('pm25Grade'))])
+        # 예보: 오늘 발표분 중 가장 최근 것에서 오늘·내일 시도별 등급
+        fc = {}
+        day = now_kst().strftime('%Y-%m-%d')
+        for code in ('PM10', 'PM25'):
+            try:
+                its, _ = get(AIR + 'ArpltnInforInqireSvc/getMinuDustFrcstDspth',
+                             dict(returnType='json', numOfRows=100, pageNo=1, searchDate=day, InformCode=code))
+            except KmaErr as e:
+                print('미세먼지 예보 못 받음:', e)
+                continue
+            its = sorted(its, key=lambda x: x.get('dataTime') or '', reverse=True)
+            for it in its:
+                d = (it.get('informData') or '').replace('-', '')
+                if not d or (d in fc and code in fc[d]):
+                    continue
+                g = {}
+                for part in (it.get('informGrade') or '').split(','):
+                    if ':' in part:
+                        k, v = part.split(':', 1)
+                        g[k.strip()] = v.strip()
+                if g:
+                    fc.setdefault(d, {})[code] = g
+        if rows:
+            save('air.json', dict(time=tm, updated=now_kst().strftime('%Y-%m-%d %H:%M'), st=rows, fc=fc))
+            print(f'미세먼지: 측정소 {len(rows)}곳, 예보 {len(fc)}일')
+        else:
+            print('미세먼지: 받은 측정값 없음')
+    except (KmaErr, Limit) as e:
+        print('미세먼지 자료 못 받음:', e)
+    finally:
+        stop_reason = keep   # 미세먼지 쪽 문제로 날씨 자료 받기가 멈추지 않게
+
+
 
 def main():
     if not KEY:
@@ -526,12 +628,12 @@ def main():
     modes = sys.argv[1:] or ['now']
     if 'all' in modes:
         modes = ['now', 'fcst', 'backfill', 'daily', 'mid']
-    fns = dict(now=mode_now, fcst=mode_fcst, backfill=mode_backfill, daily=mode_daily, mid=mode_mid)
+    fns = dict(now=mode_now, fcst=mode_fcst, backfill=mode_backfill, daily=mode_daily, mid=mode_mid, air=mode_air)
     for m in modes:
         if stop_reason:
             break
         fns[m]()
-    print(f'기상청 호출 {calls}번')
+    print(f'공공데이터 호출 {calls}번')
     if stop_reason:
         print('멈춘 이유:', stop_reason)
         if '인증키' in stop_reason:
