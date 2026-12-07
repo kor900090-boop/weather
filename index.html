@@ -23,6 +23,7 @@ button,input,select{font:inherit;font-size:16px;color:var(--ink)}button{min-heig
 :focus-visible{outline:3px solid var(--cold);outline-offset:2px}
 .fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .scroll{overflow-x:auto}
+[hidden]{display:none!important}
 .row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
@@ -388,8 +389,8 @@ tr.me td{background:color-mix(in srgb,var(--hot) 10%,transparent)}
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap">
-  <div class="row"><div><h2>전체 기록</h2><p class="sub">↕ 제목을 눌러 정렬</p></div><button id="csv" type="button">CSV로 저장</button></div>
-  <div class="scroll"><table><thead><tr id="th"></tr></thead><tbody id="tb"></tbody></table></div>
+  <div class="row" hidden><div><h2>전체 기록</h2><p class="sub">↕ 제목을 눌러 정렬</p></div><button id="csv" type="button">CSV로 저장</button></div>
+  <div class="scroll" hidden><table><thead><tr id="th"></tr></thead><tbody id="tb"></tbody></table></div>
   <p class="sub" id="note" style="margin-top:18px"></p>
 </div></section>
 
