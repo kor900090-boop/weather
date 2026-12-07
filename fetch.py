@@ -8,6 +8,7 @@
   daily    : 최근 10일 일자료로 관측소 파일 갱신 (어제 관측값 추가)
   mid      : 중기예보 (4~10일 뒤 날씨·기온)                     -> data/mid.json
   air      : 에어코리아 미세먼지 (전국 측정소 실시간 + 오늘·내일 예보) -> data/air.json
+  fest     : 한국관광공사 축제·행사 (오늘~한 달 뒤, 전국)         -> data/fest.json
 환경변수: KMA_KEY (공공데이터포털 일반 인증키)
 """
 import datetime as dt, json, math, os, sys, threading, time, urllib.parse, urllib.request
@@ -113,7 +114,7 @@ def get(path, params):
             raise KmaErr('알 수 없는 응답: ' + text[:300])
         h = (j.get('response') or {}).get('header') or {}
         code = h.get('resultCode')
-        if code == '00':
+        if code in ('00', '0000'):
             body = j['response'].get('body') or {}
             items = body.get('items')
             if isinstance(items, dict):
@@ -622,13 +623,58 @@ def mode_air():
 
 
 
+TOUR = 'https://apis.data.go.kr/B551011/KorService2/searchFestival2'
+
+
+def mode_fest():
+    """한국관광공사: 지금 열리고 있거나 한 달 안에 열리는 전국 축제·행사 (하루 한 번, 호출 2~5번)"""
+    global stop_reason
+    keep = stop_reason
+    try:
+        now = now_kst()
+        today = now.strftime('%Y%m%d')
+        until = (now + dt.timedelta(days=31)).strftime('%Y%m%d')
+        since = (now - dt.timedelta(days=90)).strftime('%Y%m%d')   # 이미 시작해서 진행 중인 행사도 넣으려고
+        out, seen, page = [], set(), 1
+        while page <= 8:
+            items, total = get(TOUR, dict(_type='json', MobileOS='ETC', MobileApp='HaneulIlgi', numOfRows=500, pageNo=page,
+                                          arrange='A', eventStartDate=since))
+            for it in items:
+                cid = str(it.get('contentid') or '')
+                st, en = str(it.get('eventstartdate') or ''), str(it.get('eventenddate') or '')
+                lat, lon = fnum(it.get('mapy')), fnum(it.get('mapx'))
+                if not cid or cid in seen or len(st) != 8 or lat is None or lon is None:
+                    continue
+                if not en or len(en) != 8:
+                    en = st
+                if en < today or st > until:
+                    continue
+                if not (32 < lat < 40 and 123 < lon < 133):
+                    continue
+                seen.add(cid)
+                addr = ' '.join((it.get('addr1') or '').split()[:3])
+                out.append([(it.get('title') or '').strip(), st, en, round(lat, 4), round(lon, 4), addr, cid])
+            if page * 500 >= total or not items:
+                break
+            page += 1
+        out.sort(key=lambda r: (r[1], r[0]))
+        if out or not load('fest.json'):
+            save('fest.json', dict(updated=now.strftime('%Y-%m-%d %H:%M'), list=out))
+        print(f'축제·행사: {len(out)}개')
+    except (KmaErr, Limit) as e:
+        print('축제 자료 못 받음:', e)
+    finally:
+        stop_reason = keep
+
+
+
 def main():
     if not KEY:
         sys.exit('KMA_KEY(인증키)가 없어요. GitHub 저장소 Settings → Secrets → Actions에 KMA_KEY를 넣어 주세요.')
     modes = sys.argv[1:] or ['now']
     if 'all' in modes:
         modes = ['now', 'fcst', 'backfill', 'daily', 'mid']
-    fns = dict(now=mode_now, fcst=mode_fcst, backfill=mode_backfill, daily=mode_daily, mid=mode_mid, air=mode_air)
+    fns = dict(now=mode_now, fcst=mode_fcst, backfill=mode_backfill, daily=mode_daily, mid=mode_mid, air=mode_air, fest=mode_fest)
     for m in modes:
         if stop_reason:
             break

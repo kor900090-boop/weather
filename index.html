@@ -379,6 +379,11 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
   <div class="wk" id="week" aria-label="주간 예보"></div>
 </div></section>
 
+<section class="band festband" id="festSec" hidden><div class="wrap">
+  <h2>근처 축제·행사</h2><p class="sub" id="fsub">한국관광공사</p>
+  <div class="fest" id="fest"></div>
+</div></section>
+
 
 
 <section class="band" style="padding-top:0"><div class="wrap today">
@@ -470,6 +475,18 @@ tr.me td{background:color-mix(in srgb,var(--hot) 10%,transparent)}
 .hero .air .ap b{color:var(--c);font-weight:700}
 .hero .air .ap small{color:#5b6670;font-size:12px}
 .hero .air .ap.tm{background:#ffffffb8}
+
+/* 근처 축제 */
+.festband{padding-top:4px}
+.festband h2{font-size:22px;display:inline-block;margin-right:10px}.festband .sub{display:inline;font-size:13px}
+.fest{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.fest .fr{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:12px;background:#fff;border:1px solid var(--line);color:var(--ink);text-decoration:none}
+.fest .ft{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.4}
+.fest .ft b{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fest .ft span{font-size:14px;color:var(--mute)}.fest .ft span .on{color:#c2410c}
+.fest .ft small{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fest .fw{flex:none;display:flex;flex-direction:column;align-items:center;font-size:15px;font-weight:600}
+.fest .fwi{width:30px;height:30px}.fest .fp{font-style:normal;font-size:12px;color:var(--rain);font-weight:500}
 </style>
 <section class="band"><div class="wrap">
   <h2>연대별 평균</h2>
@@ -734,7 +751,7 @@ async function loadHistory(){
     }
   }
 }
-function loadAll(){renderFavs();loadAir();loadToday();loadHistory();loadWeek();loadHours();try{if(window.Android&&Android.setStation)Android.setStation(station().id,station().name)}catch(e){}}
+function loadAll(){renderFavs();loadAir();loadFest();loadToday();loadHistory();loadWeek();loadHours();try{if(window.Android&&Android.setStation)Android.setStation(station().id,station().name)}catch(e){}}
 
 
 
@@ -835,6 +852,7 @@ async function renderWeek(my){
       +`<div class="wx">${w.tmax!=null?Math.round(w.tmax)+'°':'–'}</div></div>`}).join('');
   const srcs=[...new Set(W.map(w=>w.src))];
   $('#wsub').textContent=`${station().name}`+(Object.keys(N).length?' · 점선 = 평년':'');
+  renderFest();
 }
 
 /* 좌표 → 지역 이름. 앱 안에서는 휴대폰 주소 찾기로 '경산시 중방동'처럼, 아니면 가장 가까운 시·군 이름 */
@@ -877,6 +895,7 @@ function speechText(){
     out.push(a.join(', ')+'이에요.'+(Math.max(AIR.g10??0,AIR.g25??0)>=2?' 밖에 나갈 때 마스크를 챙기세요.':''));
   }
   const wk=weekSpeech();if(wk)out.push(wk);
+  const fs=festSpeech();if(fs)out.push(fs);
   return out.join(' ');
 }
 /* 주간 예보 요약: 비·눈 오는 날, 가장 추운 날, 크게 추워지는 날만 짧게 */
@@ -1019,6 +1038,47 @@ function paintAir(){
   el.setAttribute('aria-label',`미세먼지 ${AIR.g10!=null?PMG[AIR.g10][0]:''}, 초미세먼지 ${AIR.g25!=null?PMG[AIR.g25][0]:''}`);
   nt.textContent=`미세먼지: 한국환경공단 에어코리아 · ${AIR.name} 측정소${AIR.time?' · '+AIR.time.slice(5)+' 기준':''} · 실시간 자료는 확정 전 측정값이라 바뀔 수 있어요.`;
   nt.hidden=false;
+}
+/* ---------- 근처 축제·행사 (한국관광공사) ---------- */
+let FEST=null,festRun=0;
+async function loadFest(){
+  const my=++festRun;let F=null;
+  try{F=await getData('fest.json',false,ymd8(new Date())+'f')}catch(e){}
+  if(my!==festRun)return;
+  FEST=F;renderFest();
+}
+const d8=s=>new Date(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8));
+function nearFest(){
+  if(!FEST||!FEST.list)return [];
+  const t0=new Date();t0.setHours(0,0,0,0);const T=ymd8(t0),lim=ymd8(new Date(t0.getTime()+14*864e5));
+  return FEST.list.map(r=>({title:r[0],st:r[1],en:r[2],km:dist(place,{lat:r[3],lon:r[4]}),addr:r[5]}))
+    .filter(f=>f.km<=40&&f.en>=T&&f.st<=lim)
+    .sort((a,b)=>((a.st<=T)-(b.st<=T))*-1||a.st.localeCompare(b.st)||a.km-b.km).slice(0,4);
+}
+function renderFest(){
+  const L=nearFest(),sec=$('#festSec');
+  if(!L.length){sec.hidden=true;return}
+  const t0=new Date();t0.setHours(0,0,0,0);const T=ymd8(t0);
+  const md=s=>`${+s.slice(4,6)}/${+s.slice(6,8)}`;
+  const wd=s=>'일월화수목금토'[d8(s).getDay()];
+  $('#fest').innerHTML=L.map(f=>{
+    const on=f.st<=T,day=on?T:f.st,left=Math.round((d8(f.st)-t0)/864e5);
+    const when=on?`<b class="on">진행 중</b> · ${md(f.en)}(${wd(f.en)})까지`:`${md(f.st)}(${wd(f.st)})${f.en!==f.st?' ~ '+md(f.en):''} · ${left===1?'내일':left+'일 뒤'}`;
+    const w=(W||[]).find(x=>x.d&&ymd8(x.d)===day);
+    const wx=w?`<span class="fw">${w.wf?wxIcon(w.wf,'fwi'):''}${w.tmax!=null?Math.round(w.tmax)+'°':''}${w.pop>=40?` <i class="fp">${Math.round(w.pop)}%</i>`:''}</span>`:'';
+    return `<a class="fr" href="https://search.naver.com/search.naver?query=${encodeURIComponent(f.title)}" target="_blank" rel="noopener">`
+      +`<div class="ft"><b>${esc(f.title)}</b><span>${when}</span><small>${esc(f.addr)} · ${f.km<1?'1km 안':Math.round(f.km)+'km'}</small></div>${wx}</a>`}).join('');
+  $('#fsub').textContent='한국관광공사';
+  sec.hidden=false;
+}
+function festSpeech(){
+  const L=nearFest();if(!L.length)return '';
+  const f=L[0],T=ymd8(new Date()),j=w=>{const c=w.charCodeAt(w.length-1)-44032;return c>=0&&c<11172&&c%28>0};
+  const nm=f.title.replace(/\s*[\(\[].*$/,'');
+  if(f.st<=T)return `근처에서 ${nm}${j(nm)?'이':'가'} 열리고 있어요.`;
+  const left=Math.round((d8(f.st)-new Date(new Date().setHours(0,0,0,0)))/864e5);
+  if(left<=7)return `${left===1?'내일':'일월화수목금토'[d8(f.st).getDay()]+'요일'}부터 근처에서 ${nm}${j(nm)?'이':'가'} 열려요.`;
+  return '';
 }
 /* ---------- 즐겨찾기 ---------- */
 const plainName=n=>String(n||'').replace(/\s*관측소$/,'');
