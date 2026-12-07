@@ -97,6 +97,15 @@ button,input,select{font:inherit;font-size:16px;color:var(--ink)}button{min-heig
 .hbar .favs{margin:0;flex:1;min-width:0}
 .hbar .favs button{background:#00000033;color:#f5eedc;border-color:#f5eedc55;min-height:36px;padding:0 12px}
 .hbar .favs button.on{background:#d9a227;color:#1f1b16;border-color:#d9a227;font-weight:700}
+/* 비의 세기 띠 */
+.rainlv{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:8px 0 2px;padding:5px 12px;border-radius:8px;font-size:16px;color:#1f1b16;background:#f5eedc}
+.rainlv[hidden]{display:none}
+.rainlv small{font-size:12px;opacity:.7}
+.rainlv em{font-style:normal;font-weight:700;flex-basis:100%;font-size:14px}
+.rainlv.lv1{background:#f5eedce6}
+.rainlv.lv2{background:#f2c94c}
+.rainlv.lv3{background:#f08a24;color:#fff}
+.rainlv.lv4{background:#c62828;color:#fff;box-shadow:0 0 0 2px #fff8}
 /* 첫 화면: 산수화 배경 */
 .hero{position:relative;overflow:hidden;color:#f5eedc;background:linear-gradient(180deg,#4e6874 0%,#86999b 70%,#a9b2ab 100%);}
 .hero.night{background:linear-gradient(180deg,#141b27 0%,#26344a 65%,#3a4a5c 100%)}
@@ -282,6 +291,7 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
     <div class="hplace"><span class="place" id="place">위치를 불러오는 중…</span><button type="button" class="favbtn" id="favbtn" aria-label="즐겨찾기에 넣기">☆</button></div>
     <div class="ldate" id="ldate"></div>
     <div class="nowrow"><div class="now" id="now">–</div><div class="cside"><div id="cond"></div><div class="condtxt" id="condtxt"></div></div></div>
+    <div class="rainlv" id="rainlv" hidden></div>
     <div class="meta chips" id="meta"></div>
   </div>
 </section>
@@ -498,13 +508,32 @@ function paintToday(){
   $('#meta').innerHTML=[`<span><b class="h">↑${f1(t.tmax)}°</b> <b class="c">↓${f1(t.tmin)}°</b></span>`,
     t.feel!=null?`<span title="체감온도">${ic('feel','ic','체감')}${f1(t.feel)}°</span>`:'',
     t.hint?`<span title="앞으로 6시간 비"><b>${ic('rain','ic','비')}${esc(t.hint)}</b></span>`:'',
-    t.live&&t.live.rn15>0?`<span title="최근 15분 강수"><b>${ic('drop','ic','강수')}15분 ${f1(t.live.rn15)}mm</b></span>`:'',
     `<span title="오늘 예상 강수">${ic('drop','ic','강수')}${f1(t.prcp)}mm</span>`,
     t.hum!=null?`<span title="습도">${ic('hum','ic','습도')}${Math.round(t.hum)}%</span>`:'',
     t.wind!=null?`<span title="바람">${ic('wind','ic','바람')}${f1(t.wind)}m/s</span>`:''].join('');
   $('#yday').innerHTML=yday?`<span>어제</span><span><b class="h">↑${f1(yday.tmax)}°</b> <b class="c">↓${f1(yday.tmin)}°</b></span><span>${ic('drop','ic','강수')}${f1(yday.prcp)}mm</span>`:'';
   $('#ldate').textContent=ldateBase;
+  paintRainLv();
   setSrcText();
+}
+/* 비의 세기: 최근 15분 강수 ×4(지금 세기로 1시간 오면)와 최근 1시간 강수 중 큰 값. 기준은 기상청 */
+function rainLevel(L){
+  if(!L)return null;
+  const r15=+L.rn15||0,r60=+L.rn60||0,rate=Math.max(r15*4,r60);
+  if(!(r15>0||r60>0))return null;
+  if((r60>=85&&r15>=25)||r60>=100)return{lv:4,name:'재난성 호우',rate};
+  if(r60>=50||rate>=50)return{lv:4,name:'극한호우 수준',rate};
+  if(rate>=30)return{lv:3,name:'매우 강한',rate};
+  if(rate>=15)return{lv:2,name:'강한',rate};
+  return{lv:1,name:'약한',rate};
+}
+function paintRainLv(){
+  const el=$('#rainlv'),t=today,L=t&&t.live,R=rainLevel(L);
+  if(!R){el.hidden=true;el.innerHTML='';return}
+  const snow=/눈/.test(t.desc||'')&&!/비/.test(t.desc||''),word=R.lv>=4?R.name:`${R.name} ${snow?'눈':'비'}`;
+  el.className='rainlv lv'+R.lv;el.hidden=false;
+  el.innerHTML=`<b>${R.lv>=3?'⚠ ':''}${esc(word)}</b> · 시간당 ${R.rate<1?'1mm 미만':Math.round(R.rate)+'mm'}<small>${esc(plainName(L.name||''))} 관측</small>`
+    +(R.lv>=4?'<em>하천·지하차도 피하세요</em>':'');
 }
 
 function setSrcText(){
