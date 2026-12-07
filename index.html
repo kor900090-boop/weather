@@ -72,6 +72,7 @@ button,input,select{font:inherit;font-size:16px;color:var(--ink)}button{min-heig
 .drawer .alon{width:100%;margin-top:10px;min-height:46px;font-size:17px;font-weight:700}
 .drawer .alon.on{background:#f2b33d;color:#1f1b16;border-color:#f2b33d}
 .drawer .altest{width:100%;margin-top:8px}
+.drawer .bgmseg{display:flex;gap:6px}.drawer .bgmseg button{flex:1;min-height:44px;padding:0 4px}.drawer .bgmseg button.on{background:#f5eedc;color:#1f1b16;border-color:#f5eedc;font-weight:700}
 .drawer .alinfo{font-size:14px;color:#e2d8c2;margin:8px 0 0;line-height:1.5}
 
 .favhint{font-size:14px;color:#cdbf9f}
@@ -223,6 +224,9 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
   <input type="date" id="dt" aria-label="비교할 날짜">
   <h3>글자 크기</h3>
   <div class="zoom" role="group" aria-label="글자 크기"><button type="button" data-z="1">보통</button><button type="button" data-z="1.15">크게</button><button type="button" data-z="1.3">아주 크게</button></div>
+  <h3>배경음악</h3>
+  <div class="seg bgmseg" id="bgmSeg" role="group" aria-label="날씨 읽을 때 배경음악"><button type="button" data-b="off">끄기</button><button type="button" data-b="piano">피아노</button><button type="button" data-b="guitar">기타</button><button type="button" data-b="bell">실로폰</button></div>
+  <p class="alinfo">듣기와 날씨 알람에서 날씨를 읽을 때 작게 깔려요.</p>
   <div id="alarmSec" hidden>
     <h3>날씨 알람</h3>
     <div class="alrow">
@@ -785,12 +789,22 @@ function weekSpeech(){
   for(let i=1;i<W.length;i++){const a=W[i-1],b=W[i];if(a&&b&&a.tmin!=null&&b.tmin!=null&&a.tmin-b.tmin>=5){out.push(`${name(b)}에는 기온이 크게 떨어지니 옷을 따뜻하게 입으세요.`);break}}
   return out.join(' ');
 }
+/* 배경음악: 앱에서는 앱이 직접 틀고, 브라우저에서는 여기서 튼다 */
+const bgmGet=()=>{try{if(window.Android&&Android.getBgm)return Android.getBgm()}catch(e){}return store.get('wx:bgm')||'piano'};
+const bgmSet=v=>{try{if(window.Android&&Android.setBgm)Android.setBgm(v)}catch(e){}store.set('wx:bgm',v)};
+function paintBgm(){const v=bgmGet();$('#bgmSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.b===v))}
+$('#bgmSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{bgmSet(b.dataset.b);paintBgm()});
+paintBgm();
+let bgmA=null,bgmT=[];
+function bgmRamp(to,ms,then){if(!bgmA)return;bgmT.forEach(clearTimeout);bgmT=[];const from=bgmA.volume,n=Math.max(1,Math.round(ms/50));
+  for(let i=1;i<=n;i++)bgmT.push(setTimeout(()=>{if(!bgmA)return;bgmA.volume=Math.max(0,Math.min(1,from+(to-from)*i/n));if(i===n&&then)then()},i*50))}
+function bgmStop(){bgmT.forEach(clearTimeout);bgmT=[];if(bgmA){try{bgmA.pause()}catch(e){}bgmA=null}}
 let speaking=false;
 function setSpeaking(on){speaking=on;const b=$('#speak');b.classList.toggle('on',on);b.querySelector('span').textContent=on?'멈춤':'듣기';b.setAttribute('aria-label',on?'읽기 멈추기':'오늘 날씨 읽어주기')}
 window.onSpeakEnd=()=>setSpeaking(false);
 function canSpeak(){return !!((window.Android&&Android.speak)||('speechSynthesis' in window))}
 $('#speak').onclick=()=>{
-  if(speaking){try{if(window.Android&&Android.stopSpeak)Android.stopSpeak();else speechSynthesis.cancel()}catch(e){}setSpeaking(false);return}
+  if(speaking){try{if(window.Android&&Android.stopSpeak)Android.stopSpeak();else speechSynthesis.cancel()}catch(e){}bgmStop();setSpeaking(false);return}
   const text=speechText();if(!text)return;
   try{
     if(window.Android&&Android.speak){Android.speak(text);setSpeaking(true);return}
@@ -799,9 +813,12 @@ $('#speak').onclick=()=>{
       speechSynthesis.cancel();
       const u=new SpeechSynthesisUtterance(text);u.lang='ko-KR';u.rate=0.9;
       const v=speechSynthesis.getVoices().find(v=>/^ko/i.test(v.lang));if(v)u.voice=v;
-      u.onend=u.onerror=()=>setSpeaking(false);
-      speechSynthesis.speak(u);setSpeaking(true);
-      setTimeout(()=>{if(speaking&&!speechSynthesis.speaking&&!speechSynthesis.pending){setSpeaking(false);alert('이 기기에서는 읽어주기를 쓸 수 없어요.')}},2500);return;
+      u.onend=u.onerror=()=>{u.__done=true;if(bgmA)bgmRamp(.3,900,()=>setTimeout(()=>bgmRamp(0,1800,()=>{bgmStop();setSpeaking(false)}),600));else setSpeaking(false)};
+      const go=()=>{if(!speaking)return;if(bgmA)bgmRamp(.1,700);speechSynthesis.speak(u)};
+      setSpeaking(true);bgmStop();
+      const bv=bgmGet();
+      if(bv!=='off'){bgmA=new Audio(`bgm_${bv}.mp3`);bgmA.loop=true;bgmA.volume=0;bgmA.play().then(()=>bgmRamp(.3,1000)).catch(()=>{});setTimeout(go,3000)}else go();
+      setTimeout(()=>{if(speaking&&!u.__done&&!speechSynthesis.speaking&&!speechSynthesis.pending){bgmStop();setSpeaking(false);alert('이 기기에서는 읽어주기를 쓸 수 없어요.')}},bv!=='off'?5500:2500);return;
     }
   }catch(e){}
   alert('이 기기에서는 읽어주기를 쓸 수 없어요. 앱을 최신으로 설치해 주세요.');
