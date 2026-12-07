@@ -849,8 +849,11 @@ if(!canSpeak())$('#speak').hidden=true;
       $('#alTime').value=pad(st.h)+':'+pad(st.m);
       $('#alDays').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.d===st.days));
       const on=$('#alOn');on.classList.toggle('on',st.on);on.textContent=st.on?'알람 끄기':'알람 켜기';
-      $('#alInfo').textContent=st.on?`${st.days==='weekday'?'평일':'매일'} ${spokenHour(st.h)}${st.m?' '+st.m+'분':''}에 오늘 날씨를 소리로 읽어 드려요.`+(st.exact?'':' (휴대폰 설정에서 ‘알람 및 리마인더’를 허용해야 제시각에 울려요. 지금은 몇 분 늦을 수 있어요.)')
+      $('#alInfo').textContent=st.on?`${st.days==='weekday'?'평일':'매일'} ${spokenHour(st.h)}${st.m?' '+st.m+'분':''}에 오늘 날씨를 소리로 읽어 드려요.`+(st.exact?'':' ⚠️ 지금은 ‘알람 및 리마인더’가 꺼져 있어서 제시각에 소리가 나지 않고 알림으로만 와요. 아래 버튼을 눌러 허용해 주세요.')
         :'정한 시각에 오늘 날씨와 주간 예보를 소리로 읽어 드려요. 위젯과 같은 지역(앱에서 마지막으로 본 지역)의 날씨예요.';
+      let pb=$('#alPerm');
+      if(!pb&&A.openAlarmSettings){pb=document.createElement('button');pb.type='button';pb.id='alPerm';pb.className='altest';pb.textContent='알람 및 리마인더 허용하러 가기';pb.onclick=()=>{try{A.openAlarmSettings()}catch(e){}};$('#alInfo').after(pb)}
+      if(pb)pb.hidden=!(st.on&&!st.exact);
     };
     const save=on=>{const [h,m]=($('#alTime').value||'07:00').split(':').map(Number);try{st=JSON.parse(A.setAlarm(h,m,st.days,on))}catch(e){}show()};
     $('#alOn').onclick=()=>save(!st.on);
