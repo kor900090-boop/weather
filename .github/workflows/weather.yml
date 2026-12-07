@@ -2,7 +2,7 @@ name: 날씨 자료 받기
 
 on:
   schedule:
-    - cron: '45 * * * *'                       # 매시 45분: 지금 날씨 + 초단기예보 + 과거 기록 이어받기 (더 자주 필요한 실시간은 중계 서버가 맡음)
+    - cron: '45 * * * *'                       # 매시 45분: 미세먼지 + 지금 날씨 + 초단기예보 + 과거 기록 이어받기 (더 자주 필요한 실시간은 중계 서버가 맡음)
     - cron: '20 2,5,8,11,14,17,20,23 * * *'    # 하루 8번: 단기예보 (한국 시각 11:20, 14:20 … 08:20)
     - cron: '10 1 * * *'                       # 매일 한국 시각 10:10: 어제 관측값
     - cron: '20 9,10 * * *'                    # 중기예보: 18시 발표분 (한국 시각 18:20, 늦을 때 대비 19:20 한 번 더)
@@ -11,7 +11,7 @@ on:
       mode:
         description: '무엇을 받을까요'
         type: choice
-        options: [all, now, fcst, mid, daily, backfill]
+        options: [all, now, fcst, mid, air, daily, backfill]
         default: all
 
 permissions:
@@ -50,12 +50,12 @@ jobs:
         id: m
         run: |
           case "${{ github.event.schedule }}" in
-            '45 * * * *')    echo "first=now"; echo "later=backfill" ;;
+            '45 * * * *')    echo "first=air now"; echo "later=backfill" ;;
             '10 1 * * *')    echo "first=now fcst daily"; echo "later=backfill"; echo "skipnc=1" ;;
             '20 9,10 * * *') echo "first=mid now"; echo "later="; echo "skipnc=1" ;;
             '')
               case "${{ inputs.mode }}" in
-                all)      echo "first=now fcst mid"; echo "later=backfill daily" ;;
+                all)      echo "first=air now fcst mid"; echo "later=backfill daily" ;;
                 backfill) echo "first="; echo "later=backfill" ;;
                 *)        echo "first=${{ inputs.mode }}"; echo "later=" ;;
               esac ;;
