@@ -73,6 +73,7 @@ button,input,select{font:inherit;font-size:16px;color:var(--ink)}button{min-heig
 .drawer .alon.on{background:#f2b33d;color:#1f1b16;border-color:#f2b33d}
 .drawer .altest{width:100%;margin-top:8px}
 .drawer .bgmseg{display:flex;gap:6px}.drawer .bgmseg button{flex:1;min-height:44px;padding:0 4px}.drawer .bgmseg button.on{background:#f5eedc;color:#1f1b16;border-color:#f5eedc;font-weight:700}
+.drawer .legal{font-size:14px;margin-top:10px}.drawer .legal a{color:#f5eedc}
 .drawer .alinfo{font-size:14px;color:#e2d8c2;margin:8px 0 0;line-height:1.5}
 
 .favhint{font-size:14px;color:#cdbf9f}
@@ -215,7 +216,6 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
   <form class="bar" id="f">
     <input id="q" placeholder="시·군 이름 (예: 경산, 청송)" aria-label="관측소 검색" autocomplete="off">
     <button class="go" type="submit">검색</button>
-    <button type="button" id="geo">현재 위치로 찾기</button>
   </form>
   <div id="results"></div>
   <h3>관측소 고르기</h3>
@@ -242,6 +242,7 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
   <h3>자료</h3>
   <div class="src"><span class="pill" id="srcpill">자료 확인 중…</span><span id="srctext"></span></div>
   <p class="sub2">오늘 날씨를 백 년 넘는 기상청 기록과 견주어 봅니다.</p>
+  <p class="legal"><a href="privacy.html">개인정보처리방침</a></p>
 </aside>
 
 <style>
@@ -319,7 +320,7 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
       <button type="button" class="menu" id="menu" aria-label="메뉴 열기" aria-controls="drawer" aria-expanded="false"><span></span><span></span><span></span></button>
       <div class="favs" id="favs" aria-label="즐겨찾기 관측소"></div>
     </div>
-    <div class="hplace"><span class="place" id="place">위치를 불러오는 중…</span><button type="button" class="favbtn" id="favbtn" aria-label="즐겨찾기에 넣기">☆</button><button type="button" class="speak" id="speak" aria-label="오늘 날씨 읽어주기" title="오늘 날씨 읽어주기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="w1" d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="w2" d="M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>듣기</span></button></div>
+    <div class="hplace"><span class="place" id="place">불러오는 중…</span><button type="button" class="favbtn" id="favbtn" aria-label="즐겨찾기에 넣기">☆</button><button type="button" class="speak" id="speak" aria-label="오늘 날씨 읽어주기" title="오늘 날씨 읽어주기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="w1" d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="w2" d="M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>듣기</span></button></div>
     <div class="ldate" id="ldate"></div>
     <div class="nowrow"><div class="now" id="now">–</div><div class="cside"><div id="cond"></div><div class="condtxt" id="condtxt"></div></div></div>
     <div class="rainlv" id="rainlv" hidden></div>
@@ -573,6 +574,18 @@ function setSrcText(){
   $('#srctext').textContent=L?`${L.tm.slice(8,10)}:${L.tm.slice(10,12)} 관측 (${L.name||'AWS'}) · 2분마다 새로 고침`
     :!KOK?'기상청 자료를 아직 받지 못했어요. 잠시 후 다시 열어 주세요.':(nowUpd?`${nowUpd} 관측 · 15분마다 새로 고침`:'');
 }
+/* 기상청 5km 격자 (람베르트 정각원추도법): 좌표 → 격자 번호 → 격자 한가운데 좌표 */
+function kmaGrid(){const R=Math.PI/180,re=6371.00877/5,s1=30*R,s2=60*R,olon=126*R,olat=38*R;
+  const sn=Math.log(Math.cos(s1)/Math.cos(s2))/Math.log(Math.tan(Math.PI*.25+s2*.5)/Math.tan(Math.PI*.25+s1*.5));
+  const sf=Math.pow(Math.tan(Math.PI*.25+s1*.5),sn)*Math.cos(s1)/sn,ro=re*sf/Math.pow(Math.tan(Math.PI*.25+olat*.5),sn);return{R,re,sn,sf,ro,olon}}
+function toGrid(lat,lon){const g=kmaGrid(),ra=g.re*g.sf/Math.pow(Math.tan(Math.PI*.25+lat*g.R*.5),g.sn);
+  let th=lon*g.R-g.olon;if(th>Math.PI)th-=2*Math.PI;if(th<-Math.PI)th+=2*Math.PI;th*=g.sn;
+  return{nx:Math.floor(ra*Math.sin(th)+43+.5),ny:Math.floor(g.ro-ra*Math.cos(th)+136+.5)}}
+function gridToLatLon(nx,ny){const g=kmaGrid(),xn=nx-43,yn=g.ro-ny+136;let ra=Math.sqrt(xn*xn+yn*yn);if(g.sn<0)ra=-ra;
+  const alat=2*Math.atan(Math.pow(g.re*g.sf/ra,1/g.sn))-Math.PI*.5;
+  const th=Math.abs(xn)<=0?0:Math.abs(yn)<=0?(xn<0?-Math.PI*.5:Math.PI*.5):Math.atan2(xn,yn);
+  return{lat:alat/g.R,lon:(th/g.sn+g.olon)/g.R}}
+function gridCenter(lat,lon){const q=toGrid(lat,lon),c=gridToLatLon(q.nx,q.ny);return{lat:c.lat.toFixed(3),lon:c.lon.toFixed(3),nx:q.nx,ny:q.ny}}
 /* ---------- 실시간 (분 단위 AWS, Cloudflare 중계) ---------- */
 let LIVE='';
 async function loadConfig(){try{const c=await (await fetch('config.json?v='+Date.now())).json();LIVE=String(c.live||'').replace(/\/+$/,'')}catch(e){LIVE=''}}
@@ -580,7 +593,8 @@ async function applyLive(){
   if(!LIVE||!today)return;
   const key=placeKey();
   try{
-    const r=await fetch(`${LIVE}/now?lat=${(+place.lat).toFixed(4)}&lon=${(+place.lon).toFixed(4)}`);
+    const G=gridCenter(+place.lat,+place.lon);  /* 정확한 위치 대신 기상청 5km 격자 한가운데 좌표만 보낸다 */
+    const r=await fetch(`${LIVE}/now?lat=${G.lat}&lon=${G.lon}`);
     if(!r.ok)return;
     const o=await r.json();if(key!==placeKey())return;
     const g=o.grid;
@@ -734,7 +748,6 @@ async function renderWeek(my){
 
 /* 좌표 → 지역 이름. 앱 안에서는 휴대폰 주소 찾기로 '경산시 중방동'처럼, 아니면 가장 가까운 시·군 이름 */
 function hereName(lat,lon){
-  try{if(window.Android&&Android.placeName){const n=Android.placeName(lat,lon);if(n)return n}}catch(e){}
   let best=null,bd=1e9;const c=Math.cos(lat*Math.PI/180);
   for(const g of SG){const d=(g.lat-lat)**2+((g.lon-lon)*c)**2;if(d<bd){bd=d;best=g.name}}
   return best||'현재 위치';
@@ -837,7 +850,7 @@ if(!canSpeak())$('#speak').hidden=true;
       $('#alDays').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.d===st.days));
       const on=$('#alOn');on.classList.toggle('on',st.on);on.textContent=st.on?'알람 끄기':'알람 켜기';
       $('#alInfo').textContent=st.on?`${st.days==='weekday'?'평일':'매일'} ${spokenHour(st.h)}${st.m?' '+st.m+'분':''}에 오늘 날씨를 소리로 읽어 드려요.`+(st.exact?'':' (휴대폰 설정에서 ‘알람 및 리마인더’를 허용해야 제시각에 울려요. 지금은 몇 분 늦을 수 있어요.)')
-        :'정한 시각에 오늘 날씨와 주간 예보를 소리로 읽어 드려요. 위젯과 같은 곳(앱을 마지막으로 연 곳)의 날씨예요.';
+        :'정한 시각에 오늘 날씨와 주간 예보를 소리로 읽어 드려요. 위젯과 같은 지역(앱에서 마지막으로 본 지역)의 날씨예요.';
     };
     const save=on=>{const [h,m]=($('#alTime').value||'07:00').split(':').map(Number);try{st=JSON.parse(A.setAlarm(h,m,st.days,on))}catch(e){}show()};
     $('#alOn').onclick=()=>save(!st.on);
@@ -947,19 +960,13 @@ $('#f').addEventListener('submit',e=>{
   const seen=new Set(),rs=[];
   SG.forEach(g=>{const n=norm(g.name);if(n.includes(q)||q.includes(n)){rs.push({...g,kind:'sg'});seen.add(n)}});
   ST.forEach(s=>{const n=norm(s.name);if((n.includes(q)||q.includes(n))&&!seen.has(n))rs.push({name:s.name+' 관측소',lat:s.lat,lon:s.lon,kind:'st'})});
-  if(!rs.length){box.textContent='찾는 곳이 없어요. 시·군 이름(예: 경산, 청송)으로 찾거나 [현재 위치로 찾기]를 눌러 주세요.';return}
+  if(!rs.length){box.textContent='찾는 곳이 없어요. 시·군 이름(예: 경산, 청송)으로 찾아 주세요.';return}
   const exact=rs.filter(r=>norm(r.name)===q&&r.kind==='sg');
   const go=r=>{box.innerHTML='';setPlace({name:r.name.replace(/ 관측소$/,''),lat:r.lat,lon:r.lon})};
   if(rs.length===1||exact.length===1){go(exact[0]||rs[0]);return}
   box.innerHTML=rs.slice(0,12).map((r,i)=>`<button type="button" data-i="${i}">${esc(r.name)}</button>`).join('');
   box.querySelectorAll('button').forEach(b=>b.onclick=()=>go(rs[+b.dataset.i]));
 });
-$('#geo').onclick=()=>{
-  if(!navigator.geolocation){$('#results').textContent='이 브라우저는 위치 찾기를 지원하지 않아요.';return}
-  $('#results').textContent='위치 확인 중…';
-  navigator.geolocation.getCurrentPosition(p=>{$('#results').textContent='';{const la=+p.coords.latitude.toFixed(3),lo=+p.coords.longitude.toFixed(3);setPlace({name:hereName(la,lo),lat:la,lon:lo})}},
-    ()=>{$('#results').textContent='위치를 가져오지 못했어요. 도시 이름으로 검색해 주세요.'});
-};
 $('#dt').addEventListener('change',()=>{const v=$('#dt').value;if(v){sel=v;loadHistory();closeMenu()}});
 function setPlace(p){place=p;store.set('wx:place',p);stnId=null;fillStations();srcInfo();loadAll();closeMenu();window.scrollTo({top:0,behavior:'smooth'})}
 
