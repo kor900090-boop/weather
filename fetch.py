@@ -1042,25 +1042,32 @@ MT_AREA = {'서울': '01', '세종': '02', '부산': '03', '대구': '04', '광�
 
 
 def mode_mt():
-    """산악 관측소 날씨 (호출 1~3번). 앱에서 '산악 날씨'를 눌렀을 때만 내려받는다"""
+    """산악 관측소 날씨 (호출 2~8번). 관측시간(tm)을 10분 단위로 줘야 값이 온다"""
     global stop_reason
     keep = stop_reason
     try:
-        rows, page = [], 1
-        while page <= 5:
-            items, total = get(MT_URL, dict(_type='json', pageNo=page, numOfRows=500))
-            if page == 1 and items:
-                print('  산악 응답 예:', json.dumps(items[0], ensure_ascii=False)[:250])
-            for it in items:
-                rows.append([str(it.get('obsid') or ''), (it.get('obsname') or '').strip(), str(it.get('localarea') or it.get('localArea') or '').zfill(2),
-                             str(it.get('tm') or ''), fnum(it.get('tm2m')), fnum(it.get('hm2m')), fnum(it.get('ws2m')),
-                             (it.get('wd2mstr') or '').strip(), fnum(it.get('cprn') if it.get('cprn') not in (None, '') else it.get('rn'))])
-            if page * 500 >= total or not items:
-                break
-            page += 1
-        if rows:
-            save('mt.json', dict(updated=now_kst().strftime('%Y-%m-%d %H:%M'), list=rows))
-        print(f'산악 날씨: {len(rows)}곳')
+        n = now_kst()
+        base = n.replace(minute=n.minute // 10 * 10, second=0, microsecond=0)
+        for back in (20, 30, 60, 90):
+            t = base - dt.timedelta(minutes=back)
+            rows, page = [], 1
+            while page <= 3:
+                items, total = get(MT_URL, dict(_type='json', pageNo=page, numOfRows=600, tm=t.strftime('%Y%m%d%H%M')))
+                for it in items:
+                    rows.append([str(it.get('obsid') or ''), (it.get('obsname') or '').strip(), str(it.get('localarea') or it.get('localArea') or '').zfill(2),
+                                 str(it.get('tm') or ''), fnum(it.get('tm2m')), fnum(it.get('hm2m')), fnum(it.get('ws2m')),
+                                 (it.get('wd2mstr') or '').strip().replace('-', ''), fnum(it.get('cprn')) if fnum(it.get('cprn')) is not None else fnum(it.get('rn'))])
+                if page * 600 >= total or not items:
+                    break
+                page += 1
+            ok = sum(1 for r in rows if r[4] is not None)
+            print(f'  산악 {t:%H:%M}: {len(rows)}곳 중 기온 있는 곳 {ok}')
+            if ok >= 50:
+                rows = [r for r in rows if r[4] is not None]
+                save('mt.json', dict(updated=n.strftime('%Y-%m-%d %H:%M'), list=rows))
+                print(f'산악 날씨: {len(rows)}곳')
+                return
+        print('산악 날씨: 값이 있는 관측 자료를 못 받았어요')
     except (KmaErr, Limit) as e:
         print('산악 날씨 못 받음:', e)
     finally:
