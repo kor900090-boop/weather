@@ -1304,7 +1304,9 @@ async function showMt(){
   const sd=P&&P.sd,code=MT_AREA[sd];
   if(!M||!M.list||!M.list.length){box.innerHTML='<p class="sub">산악 날씨 자료를 아직 받지 못했어요.</p>';return}
   if(!code){box.innerHTML='<p class="sub">이 지역의 도를 알 수 없어요.</p>';return}
-  const L=M.list.filter(r=>r[2]===code&&r[4]!=null).sort((a,b)=>a[1].localeCompare(b[1],'ko'));
+  /* 산 이름 앞에 시·군 이름이 붙어 있다('봉화 묘봉'): 내 시·군 산을 먼저 */
+  const my=shortName(place.name),mine=r=>r[1].startsWith(my)?0:1;
+  const L=M.list.filter(r=>r[2]===code&&r[4]!=null).sort((a,b)=>mine(a)-mine(b)||a[1].localeCompare(b[1],'ko'));
   if(!L.length){box.innerHTML=`<p class="sub">${esc(sd)} 지역 산악 관측소 자료가 없어요.</p>`;return}
   const tm=L.map(r=>r[3]).sort().pop()||'';
   box.innerHTML=L.slice(0,15).map(r=>{const ice=r[4]<=0;return `<div class="rr"><div class="rn"><b>${esc(r[1])}</b><small>${r[5]!=null?'습도 '+Math.round(r[5])+'%':''}${r[6]!=null?' · 바람 '+(r[7]?esc(r[7])+' ':'')+f1(r[6])+'m/s':''}</small></div>`
