@@ -898,10 +898,11 @@ def write_points():
             w = warns_for(names, wr)
             if w:
                 obj['w'] = w
-        # 최근 48시간 안, 가까운(200km, 규모 4 이상은 400km) 지진 중 가장 최근 것
+        # 최근 48시간 안, 느낄 만한 지진만: 규모 2.5↑ 80km 안, 3.5↑ 200km 안, 4.5↑ 400km 안
         for tm, qlat, qlon, mt, loc, it in eq:
             km = _km(p['lat'], p['lon'], qlat, qlon)
-            if km <= (400 if mt >= 4 else 200):
+            reach = 400 if mt >= 4.5 else 200 if mt >= 3.5 else 80 if mt >= 2.5 else 0
+            if km <= reach:
                 obj['q'] = dict(t=tm, mt=mt, loc=loc, km=round(km), it=it)
                 break
         path = os.path.join(ROOT, 'p', k + '.json')
