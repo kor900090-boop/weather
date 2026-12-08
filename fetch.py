@@ -27,6 +27,23 @@ START = time.time()
 
 ST = [dict(id=a, name=b, lat=c, lon=d) for a, b, c, d in json.loads(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'stations.json'), encoding='utf-8').read())]
 
+
+def _points():
+    """예보를 받을 곳: 관측소 + 관측소에서 4km 넘게 떨어진 시·군 (같은 5km 격자는 한 번만)"""
+    try:
+        cities = json.loads(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cities.json'), encoding='utf-8').read())
+    except (OSError, ValueError):
+        cities = []
+    pts = list(ST)
+
+    def km(a, b, c, d):
+        x = (d - b) * math.cos(math.radians((a + c) / 2))
+        return math.hypot(x, c - a) * 111
+    for cid, name, lat, lon in cities:
+        if min(km(lat, lon, s['lat'], s['lon']) for s in ST) > 4:
+            pts.append(dict(id=cid, name=name, lat=lat, lon=lon))
+    return pts
+
 lock = threading.Lock()
 calls = 0
 stop_reason = None
@@ -159,6 +176,21 @@ def to_xy(lat, lon):
     return int(math.floor(ra * math.sin(th) + 43 + .5)), int(math.floor(ro - ra * math.cos(th) + 136 + .5))
 
 
+def _dedupe(pts):
+    seen, out = set(), []
+    for p in pts:
+        g = to_xy(p['lat'], p['lon'])
+        if isinstance(p['id'], str) and g in seen:
+            continue
+        seen.add(g)
+        out.append(p)
+    return out
+
+
+PTS = _dedupe(_points())
+PTS_POS = {p['id']: [p['lat'], p['lon']] for p in PTS if isinstance(p['id'], str)}
+
+
 def run_all(fn, items):
     out = {}
     with ThreadPoolExecutor(WORKERS) as ex:
@@ -218,7 +250,7 @@ def mode_now():
             b -= dt.timedelta(hours=1)
         return {}
 
-    res = run_all(one, ST)
+    res = run_all(one, PTS)
     got = {str(k): v for k, v in res.items() if v}
     if not got:
         print('실황: 받은 곳이 없어 저장하지 않았어요')
@@ -226,8 +258,8 @@ def mode_now():
     old = load('now.json', {}) or {}
     for k, v in (old.get('st') or {}).items():  # 이번에 못 받은 곳은 이전 값 유지
         got.setdefault(k, v)
-    save('now.json', dict(updated=n.strftime('%Y-%m-%dT%H:%M'), st=got))
-    print(f'실황: {sum(1 for v in res.values() if v)}/{len(ST)}곳')
+    save('now.json', dict(updated=n.strftime('%Y-%m-%dT%H:%M'), st=got, pts=PTS_POS))
+    print(f'실황: {sum(1 for v in res.values() if v)}/{len(PTS)}곳')
 
 
 # ---------------- 단기예보 ----------------
@@ -325,15 +357,15 @@ def mode_fcst():
         tmr = {t: {k: v for k, v in h.items() if k in ('tmp', 'sky', 'pty', 'pop', 'pcp')} for t, h in hours_by.get(tomorrow, {}).items()}
         return dict(tmax=tmax, tmin=tmin, prcp=days.get(today, {}).get('prcp', 0), snow=days.get(today, {}).get('snow', 0), hours=hours, tmr=tmr, days=days)
 
-    res = run_all(one, ST)
+    res = run_all(one, PTS)
     st = {str(k): v for k, v in res.items() if v}
     if not st and not oldst:
         print('단기예보: 받은 곳이 없어 저장하지 않았어요')
         return
     for k, v in oldst.items():
         st.setdefault(k, v)
-    save('fcst.json', dict(date=today, base=base.strftime('%Y-%m-%dT%H:00'), updated=n.strftime('%Y-%m-%dT%H:%M'), st=st))
-    print(f'단기예보({base:%m-%d %H}시 발표): {sum(1 for v in res.values() if v)}/{len(ST)}곳')
+    save('fcst.json', dict(date=today, base=base.strftime('%Y-%m-%dT%H:00'), updated=n.strftime('%Y-%m-%dT%H:%M'), st=st, pts=PTS_POS))
+    print(f'단기예보({base:%m-%d %H}시 발표): {sum(1 for v in res.values() if v)}/{len(PTS)}곳')
 
 
 # ---------------- 중기예보 (4~10일 뒤) ----------------
@@ -668,6 +700,58 @@ def mode_fest():
 
 
 
+# ---------------- 동네별 작은 파일 (앱·위젯은 내 동네 파일 하나만 받는다) ----------------
+def _km(a, b, c, d):
+    x = (d - b) * math.cos(math.radians((a + c) / 2))
+    return math.hypot(x, c - a) * 111
+
+
+def _air_region(sido, lat, lon):
+    if sido == '경기':
+        return '경기북부' if lat >= 37.7 else '경기남부'
+    if sido == '강원':
+        return '강원영동' if lon >= 128.6 else '강원영서'
+    return sido
+
+
+def write_points():
+    """data/p/<지점>.json: 지금 날씨 + 단기예보 + 중기예보 + 미세먼지를 한 지점만 (2~4KB)
+    data/pts.json: 시·군 예보 지점 좌표 (관측소 좌표는 앱에 들어 있다)"""
+    now, fc, mid, air = load('now.json') or {}, load('fcst.json') or {}, load('mid.json') or {}, load('air.json') or {}
+    ns, fs, ms = now.get('st') or {}, fc.get('st') or {}, mid.get('st') or {}
+    air_st = [r for r in (air.get('st') or []) if r[4] is not None or r[5] is not None]
+    tmr = (now_kst() + dt.timedelta(days=1)).strftime('%Y%m%d')
+    afc = (air.get('fc') or {}).get(tmr) or {}
+    changed = 0
+    for p in PTS:
+        k = str(p['id'])
+        sk = k if not isinstance(p['id'], str) else str(min(ST, key=lambda s: _km(p['lat'], p['lon'], s['lat'], s['lon']))['id'])
+        obj = dict(k=k, n=ns.get(k) or ns.get(sk), nu=now.get('updated'),
+                   f=fs.get(k) or fs.get(sk), fd=fc.get('date'), fb=fc.get('base'),
+                   m=(ms.get(sk) or {}).get('days'), mu=mid.get('tmFc'))
+        if air_st:
+            best = min(air_st, key=lambda r: _km(p['lat'], p['lon'], r[2], r[3]))
+            km = _km(p['lat'], p['lon'], best[2], best[3])
+            if km <= 30:
+                reg = _air_region(best[1], best[2], best[3])
+                obj['a'] = dict(name=best[0], km=round(km, 1), p10=best[4], p25=best[5], time=air.get('time'),
+                                t10=(afc.get('PM10') or {}).get(reg), t25=(afc.get('PM25') or {}).get(reg))
+        path = os.path.join(ROOT, 'p', k + '.json')
+        text = json.dumps(obj, ensure_ascii=False, separators=(',', ':'))
+        try:
+            if open(path, encoding='utf-8').read() == text:
+                continue
+        except OSError:
+            pass
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(text)
+        changed += 1
+    save('pts.json', PTS_POS)
+    print(f'동네별 파일: {changed}/{len(PTS)}개 바뀜')
+
+
+
 def main():
     if not KEY:
         sys.exit('KMA_KEY(인증키)가 없어요. GitHub 저장소 Settings → Secrets → Actions에 KMA_KEY를 넣어 주세요.')
@@ -679,6 +763,8 @@ def main():
         if stop_reason:
             break
         fns[m]()
+    if any(m in modes for m in ('now', 'fcst', 'mid', 'air')):
+        write_points()
     print(f'공공데이터 호출 {calls}번')
     if stop_reason:
         print('멈춘 이유:', stop_reason)

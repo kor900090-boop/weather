@@ -552,6 +552,25 @@ let KOK=true;
 const useKMA=()=>true;
 const dist=(a,b)=>{const x=(b.lon-a.lon)*Math.cos((a.lat+b.lat)/2*Math.PI/180),y=b.lat-a.lat;return Math.sqrt(x*x+y*y)*111};
 const station=()=>ST.find(s=>s.id===stnId)||ST[11];
+/* 예보 자료에서 쓸 곳: 관측소와 시·군 예보 지점 중 지금 지역에 더 가까운 곳 */
+function fkey(D){
+  const s=station();let best=String(s.id),bd=dist(place,s);
+  if(D&&D.pts)for(const k in D.pts){const p=D.pts[k],d=dist(place,{lat:p[0],lon:p[1]});if(d<bd){bd=d;best=k}}
+  return best;
+}
+const fpick=D=>D&&D.st?(D.st[fkey(D)]||D.st[station().id]):null;
+/* 내 동네 파일 하나만 받는다 (data/p/지점.json, 1KB 안팎). 아직 없으면 전국 파일로 */
+let ptsMemo=null;
+async function pointData(){
+  const v=ymd8(new Date());
+  if(!ptsMemo||ptsMemo.v!==v)ptsMemo={v,p:getData('pts.json',false,v).catch(()=>null)};
+  const k=fkey({pts:await ptsMemo.p});
+  try{const D=await getData(`p/${k}.json`,true);if(D&&(D.n||D.f))return D}catch(e){}
+  const [N,F,M]=await Promise.all([getData('now.json',true).catch(()=>null),getData('fcst.json',true).catch(()=>null),getData('mid.json',true).catch(()=>null)]);
+  if(!N&&!F)throw new Error('NOFILE');
+  const s=station();
+  return {n:fpick(N),nu:N&&N.updated,f:fpick(F),fd:F&&F.date,m:(M&&M.st&&M.st[s.id]&&M.st[s.id].days)||null,legacy:true};
+}
 /* 같은 파일을 1분 안에 여러 곳에서 찾으면 한 번만 받는다 (오늘·시간별·주간이 같은 예보를 씀) */
 const freshMemo={};
 function getData(name,fresh,ver){
@@ -576,8 +595,8 @@ const toRec=a=>({year:a[0],tmax:a[1],tmin:a[2],tmean:a[3],prcp:a[4],snow:a[5],wi
 let GRID=null;const placeKey=()=>place.name+'|'+place.lat+'|'+place.lon;
 async function kmaToday(){
   const s=station(),now=new Date(),t8=ymd8(now);
-  const [N,F]=await Promise.all([getData('now.json',true).catch(()=>null),getData('fcst.json',true).catch(()=>null)]);
-  let o=(N&&N.st&&N.st[s.id])||{};const f=(F&&F.date===t8&&F.st&&F.st[s.id])||null;
+  const P=await pointData().catch(()=>null);
+  let o=(P&&P.n)||{};const f=(P&&P.fd===t8&&P.f)||null;
   /* 내 위치 격자의 실황·초단기예보가 있으면 관측소 자리 값보다 먼저 쓴다 (경산처럼 관측소가 없는 곳) */
   {const g=GRID&&GRID.key===placeKey()?GRID.g:null;
    if(g){o={...o};if(g.pty!=null){o.pty=g.pty;o.rn1=g.rn1;if(g.t!=null)o.t=g.t;if(g.hum!=null)o.hum=g.hum;if(g.wind!=null)o.wind=g.wind}
@@ -605,7 +624,7 @@ async function kmaToday(){
   const lgt=ncs.length&&nc0.lgt>0;
   const feel=t!=null&&vk!=null&&t<=10&&vk>=4.8?13.12+.6215*t-11.37*vk**.16+.3965*t*vk**.16:t;
   today={t,feel,series,hum:o.hum??null,desc:lgt?'뇌우':pty>0?PTY[pty]:(SKY[skyNow]||''),wind:w,rn1:o.rn1??null,tmax,tmin,prcp:f?f.prcp:0,snow:f?f.snow:0};
-  nowUpd=o.base||(N&&N.updated?N.updated.slice(11,16):'');
+  nowUpd=o.base||(P&&P.nu?P.nu.slice(11,16):'');
   const y=new Date(now);y.setDate(y.getDate()-1);
   try{const S=await stnData(s.id),r=(S.rows[pad(y.getMonth()+1)+pad(y.getDate())]||[]).find(a=>a[0]===y.getFullYear());if(r)yday={...toRec(r),src:'관측'}}catch(e){}
   todayFrom=`기상청 (${s.name} 관측소 위치의 실황${nowUpd?' '+nowUpd+' 기준':''} + 단기예보)`;
@@ -764,10 +783,10 @@ function syncNowCell(){
 }
 async function loadHours(){
   const box=$('#hrs'),s=station(),now=new Date(),t8=ymd8(now);
-  let F=null;try{F=await getData('fcst.json',true)}catch(e){}
-  const f=F&&F.date===t8&&F.st&&F.st[s.id];
+  let P=null;try{P=await pointData()}catch(e){}
+  const f=P&&P.fd===t8&&P.f;
   if(!f){box.innerHTML='<p class="sub">시간별 예보를 아직 받지 못했어요.</p>';return}
-  let NC={};try{const N=await getData('now.json',true);NC=(N.st&&N.st[s.id]&&N.st[s.id].nc)||{}}catch(e){}
+  let NC=(P&&P.n&&P.n.nc)||{};
   if(GRID&&GRID.key===placeKey()&&GRID.g.nc)NC={...NC,...GRID.g.nc};
   const hh=pad(now.getHours())+'00',list=[];
   Object.keys(f.hours||{}).sort().filter(t=>t>=hh).forEach(t=>list.push({t,h:f.hours[t],d:0}));
@@ -823,8 +842,8 @@ async function loadWeek(){
   const my=++wrun,now=new Date(),map={};
   const dates=[...Array(10)].map((_,i)=>{const d=new Date(now);d.setDate(d.getDate()+i);return d});
   {
-    const [F,M]=await Promise.all([getData('fcst.json',true).catch(()=>null),getData('mid.json',true).catch(()=>null)]);
-    const s=station(),fd=(F&&F.st&&F.st[s.id]&&F.st[s.id].days)||{},md=(M&&M.st&&M.st[s.id]&&M.st[s.id].days)||{};
+    const P=await pointData().catch(()=>null);
+    const fd=(P&&P.f&&P.f.days)||{},md=(P&&P.m)||{};
     for(const d of dates){const x=ymd8(d);if(fd[x]&&fd[x].tmax!=null)map[x]={...fd[x],src:'기상청 단기예보'};else if(md[x]&&(md[x].tmax!=null||md[x].wf))map[x]={...md[x],src:'기상청 중기예보'}}
   }
   if(my!==wrun)return;
@@ -1012,6 +1031,13 @@ let AIR=null,airRun=0;
 function airRegion(sido,lat,lon){if(sido==='경기')return lat>=37.7?'경기북부':'경기남부';if(sido==='강원')return lon>=128.6?'강원영동':'강원영서';return sido}
 async function loadAir(){
   const my=++airRun;let A=null;
+  let P=null;try{P=await pointData()}catch(e){}
+  if(P&&!P.legacy){
+    if(my!==airRun)return;
+    const a=P.a;
+    AIR=a?{name:a.name,km:a.km,p10:a.p10,p25:a.p25,g10:g10(a.p10),g25:g25(a.p25),time:a.time||'',t10:gIdx(a.t10),t25:gIdx(a.t25)}:null;
+    paintAir();return;
+  }
   try{A=await getData('air.json',true)}catch(e){}
   if(my!==airRun)return;
   AIR=null;
@@ -1181,7 +1207,7 @@ function fillStations(){
   $('#stn').innerHTML=near.map(s=>`<option value="${s.id}"${s.id===stnId?' selected':''}>${esc(s.name)} 관측소 · ${Math.round(dist(place,s))}km</option>`).join('');
 }
 $('#stn').addEventListener('change',()=>{stnId=+$('#stn').value;loadAll();closeMenu()});
-async function initData(){try{await getData('now.json',true)}catch(e){KOK=false}}
+async function initData(){try{await pointData()}catch(e){KOK=false}}
 /* ---------- 검색 ---------- */
 const norm=n=>String(n).replace(/\s/g,'').replace(/(특별시|광역시|특별자치시|특별자치도|시|군|구|읍|면|동)$/,'').replace(/^(경기|강원|경남)/,'');
 $('#f').addEventListener('submit',e=>{
