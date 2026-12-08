@@ -534,6 +534,10 @@ tr.me td{background:color-mix(in srgb,var(--hot) 10%,transparent)}
 .life .lc div{display:flex;flex-direction:column;min-width:0;line-height:1.4}
 .life .lc b{font-size:16px}.life .lc div span{font-size:15px}.life .lc small{font-size:13px;color:var(--mute)}
 .life .lc.good b{color:#22863a}.life .lc.bad b{color:#c0392b}.life .lc.soso b{color:#9a6700}
+
+.life .ixs{flex-wrap:wrap;gap:6px}
+.life .ix{display:inline-flex;gap:4px;align-items:center;padding:4px 10px;border-radius:14px;background:var(--bg2);font-size:14px}
+.life .ix.good b{color:#22863a}.life .ix.soso b{color:#9a6700}.life .ix.bad b{color:#c0392b}
 </style>
 <section class="band"><div class="wrap">
   <h2>연대별 평균</h2>
@@ -964,6 +968,7 @@ function speechText(){
     out.push(a.join(', ')+'이에요.'+(Math.max(AIR.g10??0,AIR.g25??0)>=2?' 밖에 나갈 때 마스크를 챙기세요.':''));
   }
   const ot=outfit();if(ot)out.push(ot.say);
+  if(SUNT)out.push(SUNT);
   const eqs=eqkSpeech();if(eqs)out.push(eqs);
   const wk=weekSpeech();if(wk)out.push(wk);
   const fs=festSpeech();if(fs)out.push(fs);
@@ -1237,17 +1242,37 @@ function lifeScores(){
   else wash=['good','세차하기 좋아요','3일 동안 비 소식이 없어요'];
   return {laundry,wash};
 }
-function renderLife(){
+let lifeRun=0,SUNT='';
+const MOON=d=>d<=2||d>=29?['🌑','그믐·삭']:d<=6?['🌒','초승달']:d<=9?['🌓','상현달']:d<=13?['🌔','차오르는 달']:d<=17?['🌕','보름달']:d<=21?['🌖','기우는 달']:d<=24?['🌗','하현달']:['🌘','그믐달'];
+function idxLv(kind,v){
+  if(v==null)return null;
+  if(kind==='uv')return v>=11?['bad','위험']:v>=8?['bad','매우 높음']:v>=6?['soso','높음']:v>=3?['soso','보통']:['good','낮음'];
+  if(kind==='senta')return [v>=38?'bad':v>=32?'soso':'good',Math.round(v)+'°'];
+  if(['pine','oak','weed'].includes(kind))return v>=3?['bad','매우 높음']:v>=2?['bad','높음']:v>=1?['soso','보통']:['good','낮음'];
+  return v>=100?['bad','매우 높음']:v>=75?['bad','높음']:v>=50?['soso','보통']:['good','낮음'];   /* 대기정체·동파 */
+}
+async function renderLife(){
   const sec=$('#lifeSec');if(!sec)return;
+  const my=++lifeRun;let P=null;try{P=await pointData()}catch(e){}
+  if(my!==lifeRun)return;
   const o=outfit(),L=lifeScores();
-  if(!o&&!L){sec.hidden=true;return}
+  const T=ymd8(new Date()),S=P&&!P.legacy&&P.s?P.s[T]:null,LI=(P&&!P.legacy&&P.li)||{};
+  if(!o&&!L&&!S){sec.hidden=true;return}
   let h='';
+  if(S&&(S[0]||S[2])){
+    let mn=null;try{if(LF&&LOK)mn=MOON(lunarOf(new Date()).d)}catch(e){}
+    {const hh=new Date().getHours();SUNT=hh<12&&S[0]?`오늘 해는 ${spokenHour(+S[0].slice(0,2))} ${+S[0].slice(3)}분에 떠요.`:S[1]?`오늘 해는 ${spokenHour(+S[1].slice(0,2))} ${+S[1].slice(3)}분에 져요.`:''}
+    h+=`<div class="lc wide sun"><span class="li">🌅</span><div><b>해 ${S[0]||'–'} 뜨고 ${S[1]||'–'} 져요</b><span>${mn?mn[0]+' '+mn[1]+' · ':''}달 ${S[2]||'–'} 뜨고 ${S[3]||'–'} 져요</span></div></div>`;
+  }
+  const NM={uv:['☀️','자외선'],air:['🌫️','대기정체'],frz:['🚰','동파 가능'],senta:['🥵','여름 체감온도'],pine:['🌲','소나무 꽃가루'],oak:['🌳','참나무 꽃가루'],weed:['🌾','잡초 꽃가루']};
+  const chips=Object.keys(NM).filter(k=>LI[k]!=null).map(k=>{const lv=idxLv(k,LI[k]);return `<span class="ix ${lv[0]}">${NM[k][0]} ${NM[k][1]} <b>${lv[1]}</b></span>`}).join('');
+  if(chips)h+=`<div class="lc wide ixs">${chips}</div>`;
   if(o)h+=`<div class="lc wide"><span class="li">👕</span><div><b>오늘 옷차림</b><span>${esc(o.wear)}</span>${o.tips.length?`<small>${esc(o.tips.join(' · '))}</small>`:''}</div></div>`;
   if(L){
     h+=`<div class="lc ${L.laundry[0]}"><span class="li">🧺</span><div><b>${esc(L.laundry[1])}</b><small>${esc(L.laundry[2])}</small></div></div>`;
     h+=`<div class="lc ${L.wash[0]}"><span class="li">🚗</span><div><b>${esc(L.wash[1])}</b><small>${esc(L.wash[2])}</small></div></div>`;
   }
-  $('#life').innerHTML=h;sec.hidden=false;
+  $('#life').innerHTML=h;sec.hidden=!h;
 }
 /* ---------- 고속도로 휴게소 날씨 (한국도로공사, 누를 때만 받는다) ---------- */
 async function showRoad(){

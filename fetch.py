@@ -12,6 +12,8 @@
   warn     : 기상특보 발효현황 (한파·폭염·호우·대설 주의보/경보)   -> data/warn.json
   eqk      : 국내 지진 (최근 3일)                                  -> data/eqk.json
   road     : 고속도로 휴게소 날씨 (한국도로공사, EX_KEY 필요)       -> data/road.json
+  sun      : 해·달 뜨고 지는 시각 (한국천문연구원, 오늘·내일)        -> data/sun.json
+  life     : 생활기상지수·꽃가루 (시·도별)                          -> data/life.json
 환경변수: KMA_KEY (공공데이터포털 일반 인증키)
 """
 import datetime as dt, json, math, os, sys, threading, time, urllib.parse, urllib.request
@@ -149,6 +151,8 @@ def get(path, params):
             return items, int(body.get('totalCount') or len(items))
         if code == '03':
             return [], 0
+        if code in ('10', '12'):
+            raise KmaErr(f'{code} {h.get("resultMsg")}')
         if code == '22':
             with lock:
                 stop_reason = '오늘 기상청 호출 한도를 다 썼어요'
@@ -904,6 +908,125 @@ def mode_road():
     print('고속도로 날씨: 받은 곳이 없어 저장하지 않았어요')
 
 
+# ---------------- 해·달 (한국천문연구원) ----------------
+SUN_URL = 'https://apis.data.go.kr/B090041/openapi/service/RiseSetInfoService/getLCRiseSetInfo'
+
+
+def _hm(v):
+    v = str(v or '').strip().replace(':', '')
+    return v[:2] + ':' + v[2:4] if len(v) >= 4 and v[:4].isdigit() else ''
+
+
+def mode_sun():
+    """지점마다 오늘·내일 해·달 뜨고 지는 시각 (하루 한 번, 지점당 2번)"""
+    global stop_reason
+    keep = stop_reason
+    n = now_kst()
+    days = [(n + dt.timedelta(days=i)).strftime('%Y%m%d') for i in (0, 1)]
+    old = load('sun.json') or {}
+    out = {k: v for k, v in (old.get('st') or {}).items()}
+
+    def one(p):
+        r = {}
+        for d in days:
+            items, _ = get(SUN_URL, dict(_type='json', dataType=None, locdate=d, longitude=f"{p['lon']:.4f}", latitude=f"{p['lat']:.4f}", dnYn='Y'))
+            if items:
+                it = items[0]
+                r[d] = [_hm(it.get('sunrise')), _hm(it.get('sunset')), _hm(it.get('moonrise')), _hm(it.get('moonset'))]
+        return r or None
+    try:
+        res = run_all(one, PTS)
+        got = 0
+        for k, v in res.items():
+            if v:
+                out[str(k)] = {d: x for d, x in v.items()}
+                got += 1
+        for k in list(out):   # 지난 날짜는 지운다
+            out[k] = {d: x for d, x in out[k].items() if d >= days[0]}
+        save('sun.json', dict(days=days, st=out))
+        print(f'해·달: {got}/{len(PTS)}곳')
+    except (KmaErr, Limit) as e:
+        print('해·달 못 받음:', e)
+    finally:
+        stop_reason = keep
+
+
+# ---------------- 생활기상지수·꽃가루 (시·도별) ----------------
+SIDO_CODE = {'서울': '11', '부산': '26', '대구': '27', '인천': '28', '광주': '29', '대전': '30', '울산': '31', '세종': '36', '경기': '41',
+             '강원': '51', '충북': '43', '충남': '44', '전북': '52', '전남': '46', '경북': '47', '경남': '48', '제주': '50'}
+OLD_CODE = {'51': '42', '52': '45'}   # 강원·전북 옛 코드
+
+
+def _idx_value(it, kind):
+    """응답 한 줄에서 '오늘' 값을 고른다 (today 또는 h0·h3… 중)"""
+    for k in ('today', 'h0', 'h3'):
+        if k in it and fnum(it.get(k)) is not None:
+            if kind in ('uv', 'senta'):
+                hs = [fnum(it.get(f'h{i}')) for i in range(0, 13, 3)]
+                hs = [x for x in hs if x is not None]
+                if hs:
+                    return max(hs)
+            return fnum(it.get(k))
+    return None
+
+
+LIFE_OPS = [   # (이름, 서비스, 기능, 달)
+    ('uv', 'LivingWthrIdxService', 'getUVIdx', range(1, 13)),
+    ('air', 'LivingWthrIdxService', 'getAirDiffusionIdx', (11, 12, 1, 2, 3, 4, 5)),
+    ('senta', 'LivingWthrIdxService', 'getSenTaIdx', (5, 6, 7, 8, 9)),
+    ('frz', 'LivingWthrIdxService', 'getFreezeIdx', (12, 1, 2)),
+    ('pine', 'HealthWthrIdxService', 'getPinePollenRiskIdx', (4, 5)),
+    ('oak', 'HealthWthrIdxService', 'getOakPollenRiskIdx', (4, 5)),
+    ('weed', 'HealthWthrIdxService', 'getWeedsPollenRiskndx', (8, 9, 10)),
+]
+
+
+def mode_life():
+    """생활기상지수·꽃가루: 지역 코드를 비워 전국을 한 번에 받고, 시·도 값만 남긴다"""
+    global stop_reason
+    keep = stop_reason
+    n = now_kst() - dt.timedelta(hours=1)
+    tm = n.replace(hour=18 if n.hour >= 18 else 6, minute=0, second=0, microsecond=0)
+    if n.hour < 6:
+        tm = (n - dt.timedelta(days=1)).replace(hour=18, minute=0, second=0, microsecond=0)
+    old = load('life.json') or {}
+    out = dict(time=tm.strftime('%Y%m%d%H'), ops=old.get('ops') or {})
+    try:
+        for kind, svc, op, months in LIFE_OPS:
+            if now_kst().month not in months:
+                continue
+            tried = [out['ops'].get(kind)] if out['ops'].get(kind) else [f'{svc}V{v}/{op}V{v}' for v in (5, 4, 3)]
+            for path in tried:
+                try:
+                    items, _ = get(path, dict(pageNo=1, numOfRows=5000, time=tm.strftime('%Y%m%d%H')))
+                except KmaErr as e:
+                    print(f'  {kind} {path}: {e}')
+                    continue
+                vals = {}
+                for it in items:
+                    a = str(it.get('areaNo') or it.get('code') or '')
+                    v = _idx_value(it, kind)
+                    if len(a) >= 2 and v is not None:
+                        vals.setdefault(a[:2], []).append((a, v))
+                if items and not vals:
+                    print(f'  {kind}: 응답 모양 확인 필요 → {json.dumps(items[0], ensure_ascii=False)[:300]}')
+                sido = {}
+                for pre, lst in vals.items():
+                    top = [v for a, v in lst if a.endswith('00000000')]
+                    pick = top or [v for a, v in lst]
+                    sido[pre] = round(sum(pick) / len(pick), 1)
+                if sido:
+                    out[kind] = sido
+                    out['ops'][kind] = path
+                    print(f'생활지수 {kind}: 시·도 {len(sido)}곳 ({path})')
+                    break
+        save('life.json', out)
+    except Limit as e:
+        print('생활지수 못 받음:', e)
+    finally:
+        stop_reason = keep
+
+
 # ---------------- 동네별 작은 파일 (앱·위젯은 내 동네 파일 하나만 받는다) ----------------
 def _km(a, b, c, d):
     x = (d - b) * math.cos(math.radians((a + c) / 2))
@@ -924,6 +1047,8 @@ def write_points():
     now, fc, mid, air = load('now.json') or {}, load('fcst.json') or {}, load('mid.json') or {}, load('air.json') or {}
     wr = (load('warn.json') or {}).get('list') or []
     eq = (load('eqk.json') or {}).get('list') or []
+    sun = (load('sun.json') or {}).get('st') or {}
+    life = load('life.json') or {}
     since = (now_kst() - dt.timedelta(hours=48)).strftime('%Y%m%d%H%M')
     eq = [r for r in eq if r[0] >= since]
     try:
@@ -941,8 +1066,20 @@ def write_points():
         obj = dict(k=k, n=ns.get(k) or ns.get(sk), nu=now.get('updated'),
                    f=fs.get(k) or fs.get(sk), fd=fc.get('date'), fb=fc.get('base'),
                    m=(ms.get(sk) or {}).get('days'), mu=mid.get('tmFc'))
+        if sun.get(k):
+            obj['s'] = sun[k]
         if air_st:
             best = min(air_st, key=lambda r: _km(p['lat'], p['lon'], r[2], r[3]))
+            pre = SIDO_CODE.get(best[1])
+            if pre:
+                li = {}
+                for kind in ('uv', 'air', 'senta', 'frz', 'pine', 'oak', 'weed'):
+                    d = life.get(kind) or {}
+                    v = d.get(pre, d.get(OLD_CODE.get(pre, ''), None))
+                    if v is not None:
+                        li[kind] = v
+                if li:
+                    obj['li'] = li
             km = _km(p['lat'], p['lon'], best[2], best[3])
             if km <= 30:
                 reg = _air_region(best[1], best[2], best[3])
@@ -985,12 +1122,12 @@ def main():
     modes = sys.argv[1:] or ['now']
     if 'all' in modes:
         modes = ['now', 'fcst', 'backfill', 'daily', 'mid']
-    fns = dict(now=mode_now, fcst=mode_fcst, backfill=mode_backfill, daily=mode_daily, mid=mode_mid, air=mode_air, fest=mode_fest, warn=mode_warn, eqk=mode_eqk, road=mode_road)
+    fns = dict(now=mode_now, fcst=mode_fcst, backfill=mode_backfill, daily=mode_daily, mid=mode_mid, air=mode_air, fest=mode_fest, warn=mode_warn, eqk=mode_eqk, road=mode_road, sun=mode_sun, life=mode_life)
     for m in modes:
         if stop_reason:
             break
         fns[m]()
-    if any(m in modes for m in ('now', 'fcst', 'mid', 'air', 'warn', 'eqk')):
+    if any(m in modes for m in ('now', 'fcst', 'mid', 'air', 'warn', 'eqk', 'sun', 'life')):
         write_points()
     print(f'공공데이터 호출 {calls}번')
     if stop_reason:
