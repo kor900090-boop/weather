@@ -93,6 +93,7 @@ def get(path, params):
     q = dict(params)
     q['serviceKey'] = KEY
     q.setdefault('dataType', 'JSON')
+    q = {k: v for k, v in q.items() if v is not None}   # dataType=None: 그 값을 받지 않는 서비스(관광공사)
     url = (path if path.startswith('http') else BASE + path) + '?' + urllib.parse.urlencode(q)
     for i in range(4):
         with lock:
@@ -672,7 +673,7 @@ def mode_fest():
         since = (now - dt.timedelta(days=90)).strftime('%Y%m%d')   # 이미 시작해서 진행 중인 행사도 넣으려고
         out, seen, page = [], set(), 1
         while page <= 8:
-            items, total = get(TOUR, dict(_type='json', MobileOS='ETC', MobileApp='HaneulIlgi', numOfRows=500, pageNo=page,
+            items, total = get(TOUR, dict(_type='json', dataType=None, MobileOS='ETC', MobileApp='HaneulIlgi', numOfRows=500, pageNo=page,
                                           arrange='A', eventStartDate=since))
             for it in items:
                 cid = str(it.get('contentid') or '')
