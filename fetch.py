@@ -9,6 +9,7 @@
   mid      : 중기예보 (4~10일 뒤 날씨·기온)                     -> data/mid.json
   air      : 에어코리아 미세먼지 (전국 측정소 실시간 + 오늘·내일 예보) -> data/air.json
   fest     : 한국관광공사 축제·행사 (오늘~한 달 뒤, 전국)         -> data/fest.json
+  warn     : 기상특보 발효현황 (한파·폭염·호우·대설 주의보/경보)   -> data/warn.json
 환경변수: KMA_KEY (공공데이터포털 일반 인증키)
 """
 import datetime as dt, json, math, os, sys, threading, time, urllib.parse, urllib.request
@@ -700,6 +701,105 @@ def mode_fest():
 
 
 
+# ---------------- 기상특보 ----------------
+def parse_warn(text):
+    """'o 한파주의보 : 경상북도(경산, 청도), 대구, 서울(동남권)' -> [(특보, 상위지역, 하위지역 또는 '')]"""
+    lines, cur = [], ''
+    for ln in (text or '').replace('\r', '').split('\n'):
+        ln = ln.strip()
+        if ln.startswith('o ') or ln.startswith('o\t') or ln.startswith('ㅇ'):
+            if cur:
+                lines.append(cur)
+            cur = ln[1:].strip()
+        elif ln and cur:
+            cur += ' ' + ln
+    if cur:
+        lines.append(cur)
+    out = []
+    for ln in lines:
+        if ':' not in ln:
+            continue
+        kind, areas = ln.split(':', 1)
+        kind = kind.strip()
+        if not kind.endswith(('주의보', '경보')):
+            continue
+        depth, tok, top = 0, '', ''
+        entries = []
+        for ch in areas + ',':
+            if ch == '(':
+                depth += 1
+                if depth == 1:
+                    top, tok = tok.strip(), ''
+                    continue
+            elif ch == ')':
+                depth -= 1
+                if depth == 0:
+                    if tok.strip():
+                        entries.append((top, tok.strip()))
+                    tok, top = '', ''
+                    continue
+            if ch == ',' and depth <= 1:
+                t = tok.strip()
+                if t:
+                    entries.append((top, t) if depth == 1 else (t, ''))
+                tok = ''
+                continue
+            tok += ch
+        for top, sub in entries:
+            out.append((kind, top, sub))
+    return out
+
+
+def mode_warn():
+    """기상특보 발효현황 (호출 1번)"""
+    global stop_reason
+    keep = stop_reason
+    try:
+        items, _ = get('WthrWrnInfoService/getPwnStatus', dict(pageNo=1, numOfRows=10))
+        it = items[0] if items else {}
+        rows = parse_warn(it.get('t6') or '')
+        save('warn.json', dict(tm=str(it.get('tmFc') or ''), ef=str(it.get('tmEf') or ''), list=rows))
+        print(f'기상특보: {len(rows)}곳 발효 중')
+    except (KmaErr, Limit) as e:
+        print('기상특보 못 받음:', e)
+    finally:
+        stop_reason = keep
+
+
+def _short(name):
+    n = name.replace(' ', '')
+    for suf in ('특별자치시', '특별자치도', '특별시', '광역시', '시', '군'):
+        if n.endswith(suf) and len(n) - len(suf) >= 2:
+            return n[:-len(suf)]
+    return n
+
+
+PROV = {'경기': '경기', '강원': '강원', '경남': '경상남', '경북': '경상북', '전남': '전라남', '전북': '전', '충남': '충청남', '충북': '충청북'}
+
+
+def warns_for(names, rows):
+    """지점 이름들(예: '경산시', '경기 광주시')에 걸린 특보 목록"""
+    got = []
+    for name in names:
+        prov = ''
+        if ' ' in name:
+            prov, name = name.split(' ', 1)
+        metro = name.endswith(('광역시', '특별시', '특별자치시'))
+        n = _short(name)
+        for kind, top, sub in rows:
+            if sub:
+                if metro:
+                    hit = _short(top) == n
+                else:
+                    hit = sub.startswith(n) and (not prov or top.startswith(PROV.get(prov, prov))) or _short(top) == n
+            else:
+                hit = _short(top) == n and (metro or not prov)
+            if hit and kind not in got:
+                got.append(kind)
+    order = lambda k: (0 if k.endswith('경보') and not k.endswith('주의보') else 1)
+    return sorted(got, key=order)
+
+
 # ---------------- 동네별 작은 파일 (앱·위젯은 내 동네 파일 하나만 받는다) ----------------
 def _km(a, b, c, d):
     x = (d - b) * math.cos(math.radians((a + c) / 2))
@@ -718,6 +818,11 @@ def write_points():
     """data/p/<지점>.json: 지금 날씨 + 단기예보 + 중기예보 + 미세먼지를 한 지점만 (2~4KB)
     data/pts.json: 시·군 예보 지점 좌표 (관측소 좌표는 앱에 들어 있다)"""
     now, fc, mid, air = load('now.json') or {}, load('fcst.json') or {}, load('mid.json') or {}, load('air.json') or {}
+    wr = (load('warn.json') or {}).get('list') or []
+    try:
+        cities = json.loads(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cities.json'), encoding='utf-8').read())
+    except (OSError, ValueError):
+        cities = []
     ns, fs, ms = now.get('st') or {}, fc.get('st') or {}, mid.get('st') or {}
     air_st = [r for r in (air.get('st') or []) if r[4] is not None or r[5] is not None]
     tmr = (now_kst() + dt.timedelta(days=1)).strftime('%Y%m%d')
@@ -736,6 +841,14 @@ def write_points():
                 reg = _air_region(best[1], best[2], best[3])
                 obj['a'] = dict(name=best[0], km=round(km, 1), p10=best[4], p25=best[5], time=air.get('time'),
                                 t10=(afc.get('PM10') or {}).get(reg), t25=(afc.get('PM25') or {}).get(reg))
+        if wr:
+            names = [p['name']]
+            near = [c for c in cities if _km(p['lat'], p['lon'], c[2], c[3]) <= 15]
+            if near:
+                names.append(min(near, key=lambda c: _km(p['lat'], p['lon'], c[2], c[3]))[1])
+            w = warns_for(names, wr)
+            if w:
+                obj['w'] = w
         path = os.path.join(ROOT, 'p', k + '.json')
         text = json.dumps(obj, ensure_ascii=False, separators=(',', ':'))
         try:
@@ -758,12 +871,12 @@ def main():
     modes = sys.argv[1:] or ['now']
     if 'all' in modes:
         modes = ['now', 'fcst', 'backfill', 'daily', 'mid']
-    fns = dict(now=mode_now, fcst=mode_fcst, backfill=mode_backfill, daily=mode_daily, mid=mode_mid, air=mode_air, fest=mode_fest)
+    fns = dict(now=mode_now, fcst=mode_fcst, backfill=mode_backfill, daily=mode_daily, mid=mode_mid, air=mode_air, fest=mode_fest, warn=mode_warn)
     for m in modes:
         if stop_reason:
             break
         fns[m]()
-    if any(m in modes for m in ('now', 'fcst', 'mid', 'air')):
+    if any(m in modes for m in ('now', 'fcst', 'mid', 'air', 'warn')):
         write_points()
     print(f'공공데이터 호출 {calls}번')
     if stop_reason:

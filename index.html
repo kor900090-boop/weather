@@ -360,6 +360,7 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
       <button type="button" class="ibtn" id="openSearch" aria-label="지역 찾기" aria-controls="drawer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
       <button type="button" class="ibtn" id="menu" aria-label="설정" aria-controls="drawer" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L14.9 3h-4l-.4 2.9a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.4 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1l.4 2.9h4l.4-2.9a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5zM12.9 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-.9 0)"/></svg></button>
     </div>
+    <a class="warnbar" id="warnBar" hidden href="https://www.weather.go.kr/w/wnuri-fct/weather/today-warning.do" target="_blank" rel="noopener"></a>
     <div class="hplace"><span class="place" id="place">불러오는 중…</span><button type="button" class="favbtn" id="favbtn" aria-label="즐겨찾기에 넣기">☆</button><button type="button" class="speak" id="speak" aria-label="오늘 날씨 읽어주기" title="오늘 날씨 읽어주기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="w1" d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="w2" d="M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>듣기</span></button></div>
     <div class="ldate" id="ldate"></div>
     <div class="nowrow"><div class="now" id="now">–</div><div class="cside"><div id="cond"></div><div class="condtxt" id="condtxt"></div></div></div>
@@ -487,6 +488,11 @@ tr.me td{background:color-mix(in srgb,var(--hot) 10%,transparent)}
 .fest .ft small{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fest .fw{flex:none;display:flex;flex-direction:column;align-items:center;font-size:15px;font-weight:600}
 .fest .fwi{width:30px;height:30px}.fest .fp{font-style:normal;font-size:12px;color:var(--rain);font-weight:500}
+
+/* 기상특보 띠 */
+.hero .warnbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 6px;padding:9px 14px;border-radius:12px;background:#f2b33d;color:#2a1d05;text-decoration:none;text-shadow:none;font-size:15px}
+.hero .warnbar b{font-weight:700}.hero .warnbar span{font-size:13px;opacity:.85;white-space:nowrap}
+.hero .warnbar.hard{background:#d63c2f;color:#fff}
 </style>
 <section class="band"><div class="wrap">
   <h2>연대별 평균</h2>
@@ -770,7 +776,7 @@ async function loadHistory(){
     }
   }
 }
-function loadAll(){renderFavs();loadAir();loadFest();loadToday();loadHistory();loadWeek();loadHours();try{if(window.Android&&Android.setStation)Android.setStation(station().id,station().name)}catch(e){}}
+function loadAll(){renderFavs();loadWarn();loadAir();loadFest();loadToday();loadHistory();loadWeek();loadHours();try{if(window.Android&&Android.setStation)Android.setStation(station().id,station().name)}catch(e){}}
 
 
 
@@ -890,6 +896,7 @@ function speechText(){
   const t=today;if(!t)return '';
   const d=new Date(),W='일월화수목금토'[d.getDay()];
   const out=[`${d.getMonth()+1}월 ${d.getDate()}일 ${W}요일, ${plainName(place.name)} 날씨예요.`];
+  if(WARN.length)out.push(`지금 ${WARN.join(', ')}가 내려져 있어요.`);
   const ds=t.desc||'';
   let sky=/뇌/.test(ds)?'천둥 번개가 치고 있어요':/소나기/.test(ds)?'소나기가 오고 있어요':/빗방울/.test(ds)?'빗방울이 떨어지고 있어요':/비.*눈|눈.*비/.test(ds)?'비나 눈이 오고 있어요':/눈/.test(ds)?'눈이 오고 있어요':/비/.test(ds)?'비가 오고 있어요':/흐/.test(ds)?'하늘은 흐려요':/구름/.test(ds)?'구름이 많아요':ds?'하늘은 맑아요':'';
   const R=rainLevel(t.live);
@@ -1021,6 +1028,20 @@ if(!canSpeak())$('#speak').hidden=true;
     window.onAlarmChanged=()=>{read();show()};
     read();show();
   }
+}
+/* ---------- 기상특보 ---------- */
+let WARN=[],warnRun=0;
+async function loadWarn(){
+  const my=++warnRun;let P=null;try{P=await pointData()}catch(e){}
+  if(my!==warnRun)return;
+  WARN=(P&&!P.legacy&&P.w)||[];
+  const el=$('#warnBar');
+  if(!WARN.length){el.hidden=true;return}
+  const hard=WARN.some(k=>/경보$/.test(k)&&!/주의보$/.test(k));
+  el.className='warnbar'+(hard?' hard':'');
+  el.innerHTML=`<b>⚠️ ${esc(WARN.join(' · '))}</b><span>발효 중 · 자세히 ›</span>`;
+  el.setAttribute('aria-label',WARN.join(', ')+' 발효 중. 기상청 특보 보기');
+  el.hidden=false;
 }
 /* ---------- 미세먼지 (에어코리아) ---------- */
 const PMG=[['좋음','#2f80d1'],['보통','#22a06b'],['나쁨','#e08a1e'],['매우나쁨','#d63c2f']];
