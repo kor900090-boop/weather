@@ -389,6 +389,8 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
 <section class="band roadband"><div class="wrap">
   <button type="button" class="moreb" id="roadBtn" aria-expanded="false">🚗 가까운 고속도로 날씨 <span>보기 ›</span></button>
   <div class="road" id="road" hidden></div>
+  <button type="button" class="moreb" id="mtBtn" aria-expanded="false" style="margin-top:8px">⛰️ 도내 산악 날씨 <span>보기 ›</span></button>
+  <div class="road" id="mt" hidden></div>
 </div></section>
 
 <section class="band festband" id="festSec" hidden><div class="wrap">
@@ -1291,6 +1293,25 @@ async function showRoad(){
     +`<p class="sub">한국도로공사 휴게소 날씨 · ${esc((R.time||'').slice(5))} 기준 · 결빙 주의는 기온과 비·눈·습도로 짐작한 거예요.</p>`;
 }
 $('#roadBtn').onclick=showRoad;
+/* ---------- 산악 날씨 (산림청, 누를 때만 받는다) ---------- */
+const MT_AREA={'서울':'01','세종':'02','부산':'03','대구':'04','광주':'05','인천':'06','대전':'07','울산':'08','경기':'09','강원':'10','충남':'11','충북':'12','전남':'13','전북':'14','경남':'15','경북':'16','제주':'17'};
+async function showMt(){
+  const box=$('#mt'),btn=$('#mtBtn');
+  if(!box.hidden){box.hidden=true;btn.setAttribute('aria-expanded','false');btn.querySelector('span').textContent='보기 ›';return}
+  box.hidden=false;btn.setAttribute('aria-expanded','true');btn.querySelector('span').textContent='접기 ‹';
+  box.innerHTML='<p class="sub">불러오는 중…</p>';
+  let P=null,M=null;try{P=await pointData()}catch(e){}try{M=await getData('mt.json',true)}catch(e){}
+  const sd=P&&P.sd,code=MT_AREA[sd];
+  if(!M||!M.list||!M.list.length){box.innerHTML='<p class="sub">산악 날씨 자료를 아직 받지 못했어요.</p>';return}
+  if(!code){box.innerHTML='<p class="sub">이 지역의 도를 알 수 없어요.</p>';return}
+  const L=M.list.filter(r=>r[2]===code&&r[4]!=null).sort((a,b)=>a[1].localeCompare(b[1],'ko'));
+  if(!L.length){box.innerHTML=`<p class="sub">${esc(sd)} 지역 산악 관측소 자료가 없어요.</p>`;return}
+  const tm=L.map(r=>r[3]).sort().pop()||'';
+  box.innerHTML=L.slice(0,15).map(r=>{const ice=r[4]<=0;return `<div class="rr"><div class="rn"><b>${esc(r[1])}</b><small>${r[5]!=null?'습도 '+Math.round(r[5])+'%':''}${r[6]!=null?' · 바람 '+(r[7]?esc(r[7])+' ':'')+f1(r[6])+'m/s':''}</small></div>`
+    +`<div class="rv">${ice?'<i class="ice">영하</i>':''}<b>${f1(r[4])}°</b></div></div>`}).join('')
+    +(L.length>15?`<p class="sub">외 ${L.length-15}곳</p>`:'')+`<p class="sub">산림청 산악기상 · ${esc(sd)} · ${esc(tm.slice(5,16))} 관측</p>`;
+}
+$('#mtBtn').onclick=showMt;
 /* ---------- 근처 축제·행사 (한국관광공사) ---------- */
 let FEST=null,festRun=0;
 async function loadFest(){

@@ -14,6 +14,7 @@
   road     : 고속도로 휴게소 날씨 (한국도로공사, EX_KEY 필요)       -> data/road.json
   sun      : 해·달 뜨고 지는 시각 (한국천문연구원, 오늘·내일)        -> data/sun.json
   life     : 생활기상지수·꽃가루 (시·도별)                          -> data/life.json
+  mt       : 산림청 산악기상 (전국 산악 관측소)                      -> data/mt.json
 환경변수: KMA_KEY (공공데이터포털 일반 인증키)
 """
 import datetime as dt, json, math, os, sys, threading, time, urllib.parse, urllib.request
@@ -151,7 +152,7 @@ def get(path, params):
             return items, int(body.get('totalCount') or len(items))
         if code == '03':
             return [], 0
-        if code in ('10', '12'):
+        if code in ('10', '11', '12'):
             raise KmaErr(f'{code} {h.get("resultMsg")}')
         if code == '22':
             with lock:
@@ -974,7 +975,6 @@ LIFE_OPS = [   # (이름, 서비스, 기능, 달)
     ('uv', 'LivingWthrIdxService', 'getUVIdx', range(1, 13)),
     ('air', 'LivingWthrIdxService', 'getAirDiffusionIdx', (11, 12, 1, 2, 3, 4, 5)),
     ('senta', 'LivingWthrIdxService', 'getSenTaIdx', (5, 6, 7, 8, 9)),
-    ('frz', 'LivingWthrIdxService', 'getFreezeIdx', (12, 1, 2)),
     ('pine', 'HealthWthrIdxService', 'getPinePollenRiskIdx', (4, 5)),
     ('oak', 'HealthWthrIdxService', 'getOakPollenRiskIdx', (4, 5)),
     ('weed', 'HealthWthrIdxService', 'getWeedsPollenRiskndx', (8, 9, 10)),
@@ -982,7 +982,7 @@ LIFE_OPS = [   # (이름, 서비스, 기능, 달)
 
 
 def mode_life():
-    """생활기상지수·꽃가루: 지역 코드를 비워 전국을 한 번에 받고, 시·도 값만 남긴다"""
+    """생활기상지수·꽃가루: 시·도 17곳 코드로 받는다 (기능마다 17번)"""
     global stop_reason
     keep = stop_reason
     n = now_kst() - dt.timedelta(hours=1)
@@ -991,38 +991,78 @@ def mode_life():
         tm = (n - dt.timedelta(days=1)).replace(hour=18, minute=0, second=0, microsecond=0)
     old = load('life.json') or {}
     out = dict(time=tm.strftime('%Y%m%d%H'), ops=old.get('ops') or {})
+    areas = {pre: [pre + '00000000'] + ([OLD_CODE[pre] + '00000000'] if pre in OLD_CODE else []) for pre in SIDO_CODE.values()}
+    areas['36'] = ['3611000000', '3600000000']
     try:
         for kind, svc, op, months in LIFE_OPS:
             if now_kst().month not in months:
                 continue
-            tried = [out['ops'].get(kind)] if out['ops'].get(kind) else [f'{svc}V{v}/{op}V{v}' for v in (5, 4, 3)]
-            for path in tried:
-                try:
-                    items, _ = get(path, dict(pageNo=1, numOfRows=5000, time=tm.strftime('%Y%m%d%H')))
-                except KmaErr as e:
-                    print(f'  {kind} {path}: {e}')
+            paths = [out['ops'][kind]] if out['ops'].get(kind) else [f'{svc}V{v}/{op}V{v}' for v in (5, 4, 3)]
+            for path in paths:
+                sido, bad = {}, None
+                for pre, codes in areas.items():
+                    for code in codes:
+                        try:
+                            items, _ = get(path, dict(pageNo=1, numOfRows=10, areaNo=code, time=tm.strftime('%Y%m%d%H')))
+                        except KmaErr as e:
+                            if not sido:
+                                bad = e
+                            items = []
+                        if bad:
+                            break
+                        v = _idx_value(items[0], kind) if items else None
+                        if items and v is None and not sido:
+                            print(f'  {kind}: 응답 모양 확인 필요 → {json.dumps(items[0], ensure_ascii=False)[:300]}')
+                        if v is not None:
+                            sido[pre] = v
+                            break
+                    if bad:
+                        break
+                if bad:
+                    print(f'  {kind} {path}: {bad}')
                     continue
-                vals = {}
-                for it in items:
-                    a = str(it.get('areaNo') or it.get('code') or '')
-                    v = _idx_value(it, kind)
-                    if len(a) >= 2 and v is not None:
-                        vals.setdefault(a[:2], []).append((a, v))
-                if items and not vals:
-                    print(f'  {kind}: 응답 모양 확인 필요 → {json.dumps(items[0], ensure_ascii=False)[:300]}')
-                sido = {}
-                for pre, lst in vals.items():
-                    top = [v for a, v in lst if a.endswith('00000000')]
-                    pick = top or [v for a, v in lst]
-                    sido[pre] = round(sum(pick) / len(pick), 1)
                 if sido:
                     out[kind] = sido
                     out['ops'][kind] = path
                     print(f'생활지수 {kind}: 시·도 {len(sido)}곳 ({path})')
-                    break
+                else:
+                    print(f'생활지수 {kind}: 값 없음 ({path})')
+                break
         save('life.json', out)
     except Limit as e:
         print('생활지수 못 받음:', e)
+    finally:
+        stop_reason = keep
+
+
+# ---------------- 산악 날씨 (산림청) ----------------
+MT_URL = os.environ.get('MT_URL', 'https://apis.data.go.kr/1400377/mtweather/mountListSearch')
+MT_AREA = {'서울': '01', '세종': '02', '부산': '03', '대구': '04', '광주': '05', '인천': '06', '대전': '07', '울산': '08', '경기': '09',
+           '강원': '10', '충남': '11', '충북': '12', '전남': '13', '전북': '14', '경남': '15', '경북': '16', '제주': '17'}
+
+
+def mode_mt():
+    """산악 관측소 날씨 (호출 1~3번). 앱에서 '산악 날씨'를 눌렀을 때만 내려받는다"""
+    global stop_reason
+    keep = stop_reason
+    try:
+        rows, page = [], 1
+        while page <= 5:
+            items, total = get(MT_URL, dict(_type='json', pageNo=page, numOfRows=500))
+            if page == 1 and items:
+                print('  산악 응답 예:', json.dumps(items[0], ensure_ascii=False)[:250])
+            for it in items:
+                rows.append([str(it.get('obsid') or ''), (it.get('obsname') or '').strip(), str(it.get('localarea') or it.get('localArea') or '').zfill(2),
+                             str(it.get('tm') or ''), fnum(it.get('tm2m')), fnum(it.get('hm2m')), fnum(it.get('ws2m')),
+                             (it.get('wd2mstr') or '').strip(), fnum(it.get('cprn') if it.get('cprn') not in (None, '') else it.get('rn'))])
+            if page * 500 >= total or not items:
+                break
+            page += 1
+        if rows:
+            save('mt.json', dict(updated=now_kst().strftime('%Y-%m-%d %H:%M'), list=rows))
+        print(f'산악 날씨: {len(rows)}곳')
+    except (KmaErr, Limit) as e:
+        print('산악 날씨 못 받음:', e)
     finally:
         stop_reason = keep
 
@@ -1070,6 +1110,7 @@ def write_points():
             obj['s'] = sun[k]
         if air_st:
             best = min(air_st, key=lambda r: _km(p['lat'], p['lon'], r[2], r[3]))
+            obj['sd'] = best[1]   # 시·도 (산악 날씨 고르기용)
             pre = SIDO_CODE.get(best[1])
             if pre:
                 li = {}
@@ -1122,7 +1163,7 @@ def main():
     modes = sys.argv[1:] or ['now']
     if 'all' in modes:
         modes = ['now', 'fcst', 'backfill', 'daily', 'mid']
-    fns = dict(now=mode_now, fcst=mode_fcst, backfill=mode_backfill, daily=mode_daily, mid=mode_mid, air=mode_air, fest=mode_fest, warn=mode_warn, eqk=mode_eqk, road=mode_road, sun=mode_sun, life=mode_life)
+    fns = dict(now=mode_now, fcst=mode_fcst, backfill=mode_backfill, daily=mode_daily, mid=mode_mid, air=mode_air, fest=mode_fest, warn=mode_warn, eqk=mode_eqk, road=mode_road, sun=mode_sun, life=mode_life, mt=mode_mt)
     for m in modes:
         if stop_reason:
             break
