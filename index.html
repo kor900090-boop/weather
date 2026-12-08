@@ -381,6 +381,11 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
   <div class="wk" id="week" aria-label="주간 예보"></div>
 </div></section>
 
+<section class="band roadband"><div class="wrap">
+  <button type="button" class="moreb" id="roadBtn" aria-expanded="false">🚗 가까운 고속도로 날씨 <span>보기 ›</span></button>
+  <div class="road" id="road" hidden></div>
+</div></section>
+
 <section class="band festband" id="festSec" hidden><div class="wrap">
   <h2>근처 축제·행사</h2><p class="sub" id="fsub">한국관광공사</p>
   <div class="fest" id="fest"></div>
@@ -499,6 +504,16 @@ tr.me td{background:color-mix(in srgb,var(--hot) 10%,transparent)}
 .hero .eqk{display:block;margin-top:8px;padding:8px 12px;border-radius:12px;background:#ffffffe0;color:#1f2a33;text-decoration:none;text-shadow:none;font-size:14px;line-height:1.45}
 .hero .eqk b{color:#8a4b0f}.hero .eqk.big b{color:#c0261b}
 .hero .eqk small{display:block;font-size:12px;color:#5b6670}
+
+/* 고속도로 */
+.roadband{padding-top:0;padding-bottom:6px}
+.moreb{width:100%;display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-radius:12px;background:#fff;border:1px solid var(--line);color:var(--ink);font-size:16px;font-weight:600}
+.moreb span{font-weight:500;color:var(--mute);font-size:14px}
+.road{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.road .rr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 14px;border-radius:10px;background:#fff;border:1px solid var(--line)}
+.road .rn{min-width:0;display:flex;flex-direction:column}.road .rn b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.road .rn small{font-size:13px;color:var(--mute);white-space:nowrap}
+.road .rv{flex:none;display:flex;align-items:center;gap:8px;font-size:14px}.road .rv b{font-size:18px}.road .rv small{color:var(--mute);font-size:12px}
+.road .ice{font-style:normal;font-size:12px;font-weight:700;color:#fff;background:#2f80d1;border-radius:8px;padding:2px 7px}
 </style>
 <section class="band"><div class="wrap">
   <h2>연대별 평균</h2>
@@ -1119,6 +1134,23 @@ function paintAir(){
   nt.textContent=`미세먼지: 한국환경공단 에어코리아 · ${AIR.name} 측정소${AIR.time?' · '+AIR.time.slice(5)+' 기준':''} · 실시간 자료는 확정 전 측정값이라 바뀔 수 있어요.`;
   nt.hidden=false;
 }
+/* ---------- 고속도로 휴게소 날씨 (한국도로공사, 누를 때만 받는다) ---------- */
+async function showRoad(){
+  const box=$('#road'),btn=$('#roadBtn');
+  if(!box.hidden){box.hidden=true;btn.setAttribute('aria-expanded','false');btn.querySelector('span').textContent='보기 ›';return}
+  box.hidden=false;btn.setAttribute('aria-expanded','true');btn.querySelector('span').textContent='접기 ‹';
+  box.innerHTML='<p class="sub">불러오는 중…</p>';
+  let R=null;try{R=await getData('road.json',true)}catch(e){}
+  if(!R||!R.list||!R.list.length){box.innerHTML='<p class="sub">고속도로 날씨 자료를 아직 받지 못했어요.</p>';return}
+  const L=R.list.map(r=>({name:r[0],route:r[1],lat:r[3],lon:r[4],wx:r[5],t:r[6],st:r[7],rain:r[8],rs:r[9],snow:r[10],hum:r[11],wind:r[12],wd:r[13]}))
+    .map(r=>({...r,km:dist(place,r)})).filter(r=>r.km<=100).sort((a,b)=>a.km-b.km).slice(0,6);
+  if(!L.length){box.innerHTML='<p class="sub">100km 안에 고속도로 휴게소가 없어요.</p>';return}
+  const ice=r=>r.t!=null&&r.t<=2&&((r.rain||0)>0||(r.snow||0)>0||(r.hum!=null&&r.hum>=90&&r.t<=0));
+  box.innerHTML=L.map(r=>`<div class="rr"><div class="rn"><b>${esc(r.name)}</b><small>${ice(r)?'<i class="ice">결빙 주의</i> ':''}${esc(r.route)} · ${Math.round(r.km)}km</small></div>`
+    +`<div class="rv">${r.wx?`<span>${esc(r.wx)}</span>`:''}<b>${r.t!=null?f1(r.t)+'°':'–'}</b>${r.st!=null&&Math.abs(r.st-r.t)>=1?`<small>체감 ${f1(r.st)}°</small>`:''}</div></div>`).join('')
+    +`<p class="sub">한국도로공사 휴게소 날씨 · ${esc((R.time||'').slice(5))} 기준 · 결빙 주의는 기온과 비·눈·습도로 짐작한 거예요.</p>`;
+}
+$('#roadBtn').onclick=showRoad;
 /* ---------- 근처 축제·행사 (한국관광공사) ---------- */
 let FEST=null,festRun=0;
 async function loadFest(){

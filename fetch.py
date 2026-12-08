@@ -11,6 +11,7 @@
   fest     : 한국관광공사 축제·행사 (오늘~한 달 뒤, 전국)         -> data/fest.json
   warn     : 기상특보 발효현황 (한파·폭염·호우·대설 주의보/경보)   -> data/warn.json
   eqk      : 국내 지진 (최근 3일)                                  -> data/eqk.json
+  road     : 고속도로 휴게소 날씨 (한국도로공사, EX_KEY 필요)       -> data/road.json
 환경변수: KMA_KEY (공공데이터포털 일반 인증키)
 """
 import datetime as dt, json, math, os, sys, threading, time, urllib.parse, urllib.request
@@ -846,6 +847,63 @@ def mode_eqk():
         stop_reason = keep
 
 
+# ---------------- 고속도로 휴게소 날씨 (한국도로공사) ----------------
+EX_KEY = os.environ.get('EX_KEY', '').strip()
+EX_URL = 'https://data.ex.co.kr/openapi/restinfo/restWeatherList'
+
+
+def mode_road():
+    """휴게소별 날씨 (호출 1~3번). 앱에서 '고속도로 날씨'를 눌렀을 때만 내려받는다"""
+    global calls
+    if not EX_KEY:
+        print('고속도로 날씨: EX_KEY가 없어서 건너뛰어요')
+        return
+    n = now_kst()
+    rows, seen = [], set()
+    for back in (0, 1, 2):   # 이번 시각 자료가 아직 없으면 한 시간씩 앞으로
+        t = n - dt.timedelta(hours=back)
+        page = 1
+        while page <= 5:
+            q = dict(key=EX_KEY, type='json', sdate=t.strftime('%Y%m%d'), stdHour=t.strftime('%H'), numOfRows=999, pageNo=page)
+            url = EX_URL + '?' + urllib.parse.urlencode(q)
+            calls += 1
+            try:
+                with urllib.request.urlopen(url, timeout=40) as r:
+                    j = json.loads(r.read().decode('utf-8', 'replace'))
+            except Exception as e:
+                print('고속도로 날씨 못 받음:', e)
+                return
+            lst = j.get('list') or []
+            if page == 1 and not lst:
+                print(f"고속도로 날씨 {t:%H}시: 자료 없음 ({j.get('code')} {j.get('message')})")
+                break
+            for it in lst:
+                a, b = fnum(it.get('yValue')), fnum(it.get('xValue'))
+                if a is None or b is None:
+                    continue
+                lat, lon = (a, b) if a < b else (b, a)
+                if not (32 < lat < 40 and 123 < lon < 133):
+                    continue
+                key = it.get('unitCode') or it.get('unitName')
+                if key in seen:
+                    continue
+                seen.add(key)
+                rows.append([(it.get('unitName') or '').strip(), (it.get('routeName') or '').strip(),
+                             'S' if it.get('updownTypeCode') == 'S' else 'E', round(lat, 4), round(lon, 4),
+                             (it.get('weatherContents') or '').strip(), fnum(it.get('tempValue')), fnum(it.get('sensoryTemp')),
+                             fnum(it.get('rainfallValue')), fnum(it.get('rainfallstrengthValue')), fnum(it.get('snowValue')),
+                             fnum(it.get('humidityValue')), fnum(it.get('windValue')), (it.get('windContents') or '').strip()])
+            total = int(fnum(j.get('count')) or len(lst))
+            if page * 999 >= total:
+                break
+            page += 1
+        if rows:
+            save('road.json', dict(time=t.strftime('%Y-%m-%d %H:00'), list=rows))
+            print(f'고속도로 날씨({t:%H}시): 휴게소 {len(rows)}곳')
+            return
+    print('고속도로 날씨: 받은 곳이 없어 저장하지 않았어요')
+
+
 # ---------------- 동네별 작은 파일 (앱·위젯은 내 동네 파일 하나만 받는다) ----------------
 def _km(a, b, c, d):
     x = (d - b) * math.cos(math.radians((a + c) / 2))
@@ -927,7 +985,7 @@ def main():
     modes = sys.argv[1:] or ['now']
     if 'all' in modes:
         modes = ['now', 'fcst', 'backfill', 'daily', 'mid']
-    fns = dict(now=mode_now, fcst=mode_fcst, backfill=mode_backfill, daily=mode_daily, mid=mode_mid, air=mode_air, fest=mode_fest, warn=mode_warn, eqk=mode_eqk)
+    fns = dict(now=mode_now, fcst=mode_fcst, backfill=mode_backfill, daily=mode_daily, mid=mode_mid, air=mode_air, fest=mode_fest, warn=mode_warn, eqk=mode_eqk, road=mode_road)
     for m in modes:
         if stop_reason:
             break
