@@ -896,7 +896,7 @@ function speechText(){
   const t=today;if(!t)return '';
   const d=new Date(),W='일월화수목금토'[d.getDay()];
   const out=[`${d.getMonth()+1}월 ${d.getDate()}일 ${W}요일, ${plainName(place.name)} 날씨예요.`];
-  if(WARN.length)out.push(`지금 ${WARN.join(', ')}가 내려져 있어요.`);
+  if(WARN.length)out.push(`지금 ${WARN.map(k=>{const m=k.match(/^(.+)\((.+)\)$/);return m?`${m[2]}에 ${m[1]}`:k}).join(', ')}가 내려져 있어요.`);
   const ds=t.desc||'';
   let sky=/뇌/.test(ds)?'천둥 번개가 치고 있어요':/소나기/.test(ds)?'소나기가 오고 있어요':/빗방울/.test(ds)?'빗방울이 떨어지고 있어요':/비.*눈|눈.*비/.test(ds)?'비나 눈이 오고 있어요':/눈/.test(ds)?'눈이 오고 있어요':/비/.test(ds)?'비가 오고 있어요':/흐/.test(ds)?'하늘은 흐려요':/구름/.test(ds)?'구름이 많아요':ds?'하늘은 맑아요':'';
   const R=rainLevel(t.live);
@@ -1037,7 +1037,7 @@ async function loadWarn(){
   WARN=(P&&!P.legacy&&P.w)||[];
   const el=$('#warnBar');
   if(!WARN.length){el.hidden=true;return}
-  const hard=WARN.some(k=>/경보$/.test(k)&&!/주의보$/.test(k));
+  const hard=WARN.some(k=>{const b=k.split('(')[0];return /경보$/.test(b)&&!/주의보$/.test(b)});
   el.className='warnbar'+(hard?' hard':'');
   el.innerHTML=`<b>⚠️ ${esc(WARN.join(' · '))}</b><span>발효 중 · 자세히 ›</span>`;
   el.setAttribute('aria-label',WARN.join(', ')+' 발효 중. 기상청 특보 보기');

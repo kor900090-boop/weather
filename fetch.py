@@ -130,8 +130,10 @@ def get(path, params):
                 time.sleep(3 * (i + 1))
                 continue
             raise KmaErr('알 수 없는 응답: ' + text[:300])
-        h = (j.get('response') or {}).get('header') or {}
+        h = (j.get('response') or {}).get('header') or j   # 응답 머리가 맨 위에 오는 서비스도 있다
         code = h.get('resultCode')
+        if code is not None:
+            code = str(code)
         if code in ('00', '0000'):
             body = j['response'].get('body') or {}
             items = body.get('items')
@@ -157,7 +159,7 @@ def get(path, params):
         if i < 3:
             time.sleep(3 * (i + 1))
             continue
-        raise KmaErr(f'{code} {h.get("resultMsg")}')
+        raise KmaErr(f'{code} {h.get("resultMsg")} / 응답: {text[:200]}')
     raise KmaErr('응답 없음')
 
 
@@ -779,7 +781,7 @@ PROV = {'경기': '경기', '강원': '강원', '경남': '경상남', '경북':
 
 def warns_for(names, rows):
     """지점 이름들(예: '경산시', '경기 광주시')에 걸린 특보 목록"""
-    got = []
+    got = {}
     for name in names:
         prov = ''
         if ' ' in name:
@@ -787,6 +789,8 @@ def warns_for(names, rows):
         metro = name.endswith(('광역시', '특별시', '특별자치시'))
         n = _short(name)
         for kind, top, sub in rows:
+            if kind.startswith('풍랑') or '바다' in top or '바다' in sub:
+                continue   # 바다 특보는 동네 날씨에 넣지 않는다
             if sub:
                 if metro:
                     hit = _short(top) == n
@@ -794,10 +798,19 @@ def warns_for(names, rows):
                     hit = sub.startswith(n) and (not prov or top.startswith(PROV.get(prov, prov))) or _short(top) == n
             else:
                 hit = _short(top) == n and (metro or not prov)
-            if hit and kind not in got:
-                got.append(kind)
-    order = lambda k: (0 if k.endswith('경보') and not k.endswith('주의보') else 1)
-    return sorted(got, key=order)
+            if hit:
+                rest = sub[len(n):] if sub.startswith(n) else ''
+                rest = rest.lstrip('시군').replace('평지', '')
+                if rest.startswith('.') or rest.startswith('·'):
+                    rest = ''
+                got.setdefault(kind, set()).add(rest)
+    out = []
+    for kind, rests in got.items():
+        rests.discard(None)
+        one = next(iter(rests)) if len(rests) == 1 else ''
+        out.append(kind + (f'({one})' if one else ''))   # 일부 지역만 걸리면 '대설경보(산지)'처럼
+    order = lambda k: (0 if k.split('(')[0].endswith('경보') and not k.split('(')[0].endswith('주의보') else 1)
+    return sorted(out, key=order)
 
 
 # ---------------- 동네별 작은 파일 (앱·위젯은 내 동네 파일 하나만 받는다) ----------------
