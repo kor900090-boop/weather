@@ -365,6 +365,7 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
     <div class="ldate" id="ldate"></div>
     <div class="nowrow"><div class="now" id="now">–</div><div class="cside"><div id="cond"></div><div class="condtxt" id="condtxt"></div></div></div>
     <div class="rainlv" id="rainlv" hidden></div>
+    <div class="recb" id="recb" hidden></div>
     <div class="meta chips" id="meta"></div>
     <div class="air" id="air" hidden></div>
     <a class="eqk" id="eqk" hidden href="https://www.weather.go.kr/w/eqk-vol/recent-eqk.do" target="_blank" rel="noopener"></a>
@@ -374,6 +375,10 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
 <section class="band hrband"><div class="wrap">
   <h2>시간별<span class="swipe" data-for="hrs">밀어서 더 보기 ›</span></h2>
   <div class="hrs" id="hrs" tabindex="0" aria-label="시간별 예보"></div>
+</div></section>
+
+<section class="band lifeband" id="lifeSec" hidden><div class="wrap">
+  <div class="life" id="life"></div>
 </div></section>
 
 <section class="band wkband"><div class="wrap">
@@ -514,6 +519,21 @@ tr.me td{background:color-mix(in srgb,var(--hot) 10%,transparent)}
 .road .rn{min-width:0;display:flex;flex-direction:column}.road .rn b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.road .rn small{font-size:13px;color:var(--mute);white-space:nowrap}
 .road .rv{flex:none;display:flex;align-items:center;gap:8px;font-size:14px}.road .rv b{font-size:18px}.road .rv small{color:var(--mute);font-size:12px}
 .road .ice{font-style:normal;font-size:12px;font-weight:700;color:#fff;background:#2f80d1;border-radius:8px;padding:2px 7px}
+
+/* 기록 경신 배지 */
+.hero .recb{display:flex;flex-direction:column;gap:5px;margin-top:8px}
+.hero .recb span{display:block;padding:7px 12px;border-radius:12px;font-size:15px;font-weight:700;text-shadow:none}
+.hero .recb span.hot{background:#fff1e6;color:#b33a12}.hero .recb span.cold{background:#e8f1ff;color:#1f5f99}
+.hero .recb small{font-size:12px;opacity:.8}
+/* 생활: 옷차림·빨래·세차 */
+.lifeband{padding-top:2px;padding-bottom:6px}
+.life{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.life .lc{display:flex;gap:10px;align-items:flex-start;padding:11px 13px;border-radius:12px;background:#fff;border:1px solid var(--line)}
+.life .lc.wide{grid-column:1/-1}
+.life .lc .li{font-size:24px;line-height:1.2;flex:none;width:30px;text-align:center}
+.life .lc div{display:flex;flex-direction:column;min-width:0;line-height:1.4}
+.life .lc b{font-size:16px}.life .lc div span{font-size:15px}.life .lc small{font-size:13px;color:var(--mute)}
+.life .lc.good b{color:#22863a}.life .lc.bad b{color:#c0392b}.life .lc.soso b{color:#9a6700}
 </style>
 <section class="band"><div class="wrap">
   <h2>연대별 평균</h2>
@@ -672,6 +692,7 @@ async function loadToday(){
   if(my!==trun)return;
   paintToday();
   if(today&&today.t==null&&today.tmax==null)today=null;
+  renderLife();loadFirsts();
   srcInfo();render();
   applyLive();
 }
@@ -898,7 +919,7 @@ async function renderWeek(my){
       +`<div class="wx">${w.tmax!=null?Math.round(w.tmax)+'°':'–'}</div></div>`}).join('');
   const srcs=[...new Set(W.map(w=>w.src))];
   $('#wsub').textContent=`${station().name}`+(Object.keys(N).length?' · 점선 = 평년':'');
-  renderFest();
+  renderFest();renderLife();
 }
 
 /* 좌표 → 지역 이름. 앱 안에서는 휴대폰 주소 찾기로 '경산시 중방동'처럼, 아니면 가장 가까운 시·군 이름 */
@@ -917,6 +938,7 @@ function speechText(){
   const t=today;if(!t)return '';
   const d=new Date(),W='일월화수목금토'[d.getDay()];
   const out=[`${d.getMonth()+1}월 ${d.getDate()}일 ${W}요일, ${plainName(place.name)} 날씨예요.`];
+  if(FIRST)out.push(FIRST.say);
   if(WARN.length)out.push(`지금 ${WARN.map(k=>{const m=k.match(/^(.+)\((.+)\)$/);return m?`${m[2]}에 ${m[1]}`:k}).join(', ')}가 내려져 있어요.`);
   const ds=t.desc||'';
   let sky=/뇌/.test(ds)?'천둥 번개가 치고 있어요':/소나기/.test(ds)?'소나기가 오고 있어요':/빗방울/.test(ds)?'빗방울이 떨어지고 있어요':/비.*눈|눈.*비/.test(ds)?'비나 눈이 오고 있어요':/눈/.test(ds)?'눈이 오고 있어요':/비/.test(ds)?'비가 오고 있어요':/흐/.test(ds)?'하늘은 흐려요':/구름/.test(ds)?'구름이 많아요':ds?'하늘은 맑아요':'';
@@ -941,6 +963,7 @@ function speechText(){
     const a=[];if(AIR.g10!=null)a.push(`미세먼지는 ${PMG[AIR.g10][0]}`);if(AIR.g25!=null)a.push(`초미세먼지는 ${PMG[AIR.g25][0]}`);
     out.push(a.join(', ')+'이에요.'+(Math.max(AIR.g10??0,AIR.g25??0)>=2?' 밖에 나갈 때 마스크를 챙기세요.':''));
   }
+  const ot=outfit();if(ot)out.push(ot.say);
   const eqs=eqkSpeech();if(eqs)out.push(eqs);
   const wk=weekSpeech();if(wk)out.push(wk);
   const fs=festSpeech();if(fs)out.push(fs);
@@ -1134,6 +1157,98 @@ function paintAir(){
   nt.textContent=`미세먼지: 한국환경공단 에어코리아 · ${AIR.name} 측정소${AIR.time?' · '+AIR.time.slice(5)+' 기준':''} · 실시간 자료는 확정 전 측정값이라 바뀔 수 있어요.`;
   nt.hidden=false;
 }
+/* ---------- 기록 경신 · 올해 처음 ---------- */
+let REC=null,FIRST=null,firstRun=0;
+function paintRec(){
+  const el=$('#recb');if(!el)return;
+  const items=[];
+  if(REC&&REC.n>=10){
+    const {rk,rkL,n,y0,lbl}=REC;
+    if(rk===1)items.push(['hot',`🏆 ${y0}년 기록 이래 ${lbl} 가장 따뜻한 날이에요`]);
+    else if(rk<=3)items.push(['hot',`🔥 ${n}해 중 ${rk}번째로 따뜻한 ${lbl}이에요`]);
+    if(rkL===1)items.push(['cold',`🥶 ${y0}년 기록 이래 ${lbl} 가장 추운 날이에요`]);
+    else if(rkL<=3)items.push(['cold',`❄️ ${n}해 중 ${rkL}번째로 추운 ${lbl}이에요`]);
+  }
+  if(FIRST)items.push([FIRST.c,FIRST.text]);
+  if(!items.length){el.hidden=true;return}
+  el.innerHTML=items.map(([c,t])=>`<span class="${c}">${esc(t)}</span>`).join('')+'<small>예보와 이 관측소 기록으로 비교한 거예요</small>';
+  el.hidden=false;
+}
+/* 올가을·올겨울·올여름 처음: 이번 철 기록을 하루씩 살펴 처음인지 본다 */
+async function loadFirsts(){
+  const my=++firstRun;FIRST=null;paintRec();
+  const t=today;if(!t||t.tmax==null||t.tmin==null||!useKMA())return;
+  let S=null;try{S=await stnData(station().id)}catch(e){return}
+  if(my!==firstRun||!S||!S.rows)return;
+  const now=new Date();now.setHours(0,0,0,0);
+  const m=now.getMonth()+1,cold=m>=9||m<=4;
+  const start=cold?new Date(m>=9?now.getFullYear():now.getFullYear()-1,8,1):new Date(now.getFullYear(),4,1);
+  let days=0,have=0;const seen={frost:0,deep:0,snow:0,hot30:0,heat:0,trop:0};
+  for(const d=new Date(start);d<now;d.setDate(d.getDate()+1)){
+    days++;const md=pad(d.getMonth()+1)+pad(d.getDate()),Y=d.getFullYear();
+    const a=(S.rows[md]||[]).find(x=>x[0]===Y);if(!a)continue;have++;const r=toRec(a);
+    if(r.tmin!=null&&r.tmin<0)seen.frost++;if(r.tmin!=null&&r.tmin<=-10)seen.deep++;if(r.snow!=null&&r.snow>0)seen.snow++;
+    if(r.tmax!=null&&r.tmax>=30)seen.hot30++;if(r.tmax!=null&&r.tmax>=33)seen.heat++;if(r.tmin!=null&&r.tmin>=25)seen.trop++;
+  }
+  if(days<7||have<days*.9)return;   /* 기록이 빠진 날이 많으면 '처음'이라고 말하지 않는다 */
+  const season=cold?(m>=9&&m<=11?'올가을':'올겨울'):'올여름';
+  const snowy=(t.snow||0)>0||/눈/.test(t.desc||'');
+  let f=null;
+  if(cold){
+    if(t.tmin<=-10&&!seen.deep)f=['cold',`🧊 ${season} 들어 처음으로 영하 10도 아래로 내려가요`,`${season} 들어 처음으로 영하 10도 아래로 내려가요.`];
+    else if(snowy&&!seen.snow)f=['cold',`☃️ ${season} 첫눈 소식이에요`,`${season} 첫눈 소식이 있어요.`];
+    else if(t.tmin<0&&!seen.frost)f=['cold',`🌡️ ${season} 들어 처음으로 영하로 떨어져요`,`${season} 들어 처음으로 기온이 영하로 떨어져요.`];
+  }else{
+    if(t.tmax>=33&&!seen.heat)f=['hot',`☀️ ${season} 첫 폭염(33도 이상)이에요`,`${season} 들어 처음으로 33도가 넘는 폭염이에요.`];
+    else if(t.tmin>=25&&!seen.trop)f=['hot',`🌙 ${season} 첫 열대야예요`,`${season} 첫 열대야예요.`];
+    else if(t.tmax>=30&&!seen.hot30)f=['hot',`🔆 ${season} 들어 처음으로 30도를 넘어요`,`${season} 들어 처음으로 30도를 넘어요.`];
+  }
+  if(f){FIRST={c:f[0],text:f[1],say:f[2]};paintRec()}
+}
+
+/* ---------- 옷차림 · 빨래 · 세차 ---------- */
+function outfit(){
+  const t=today;if(!t||(t.tmax==null&&t.t==null))return null;
+  /* 낮 기온 쪽에 무게를 두고, 바람이 차면(체감) 조금 낮춰 본다 */
+  const hi=t.tmax??t.t,lo=t.tmin??t.t,day=(hi*2+lo)/3,base=t.feel!=null&&t.t!=null&&t.feel<t.t-2?day-(t.t-t.feel)/2:day;
+  const L=[[-3,'롱패딩, 목도리, 장갑','롱패딩에 목도리와 장갑까지 챙기세요'],[5,'패딩, 두꺼운 코트, 목도리','패딩이나 두꺼운 코트가 좋아요'],[9,'코트, 히트텍, 니트','코트에 니트나 내복을 챙기세요'],
+    [12,'트렌치코트, 점퍼, 니트','트렌치코트나 점퍼가 알맞아요'],[17,'자켓, 가디건, 맨투맨','가벼운 자켓이나 가디건이 좋아요'],[20,'얇은 니트, 가디건','얇은 니트나 가디건이면 충분해요'],
+    [23,'긴팔, 얇은 셔츠','긴팔 한 벌이면 좋아요'],[28,'반팔, 얇은 셔츠, 면바지','반팔을 입어도 돼요'],[99,'민소매, 반팔, 반바지','아주 더워요. 시원하게 입으세요']];
+  const pick=L.find(x=>base<x[0])||L[L.length-1];
+  const tips=[];
+  if(hi!=null&&lo!=null&&hi-lo>=10)tips.push('일교차가 커요. 겉옷을 챙기세요');
+  const wet=/비|눈|소나기|빗/.test(t.desc||'')||(W&&W[0]&&W[0].pop>=60);
+  if(wet)tips.push('우산을 챙기세요');
+  if(t.wind!=null&&t.wind>=7)tips.push('바람이 세요. 바람막이가 좋아요');
+  return {wear:pick[1],tips,say:`옷차림은 ${pick[2]}.`+(tips.length?' '+tips.join('. ')+'.':'')};
+}
+function lifeScores(){
+  const w=W||[];if(!w.length)return null;
+  const rainy=x=>x&&(/비|눈|소나기/.test(x.wf||'')||(x.pop||0)>=60);
+  const d0=w[0],d1=w[1],d2=w[2];
+  let laundry;
+  if(rainy(d0))laundry=['bad','빨래 미루세요','오늘 비나 눈 소식이 있어요'];
+  else if(d0&&(d0.pop||0)<=20&&/맑|구름/.test(d0.wf||'')&&(d0.tmax??0)>=5&&!(today&&today.hum!=null&&today.hum>=85))laundry=['good','빨래하기 좋아요','맑고 습하지 않아요'];
+  else laundry=['soso','실내 건조 추천','햇볕이 약하거나 습해요'];
+  let wash;
+  const rainIn=[d0,d1,d2].findIndex(rainy);
+  if(rainIn===0)wash=['bad','세차 미루세요','오늘 비나 눈이 와요'];
+  else if(rainIn>0)wash=['soso','세차는 나중에',`${rainIn===1?'내일':'모레'} 비나 눈 소식이 있어요`];
+  else wash=['good','세차하기 좋아요','3일 동안 비 소식이 없어요'];
+  return {laundry,wash};
+}
+function renderLife(){
+  const sec=$('#lifeSec');if(!sec)return;
+  const o=outfit(),L=lifeScores();
+  if(!o&&!L){sec.hidden=true;return}
+  let h='';
+  if(o)h+=`<div class="lc wide"><span class="li">👕</span><div><b>오늘 옷차림</b><span>${esc(o.wear)}</span>${o.tips.length?`<small>${esc(o.tips.join(' · '))}</small>`:''}</div></div>`;
+  if(L){
+    h+=`<div class="lc ${L.laundry[0]}"><span class="li">🧺</span><div><b>${esc(L.laundry[1])}</b><small>${esc(L.laundry[2])}</small></div></div>`;
+    h+=`<div class="lc ${L.wash[0]}"><span class="li">🚗</span><div><b>${esc(L.wash[1])}</b><small>${esc(L.wash[2])}</small></div></div>`;
+  }
+  $('#life').innerHTML=h;sec.hidden=false;
+}
 /* ---------- 고속도로 휴게소 날씨 (한국도로공사, 누를 때만 받는다) ---------- */
 async function showRoad(){
   const box=$('#road'),btn=$('#roadBtn');
@@ -1318,7 +1433,7 @@ const best=(k,dir)=>D.filter(r=>r[k]!=null).reduce((a,r)=>!a||(dir>0?r[k]>a[k]:r
 const avg=(rows,k)=>{const v=rows.map(r=>r[k]).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
 const isToday=()=>sel===todayStr&&today&&today.tmax!=null;
 
-function render(){if(isToday())SPK=null;
+function render(){if(isToday()){SPK=null;REC=null;paintRec()}
   const [,mm,dd]=sel.split('-'),lun=calMode==='lunar'&&LF&&LOK;const lbl=lun?lunarLabel(lunarOf(atNoon(sel))):`${+mm}월 ${+dd}일`;
   $('#rtitle').textContent=`${lbl} 역대 기록`;
   if(!D.length){$('#cards').innerHTML='';$('#rsub').textContent='과거 기록을 모으는 중이에요.';$('#gauge').innerHTML='';$('#say').textContent='';drawT();drawR();$('#dec').innerHTML='';$('#tb').innerHTML='';return}
@@ -1358,7 +1473,7 @@ function render(){if(isToday())SPK=null;
       const dif=t.tmax-nMax;
       const dTx=Math.abs(dif)<.5?'평년 수준':dif>0?`평년보다 <b class="h">▲${f1(dif)}°</b>`:`평년보다 <b class="c">▼${f1(-dif)}°</b>`;
       let s=(own?`<b>${tl} ${lbl}</b> · ${ic('drop','ic','강수')}${f1(own.prcp)}mm<br>`:'')+`${dTx}<br>${n}해 중 따뜻한 순 <b>${rk}위</b> · 추운 순 <b>${rkL}위</b>`;
-      if(!own)SPK={dif,rk,rkL,n};
+      if(!own){SPK={dif,rk,rkL,n};REC={rk,rkL,n,y0,lbl};paintRec()}
       if(rk===1)s+='<br><b class="h">역대 가장 따뜻!</b>';
       if(rkL===1)s+='<br><b class="c">역대 가장 추움!</b>';
       $('#say').innerHTML=s;
