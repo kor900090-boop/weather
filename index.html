@@ -1100,7 +1100,8 @@ function nearFest(){
   const t0=new Date();t0.setHours(0,0,0,0);const T=ymd8(t0),lim=ymd8(new Date(t0.getTime()+14*864e5));
   return FEST.list.map(r=>({title:r[0],st:r[1],en:r[2],km:dist(place,{lat:r[3],lon:r[4]}),addr:r[5]}))
     .filter(f=>f.km<=40&&f.en>=T&&f.st<=lim)
-    .sort((a,b)=>((a.st<=T)-(b.st<=T))*-1||a.st.localeCompare(b.st)||a.km-b.km).slice(0,4);
+    .map(f=>({...f,long:(d8(f.en)-d8(f.st))/864e5>45}))   /* 1년 내내 하는 상설 행사는 뒤로 */
+    .sort((a,b)=>(a.long-b.long)||((a.st<=T)-(b.st<=T))*-1||a.st.localeCompare(b.st)||a.km-b.km).slice(0,4);
 }
 function renderFest(){
   const L=nearFest(),sec=$('#festSec');
@@ -1119,7 +1120,7 @@ function renderFest(){
   sec.hidden=false;
 }
 function festSpeech(){
-  const L=nearFest();if(!L.length)return '';
+  const L=nearFest().filter(f=>!f.long);if(!L.length)return '';
   const f=L[0],T=ymd8(new Date()),j=w=>{const c=w.charCodeAt(w.length-1)-44032;return c>=0&&c<11172&&c%28>0};
   const nm=f.title.replace(/\s*[\(\[].*$/,'');
   if(f.st<=T)return `근처에서 ${nm}${j(nm)?'이':'가'} 열리고 있어요.`;
