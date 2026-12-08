@@ -367,6 +367,7 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
     <div class="rainlv" id="rainlv" hidden></div>
     <div class="meta chips" id="meta"></div>
     <div class="air" id="air" hidden></div>
+    <a class="eqk" id="eqk" hidden href="https://www.weather.go.kr/w/eqk-vol/recent-eqk.do" target="_blank" rel="noopener"></a>
   </div>
 </section>
 
@@ -493,6 +494,11 @@ tr.me td{background:color-mix(in srgb,var(--hot) 10%,transparent)}
 .hero .warnbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 6px;padding:9px 14px;border-radius:12px;background:#f2b33d;color:#2a1d05;text-decoration:none;text-shadow:none;font-size:15px}
 .hero .warnbar b{font-weight:700}.hero .warnbar span{font-size:13px;opacity:.85;white-space:nowrap}
 .hero .warnbar.hard{background:#d63c2f;color:#fff}
+
+/* 최근 지진 */
+.hero .eqk{display:block;margin-top:8px;padding:8px 12px;border-radius:12px;background:#ffffffe0;color:#1f2a33;text-decoration:none;text-shadow:none;font-size:14px;line-height:1.45}
+.hero .eqk b{color:#8a4b0f}.hero .eqk.big b{color:#c0261b}
+.hero .eqk small{display:block;font-size:12px;color:#5b6670}
 </style>
 <section class="band"><div class="wrap">
   <h2>연대별 평균</h2>
@@ -776,7 +782,7 @@ async function loadHistory(){
     }
   }
 }
-function loadAll(){renderFavs();loadWarn();loadAir();loadFest();loadToday();loadHistory();loadWeek();loadHours();try{if(window.Android&&Android.setStation)Android.setStation(station().id,station().name)}catch(e){}}
+function loadAll(){renderFavs();loadWarn();loadEqk();loadAir();loadFest();loadToday();loadHistory();loadWeek();loadHours();try{if(window.Android&&Android.setStation)Android.setStation(station().id,station().name)}catch(e){}}
 
 
 
@@ -920,6 +926,7 @@ function speechText(){
     const a=[];if(AIR.g10!=null)a.push(`미세먼지는 ${PMG[AIR.g10][0]}`);if(AIR.g25!=null)a.push(`초미세먼지는 ${PMG[AIR.g25][0]}`);
     out.push(a.join(', ')+'이에요.'+(Math.max(AIR.g10??0,AIR.g25??0)>=2?' 밖에 나갈 때 마스크를 챙기세요.':''));
   }
+  const eqs=eqkSpeech();if(eqs)out.push(eqs);
   const wk=weekSpeech();if(wk)out.push(wk);
   const fs=festSpeech();if(fs)out.push(fs);
   return out.join(' ');
@@ -1028,6 +1035,32 @@ if(!canSpeak())$('#speak').hidden=true;
     window.onAlarmChanged=()=>{read();show()};
     read();show();
   }
+}
+/* ---------- 최근 지진 (기상청, 기록 안내용) ---------- */
+let EQK=null,eqkRun=0;
+function eqkWhen(t){
+  const d=new Date(+t.slice(0,4),+t.slice(4,6)-1,+t.slice(6,8),+t.slice(8,10),+t.slice(10,12));
+  const t0=new Date();t0.setHours(0,0,0,0);const diff=Math.floor((t0-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);
+  const hm=`${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return {d,txt:diff<=0?`오늘 ${hm}`:diff===1?`어제 ${hm}`:`${d.getMonth()+1}/${d.getDate()} ${hm}`,diff};
+}
+async function loadEqk(){
+  const my=++eqkRun;let P=null;try{P=await pointData()}catch(e){}
+  if(my!==eqkRun)return;
+  EQK=(P&&!P.legacy&&P.q)||null;
+  const el=$('#eqk');
+  if(!EQK){el.hidden=true;return}
+  const w=eqkWhen(EQK.t),loc=String(EQK.loc||'').replace(/\s*지역$/,'');
+  el.innerHTML=`<b>지진 규모 ${EQK.mt}</b> · ${esc(loc)} · ${w.txt} · 여기서 ${EQK.km}km<small>기록 안내예요. 지진이 나는 순간의 경보는 긴급재난문자를 따르세요.</small>`;
+  el.className='eqk'+(EQK.mt>=4?' big':'');
+  el.hidden=false;
+}
+function eqkSpeech(){
+  if(!EQK)return '';
+  const w=eqkWhen(EQK.t);if((Date.now()-w.d)/36e5>24)return '';
+  const h=w.d.getHours(),m=w.d.getMinutes(),day=w.diff<=0?'오늘':'어제';
+  const loc=String(EQK.loc||'').replace(/\s*지역$/,'').replace(/km/g,'킬로미터');
+  return `${day} ${spokenHour(h)}${m?' '+m+'분':''}, ${loc}에서 규모 ${EQK.mt} 지진이 있었어요.`;
 }
 /* ---------- 기상특보 ---------- */
 let WARN=[],warnRun=0;

@@ -10,6 +10,7 @@
   air      : 에어코리아 미세먼지 (전국 측정소 실시간 + 오늘·내일 예보) -> data/air.json
   fest     : 한국관광공사 축제·행사 (오늘~한 달 뒤, 전국)         -> data/fest.json
   warn     : 기상특보 발효현황 (한파·폭염·호우·대설 주의보/경보)   -> data/warn.json
+  eqk      : 국내 지진 (최근 3일)                                  -> data/eqk.json
 환경변수: KMA_KEY (공공데이터포털 일반 인증키)
 """
 import datetime as dt, json, math, os, sys, threading, time, urllib.parse, urllib.request
@@ -814,6 +815,37 @@ def warns_for(names, rows):
     return sorted(out, key=order)
 
 
+# ---------------- 지진 ----------------
+def mode_eqk():
+    """기상청 지진정보: 최근 3일 국내 지진 (호출 1번). 실시간 경보가 아니라 기록 안내용"""
+    global stop_reason
+    keep = stop_reason
+    try:
+        n = now_kst()
+        items, _ = get('EqkInfoService/getEqkMsg', dict(pageNo=1, numOfRows=100, fromTmFc=(n - dt.timedelta(days=2)).strftime('%Y%m%d'),
+                                                        toTmFc=n.strftime('%Y%m%d')))
+        best = {}
+        rank = {'3': 3, '5': 4, '13': 2, '14': 1, '11': 0}   # 확정·재통보가 속보보다 앞선다
+        for it in items:
+            tp = str(it.get('fcTp') or '')
+            if tp not in rank:
+                continue   # 국외 지진은 뺀다
+            tm = str(it.get('tmEqk') or '')[:12]
+            lat, lon, mt = fnum(it.get('lat')), fnum(it.get('lon')), fnum(it.get('mt'))
+            if len(tm) < 12 or lat is None or lon is None or mt is None:
+                continue
+            row = [tm, round(lat, 3), round(lon, 3), mt, (it.get('loc') or '').strip(), str(it.get('inT') or '').strip(), rank[tp]]
+            if tm not in best or best[tm][6] <= row[6]:
+                best[tm] = row
+        rows = sorted((r[:6] for r in best.values()), key=lambda r: r[0], reverse=True)
+        save('eqk.json', dict(updated=n.strftime('%Y-%m-%d %H:%M'), list=rows))
+        print(f'지진: 최근 3일 국내 {len(rows)}건')
+    except (KmaErr, Limit) as e:
+        print('지진 정보 못 받음:', e)
+    finally:
+        stop_reason = keep
+
+
 # ---------------- 동네별 작은 파일 (앱·위젯은 내 동네 파일 하나만 받는다) ----------------
 def _km(a, b, c, d):
     x = (d - b) * math.cos(math.radians((a + c) / 2))
@@ -833,6 +865,9 @@ def write_points():
     data/pts.json: 시·군 예보 지점 좌표 (관측소 좌표는 앱에 들어 있다)"""
     now, fc, mid, air = load('now.json') or {}, load('fcst.json') or {}, load('mid.json') or {}, load('air.json') or {}
     wr = (load('warn.json') or {}).get('list') or []
+    eq = (load('eqk.json') or {}).get('list') or []
+    since = (now_kst() - dt.timedelta(hours=48)).strftime('%Y%m%d%H%M')
+    eq = [r for r in eq if r[0] >= since]
     try:
         cities = json.loads(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cities.json'), encoding='utf-8').read())
     except (OSError, ValueError):
@@ -863,6 +898,12 @@ def write_points():
             w = warns_for(names, wr)
             if w:
                 obj['w'] = w
+        # 최근 48시간 안, 가까운(200km, 규모 4 이상은 400km) 지진 중 가장 최근 것
+        for tm, qlat, qlon, mt, loc, it in eq:
+            km = _km(p['lat'], p['lon'], qlat, qlon)
+            if km <= (400 if mt >= 4 else 200):
+                obj['q'] = dict(t=tm, mt=mt, loc=loc, km=round(km), it=it)
+                break
         path = os.path.join(ROOT, 'p', k + '.json')
         text = json.dumps(obj, ensure_ascii=False, separators=(',', ':'))
         try:
@@ -885,12 +926,12 @@ def main():
     modes = sys.argv[1:] or ['now']
     if 'all' in modes:
         modes = ['now', 'fcst', 'backfill', 'daily', 'mid']
-    fns = dict(now=mode_now, fcst=mode_fcst, backfill=mode_backfill, daily=mode_daily, mid=mode_mid, air=mode_air, fest=mode_fest, warn=mode_warn)
+    fns = dict(now=mode_now, fcst=mode_fcst, backfill=mode_backfill, daily=mode_daily, mid=mode_mid, air=mode_air, fest=mode_fest, warn=mode_warn, eqk=mode_eqk)
     for m in modes:
         if stop_reason:
             break
         fns[m]()
-    if any(m in modes for m in ('now', 'fcst', 'mid', 'air', 'warn')):
+    if any(m in modes for m in ('now', 'fcst', 'mid', 'air', 'warn', 'eqk')):
         write_points()
     print(f'공공데이터 호출 {calls}번')
     if stop_reason:
