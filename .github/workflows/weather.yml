@@ -11,7 +11,7 @@ on:
       mode:
         description: '무엇을 받을까요'
         type: choice
-        options: [all, now, fcst, mid, air, warn, eqk, fest, daily, backfill]
+        options: [all, now, fcst, mid, air, warn, eqk, road, fest, daily, backfill]
         default: all
 
 permissions:
@@ -28,6 +28,7 @@ jobs:
     env:
       KMA_KEY: ${{ secrets.KMA_KEY }}
       SAFETY_KEY: ${{ secrets.SAFETY_KEY }}
+      EX_KEY: ${{ secrets.EX_KEY }}
     steps:
       - uses: actions/checkout@v4
 
@@ -51,12 +52,12 @@ jobs:
         id: m
         run: |
           case "${{ github.event.schedule }}" in
-            '45 * * * *')    echo "first=air warn eqk now"; echo "later=backfill" ;;
+            '45 * * * *')    echo "first=air warn eqk road now"; echo "later=backfill" ;;
             '10 1 * * *')    echo "first=fest now fcst daily"; echo "later=backfill"; echo "skipnc=1" ;;
             '20 9,10 * * *') echo "first=mid now"; echo "later="; echo "skipnc=1" ;;
             '')
               case "${{ inputs.mode }}" in
-                all)      echo "first=air warn eqk fest now fcst mid"; echo "later=backfill daily" ;;
+                all)      echo "first=air warn eqk road fest now fcst mid"; echo "later=backfill daily" ;;
                 backfill) echo "first="; echo "later=backfill" ;;
                 *)        echo "first=${{ inputs.mode }}"; echo "later=" ;;
               esac ;;
