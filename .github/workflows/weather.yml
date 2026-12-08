@@ -11,7 +11,7 @@ on:
       mode:
         description: '무엇을 받을까요'
         type: choice
-        options: [all, now, fcst, mid, air, warn, eqk, road, fest, daily, backfill]
+        options: [all, now, fcst, mid, air, warn, eqk, road, fest, sun, life, daily, backfill]
         default: all
 
 permissions:
@@ -53,15 +53,15 @@ jobs:
         run: |
           case "${{ github.event.schedule }}" in
             '45 * * * *')    echo "first=air warn eqk road now"; echo "later=backfill" ;;
-            '10 1 * * *')    echo "first=fest now fcst daily"; echo "later=backfill"; echo "skipnc=1" ;;
+            '10 1 * * *')    echo "first=fest sun life now fcst daily"; echo "later=backfill"; echo "skipnc=1" ;;
             '20 9,10 * * *') echo "first=mid now"; echo "later="; echo "skipnc=1" ;;
             '')
               case "${{ inputs.mode }}" in
-                all)      echo "first=air warn eqk road fest now fcst mid"; echo "later=backfill daily" ;;
+                all)      echo "first=air warn eqk road fest sun life now fcst mid"; echo "later=backfill daily" ;;
                 backfill) echo "first="; echo "later=backfill" ;;
                 *)        echo "first=${{ inputs.mode }}"; echo "later=" ;;
               esac ;;
-            *)               echo "first=fcst now"; echo "later="; echo "skipnc=1" ;;
+            *)               echo "first=life fcst now"; echo "later="; echo "skipnc=1" ;;
           esac >> "$GITHUB_OUTPUT"
 
       - name: 오늘 날씨·예보 받기
