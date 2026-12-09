@@ -1844,7 +1844,7 @@ function openMenu(mode){mode=mode==='s'||mode==='d'?mode:'c';const d=$('#drawer'
   if(mode==='d')openCal();if(mode==='s')renderPick();
   if(d.classList.contains('open'))return;try{if(!(history.state&&history.state.menu))history.pushState({menu:1},'')}catch(e){}
   d.removeAttribute('inert');d.scrollTop=0;d.classList.add('open');document.body.style.overflow='hidden';$('#menu').setAttribute('aria-expanded',mode==='c'?'true':'false');
-  if(mode==='s')setTimeout(()=>$('#q').focus({preventScroll:true}),60);else if(mode==='c')showData()}
+  if(mode==='c')showData()}
 function closeMenu(fromPop){const d=$('#drawer');if(!d.classList.contains('open'))return;if(fromPop!==true){try{if(history.state&&history.state.menu)history.back()}catch(e){}}d.classList.remove('open');d.setAttribute('inert','');document.body.style.overflow='';$('#menu').setAttribute('aria-expanded','false');try{(pgFrom||$('#menu')).focus({preventScroll:true})}catch(e){}}
 $('#menu').onclick=()=>openMenu('c');$('#openSearch').onclick=()=>openMenu('s');$('#dclose').onclick=()=>closeMenu();$('#scrim').onclick=()=>closeMenu();
 // 뒤로가기: 메뉴가 열려 있으면 메뉴만 닫기
