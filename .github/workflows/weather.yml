@@ -27,7 +27,8 @@ jobs:
     timeout-minutes: 45
     env:
       KMA_KEY: ${{ secrets.KMA_KEY }}
-      SAFETY_KEY: ${{ secrets.SAFETY_KEY }}
+      COLD_KEY: ${{ secrets.COLD_KEY }}
+      HEAT_KEY: ${{ secrets.HEAT_KEY }}
       EX_KEY: ${{ secrets.EX_KEY }}
     steps:
       - uses: actions/checkout@v4
