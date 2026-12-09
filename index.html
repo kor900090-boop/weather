@@ -543,6 +543,12 @@ tr.me td{background:color-mix(in srgb,var(--hot) 10%,transparent)}
 
 .life .shel a{display:block;color:var(--ink);text-decoration:none;font-size:15px;padding:3px 0;border-bottom:1px dashed var(--line)}
 .life .shel a small{color:var(--mute)}
+
+.life .sun{flex-direction:column;gap:8px}
+.life .sun .sunrow{display:flex;flex-direction:row;align-items:center;gap:10px}
+.life .sun .sunrow>div{display:flex;flex-direction:row;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
+.life .sun .sunrow b{font-size:17px}.life .sun .sunrow small{flex-basis:100%}
+.life .sun .moon{flex:none;width:30px;height:30px}
 </style>
 <section class="band"><div class="wrap">
   <h2>연대별 평균</h2>
@@ -1248,7 +1254,15 @@ function lifeScores(){
   return {laundry,wash};
 }
 let lifeRun=0,SUNT='';
-const MOON=d=>d<=2||d>=29?['🌑','그믐·삭']:d<=6?['🌒','초승달']:d<=9?['🌓','상현달']:d<=13?['🌔','차오르는 달']:d<=17?['🌕','보름달']:d<=21?['🌖','기우는 달']:d<=24?['🌗','하현달']:['🌘','그믐달'];
+/* 음력 날짜로 달 모양을 그린다: 밝은 쪽(오른쪽=차는 달, 왼쪽=기우는 달)과 명암 경계(타원) */
+function moonSVG(d){
+  const p=((d-1)%29.53)/29.53,R=20,c=24,wax=p<.5,k=Math.cos(2*Math.PI*p),rx=Math.abs(k)*R;
+  const cres=(wax?p<.25:p>.75);
+  const o1=wax?1:0,o2=wax?(cres?0:1):(cres?1:0);
+  const lit=p<.02||p>.98?'':`<path d="M${c} ${c-R} A${R} ${R} 0 0 ${o1} ${c} ${c+R} A${rx.toFixed(2)} ${R} 0 0 ${o2} ${c} ${c-R}Z" fill="#f4e7b0"/>`;
+  return `<svg class="moon" viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><circle cx="${c}" cy="${c}" r="${R}" fill="#3b4252"/>${lit}<circle cx="${c}" cy="${c}" r="${R}" fill="none" stroke="#00000022"/></svg>`;
+}
+const MOON=d=>d<=1||d>=30?['🌑','삭(그믐)']:d>=28?['🌘','그믐달']:d<=2?['🌑','삭']:d<=6?['🌒','초승달']:d<=9?['🌓','상현달']:d<=13?['🌔','차오르는 달']:d<=17?['🌕','보름달']:d<=21?['🌖','기우는 달']:d<=24?['🌗','하현달']:['🌘','그믐달'];
 function idxLv(kind,v){
   if(v==null)return null;
   if(kind==='uv')return v>=11?['bad','위험']:v>=8?['bad','매우 높음']:v>=6?['soso','높음']:v>=3?['soso','보통']:['good','낮음'];
@@ -1265,9 +1279,10 @@ async function renderLife(){
   if(!o&&!L&&!S){sec.hidden=true;return}
   let h='';
   if(S&&(S[0]||S[2])){
-    let mn=null;try{if(LF&&LOK)mn=MOON(lunarOf(new Date()).d)}catch(e){}
+    let mn=null,ld=null;try{if(LF&&LOK){ld=lunarOf(new Date()).d;mn=MOON(ld)}}catch(e){}
     {const hh=new Date().getHours();SUNT=hh<12&&S[0]?`오늘 해는 ${spokenHour(+S[0].slice(0,2))} ${+S[0].slice(3)}분에 떠요.`:S[1]?`오늘 해는 ${spokenHour(+S[1].slice(0,2))} ${+S[1].slice(3)}분에 져요.`:''}
-    h+=`<div class="lc wide sun"><span class="li">🌅</span><div><b>해 ${S[0]||'–'} 뜨고 ${S[1]||'–'} 져요</b><span>${mn?mn[0]+' '+mn[1]+' · ':''}달 ${S[2]||'–'} 뜨고 ${S[3]||'–'} 져요</span></div></div>`;
+    h+=`<div class="lc wide sun"><div class="sunrow"><span class="li">🌅</span><div><b>일출 ${S[0]||'–'}</b><b>일몰 ${S[1]||'–'}</b></div></div>`
+      +`<div class="sunrow">${ld?moonSVG(ld):'<span class="li">🌙</span>'}<div><b>월출 ${S[2]||'–'}</b><b>월몰 ${S[3]||'–'}</b>${mn?`<small>${mn[1]} · 음력 ${ld}일</small>`:''}</div></div></div>`;
   }
   const NM={uv:['☀️','자외선'],air:['🌫️','대기정체'],frz:['🚰','동파 가능'],senta:['🥵','여름 체감온도'],pine:['🌲','소나무 꽃가루'],oak:['🌳','참나무 꽃가루'],weed:['🌾','잡초 꽃가루']};
   const chips=Object.keys(NM).filter(k=>LI[k]!=null).map(k=>{const lv=idxLv(k,LI[k]);return `<span class="ix ${lv[0]}">${NM[k][0]} ${NM[k][1]} <b>${lv[1]}</b></span>`}).join('');
