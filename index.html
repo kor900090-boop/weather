@@ -252,7 +252,7 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
   <div class="pg-s">
   <h3>지역 찾기</h3>
   <form class="bar" id="f">
-    <input id="q" placeholder="시·군 이름 (예: 경산, 청송)" aria-label="관측소 검색" autocomplete="off">
+    <input id="q" placeholder="시·군 이름 (예: 수원, 춘천)" aria-label="관측소 검색" autocomplete="off">
     <button class="go" type="submit">검색</button>
   </form>
   <div id="results"></div>
@@ -764,7 +764,7 @@ async function kmaToday(){
   const s=station(),now=new Date(),t8=ymd8(now);
   const P=await pointData().catch(()=>null);
   let o=(P&&P.n)||{};const f=(P&&P.fd===t8&&P.f)||null;
-  /* 내 위치 격자의 실황·초단기예보가 있으면 관측소 자리 값보다 먼저 쓴다 (경산처럼 관측소가 없는 곳) */
+  /* 내 위치 격자의 실황·초단기예보가 있으면 관측소 자리 값보다 먼저 쓴다 (관측소가 없는 시·군) */
   {const g=GRID&&GRID.key===placeKey()?GRID.g:null;
    if(g){o={...o};if(g.pty!=null){o.pty=g.pty;o.rn1=g.rn1;if(g.t!=null)o.t=g.t;if(g.hum!=null)o.hum=g.hum;if(g.wind!=null)o.wind=g.wind}
      if(g.nc)o.nc={...(o.nc||{}),...g.nc}}}
@@ -1042,7 +1042,7 @@ async function renderWeek(my){
   renderFest();renderLife();
 }
 
-/* 좌표 → 지역 이름. 앱 안에서는 휴대폰 주소 찾기로 '경산시 중방동'처럼, 아니면 가장 가까운 시·군 이름 */
+/* 좌표 → 지역 이름. 앱 안에서는 휴대폰 주소 찾기로 '○○시 ○○동'처럼, 아니면 가장 가까운 시·군 이름 */
 function hereName(lat,lon){
   let best=null,bd=1e9;const c=Math.cos(lat*Math.PI/180);
   for(const g of SG){const d=(g.lat-lat)**2+((g.lon-lon)*c)**2;if(d<bd){bd=d;best=g.name}}
@@ -1847,7 +1847,7 @@ $('#f').addEventListener('submit',e=>{
   const seen=new Set(),rs=[];
   SG.forEach(g=>{const n=norm(g.name);if(n.includes(q)||q.includes(n)){rs.push({...g,kind:'sg'});seen.add(n)}});
   ST.forEach(s=>{const n=norm(s.name);if((n.includes(q)||q.includes(n))&&!seen.has(n))rs.push({name:s.name+' 관측소',lat:s.lat,lon:s.lon,kind:'st'})});
-  if(!rs.length){box.textContent='찾는 곳이 없어요. 시·군 이름(예: 경산, 청송)으로 찾아 주세요.';return}
+  if(!rs.length){box.textContent='찾는 곳이 없어요. 시·군 이름(예: 수원, 춘천)으로 찾아 주세요.';return}
   const exact=rs.filter(r=>norm(r.name)===q&&r.kind==='sg');
   const go=r=>{box.innerHTML='';setPlace({name:r.name.replace(/ 관측소$/,''),lat:r.lat,lon:r.lon})};
   if(rs.length===1||exact.length===1){go(exact[0]||rs[0]);return}
