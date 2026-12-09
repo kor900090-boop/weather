@@ -16,6 +16,7 @@
   life     : 생활기상지수·꽃가루 (시·도별)                          -> data/life.json
   mt       : 산림청 산악기상 (전국 산악 관측소)                      -> data/mt.json
   shelter  : 한파·무더위 쉼터 (재난안전데이터공유플랫폼, 철에만)     -> data/shelters.json
+  press    : 관측소 해면기압과 12·24시간 변화 (API허브, APIHUB_KEY)  -> data/press.json
 환경변수: KMA_KEY (공공데이터포털 일반 인증키)
 """
 import datetime as dt, json, math, os, re, sys, threading, time, urllib.parse, urllib.request
@@ -1173,6 +1174,60 @@ def mode_shelter(force=False):
     save('shelters.json', out)
 
 
+# ---------------- 기압 변화 (API허브 지상관측 시간자료) ----------------
+HUB_KEY = os.environ.get('APIHUB_KEY', '').strip()
+HUB_SFC = 'https://apihub.kma.go.kr/api/typ01/url/kma_sfctm2.php'
+
+
+def _hub_ps(t):
+    """t 시각 전국 관측소 해면기압 {관측소번호: hPa}"""
+    global calls
+    url = HUB_SFC + '?' + urllib.parse.urlencode(dict(tm=t.strftime('%Y%m%d%H00'), stn=0, help=0, authKey=HUB_KEY))
+    calls += 1
+    with urllib.request.urlopen(url, timeout=40) as r:
+        text = r.read().decode('euc-kr', 'replace')
+    out = {}
+    for ln in text.splitlines():
+        if not ln or ln.startswith('#'):
+            continue
+        c = ln.split()
+        if len(c) < 9 or not c[1].isdigit():
+            continue
+        try:
+            ps = float(c[8])   # TM STN WD WS GST_WD GST_WS GST_TM PA PS …
+        except ValueError:
+            continue
+        if 900 < ps < 1100:
+            out[c[1]] = ps
+    return out
+
+
+def mode_press():
+    """지금·12시간 전·24시간 전 해면기압 (호출 3번)"""
+    if not HUB_KEY:
+        print('기압: APIHUB_KEY가 없어서 건너뛰어요')
+        return
+    n = now_kst().replace(minute=0, second=0, microsecond=0)
+    try:
+        for back in (0, 1, 2):   # 정시 자료가 늦게 올라오면 한 시간씩 앞으로
+            t = n - dt.timedelta(hours=back)
+            now = _hub_ps(t)
+            if len(now) >= 30:
+                break
+        if len(now) < 30:
+            print(f'기압: 지금 자료가 모자라요 ({len(now)}곳)')
+            return
+        h12, h24 = _hub_ps(t - dt.timedelta(hours=12)), _hub_ps(t - dt.timedelta(hours=24))
+        st = {}
+        for k, v in now.items():
+            st[k] = [round(v, 1), round(v - h12[k], 1) if k in h12 else None, round(v - h24[k], 1) if k in h24 else None]
+        save('press.json', dict(time=t.strftime('%Y-%m-%d %H:00'), st=st))
+        drops = sum(1 for x in st.values() if (x[1] is not None and x[1] <= -5) or (x[2] is not None and x[2] <= -8))
+        print(f'기압({t:%H}시): 관측소 {len(st)}곳, 빠르게 내려간 곳 {drops}')
+    except Exception as e:
+        print('기압 못 받음:', type(e).__name__, str(e)[:120])
+
+
 # ---------------- 동네별 작은 파일 (앱·위젯은 내 동네 파일 하나만 받는다) ----------------
 def _km(a, b, c, d):
     x = (d - b) * math.cos(math.radians((a + c) / 2))
@@ -1196,6 +1251,7 @@ def write_points():
     sun = (load('sun.json') or {}).get('st') or {}
     life = load('life.json') or {}
     shel = load('shelters.json') or {}
+    prs = (load('press.json') or {}).get('st') or {}
     mon = now_kst().month
     since = (now_kst() - dt.timedelta(hours=48)).strftime('%Y%m%d%H%M')
     eq = [r for r in eq if r[0] >= since]
@@ -1216,6 +1272,9 @@ def write_points():
                    m=(ms.get(sk) or {}).get('days'), mu=mid.get('tmFc'))
         if sun.get(k):
             obj['s'] = sun[k]
+        sk2 = k if not isinstance(p['id'], str) else sk
+        if prs.get(sk2):
+            obj['pr'] = prs[sk2]   # [해면기압, 12시간 변화, 24시간 변화]
         for kind, (_, _, months) in SHELTERS.items():   # 철에 맞는 쉼터만 넣는다
             if mon in months and (shel.get(kind) or {}).get(k):
                 obj.setdefault('sh', {})[kind] = shel[kind][k]
@@ -1274,13 +1333,13 @@ def main():
     modes = sys.argv[1:] or ['now']
     if 'all' in modes:
         modes = ['now', 'fcst', 'backfill', 'daily', 'mid']
-    fns = dict(now=mode_now, fcst=mode_fcst, backfill=mode_backfill, daily=mode_daily, mid=mode_mid, air=mode_air, fest=mode_fest, warn=mode_warn, eqk=mode_eqk, road=mode_road, sun=mode_sun, life=mode_life, mt=mode_mt,
+    fns = dict(now=mode_now, fcst=mode_fcst, backfill=mode_backfill, daily=mode_daily, mid=mode_mid, air=mode_air, fest=mode_fest, warn=mode_warn, eqk=mode_eqk, road=mode_road, sun=mode_sun, life=mode_life, mt=mode_mt, press=mode_press,
                shelter=lambda: mode_shelter(force=sys.argv[1:] == ['shelter']))
     for m in modes:
         if stop_reason:
             break
         fns[m]()
-    if any(m in modes for m in ('now', 'fcst', 'mid', 'air', 'warn', 'eqk', 'sun', 'life', 'shelter')):
+    if any(m in modes for m in ('now', 'fcst', 'mid', 'air', 'warn', 'eqk', 'sun', 'life', 'shelter', 'press')):
         write_points()
     print(f'공공데이터 호출 {calls}번')
     if stop_reason:

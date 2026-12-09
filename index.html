@@ -549,6 +549,8 @@ tr.me td{background:color-mix(in srgb,var(--hot) 10%,transparent)}
 .life .sun .sunrow>div{display:flex;flex-direction:row;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
 .life .sun .sunrow b{font-size:17px}.life .sun .sunrow small{flex-basis:100%}
 .life .sun .moon{flex:none;width:30px;height:30px}
+
+.life .press{border-color:#c9b6ef;background:#f6f1ff}.life .press b{color:#5b3fa0}
 </style>
 <section class="band"><div class="wrap">
   <h2>연대별 평균</h2>
@@ -980,6 +982,7 @@ function speechText(){
   }
   const ot=outfit();if(ot)out.push(ot.say);
   if(SUNT)out.push(SUNT);
+  if(PRS)out.push(PRS.say);
   const eqs=eqkSpeech();if(eqs)out.push(eqs);
   const wk=weekSpeech();if(wk)out.push(wk);
   const fs=festSpeech();if(fs)out.push(fs);
@@ -1253,7 +1256,15 @@ function lifeScores(){
   else wash=['good','세차하기 좋아요','3일 동안 비 소식이 없어요'];
   return {laundry,wash};
 }
-let lifeRun=0,SUNT='';
+let lifeRun=0,SUNT='',PRS=null;
+/* 해면기압이 12시간에 5hPa, 24시간에 8hPa 넘게 내려가면 알린다 */
+function pressNote(P){
+  const r=P&&!P.legacy&&P.pr;if(!r)return null;
+  const d12=r[1],d24=r[2];
+  if(d12!=null&&d12<=-5)return {text:`지난 12시간 동안 기압이 ${Math.abs(d12).toFixed(1)}hPa 내려갔어요.`,say:`지난 12시간 동안 기압이 빠르게 내려갔어요. 두통이 잦거나 무릎과 관절이 안 좋은 분은 몸 상태를 살피세요.`};
+  if(d24!=null&&d24<=-8)return {text:`지난 하루 동안 기압이 ${Math.abs(d24).toFixed(1)}hPa 내려갔어요.`,say:`지난 하루 동안 기압이 많이 내려갔어요. 두통이 잦거나 무릎과 관절이 안 좋은 분은 몸 상태를 살피세요.`};
+  return null;
+}
 /* 음력 날짜로 달 모양을 그린다: 밝은 쪽(오른쪽=차는 달, 왼쪽=기우는 달)과 명암 경계(타원) */
 function moonSVG(d){
   const p=((d-1)%29.53)/29.53,R=20,c=24,wax=p<.5,k=Math.cos(2*Math.PI*p),rx=Math.abs(k)*R;
@@ -1287,6 +1298,8 @@ async function renderLife(){
   const NM={uv:['☀️','자외선'],air:['🌫️','대기정체'],frz:['🚰','동파 가능'],senta:['🥵','여름 체감온도'],pine:['🌲','소나무 꽃가루'],oak:['🌳','참나무 꽃가루'],weed:['🌾','잡초 꽃가루']};
   const chips=Object.keys(NM).filter(k=>LI[k]!=null).map(k=>{const lv=idxLv(k,LI[k]);return `<span class="ix ${lv[0]}">${NM[k][0]} ${NM[k][1]} <b>${lv[1]}</b></span>`}).join('');
   if(chips)h+=`<div class="lc wide ixs">${chips}</div>`;
+  PRS=pressNote(P);
+  if(PRS)h=`<div class="lc wide press"><span class="li">🌀</span><div><b>기압 변화 주의</b><span>${esc(PRS.text)}</span><small>두통이 잦거나 무릎·관절이 안 좋은 분은 몸 상태를 살피세요. 느끼는 정도는 사람마다 달라요.</small></div></div>`+h;
   const SH=(P&&!P.legacy&&P.sh)||{};
   for(const [kind,ic,nm] of [['cold','🏠','한파쉼터'],['heat','🏠','무더위쉼터']]){
     const L=SH[kind];if(!L||!L.length)continue;
