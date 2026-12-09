@@ -11,7 +11,7 @@ on:
       mode:
         description: '무엇을 받을까요'
         type: choice
-        options: [all, now, fcst, mid, air, warn, eqk, road, mt, fest, sun, life, daily, backfill]
+        options: [all, now, fcst, mid, air, warn, eqk, road, mt, fest, sun, life, shelter, daily, backfill]
         default: all
 
 permissions:
@@ -54,7 +54,7 @@ jobs:
         run: |
           case "${{ github.event.schedule }}" in
             '45 * * * *')    echo "first=air warn eqk road mt now"; echo "later=backfill" ;;
-            '10 1 * * *')    echo "first=fest sun life now fcst daily"; echo "later=backfill"; echo "skipnc=1" ;;
+            '10 1 * * *')    echo "first=fest sun life shelter now fcst daily"; echo "later=backfill"; echo "skipnc=1" ;;
             '20 9,10 * * *') echo "first=mid now"; echo "later="; echo "skipnc=1" ;;
             '')
               case "${{ inputs.mode }}" in
