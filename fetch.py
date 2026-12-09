@@ -1112,10 +1112,14 @@ def _safe_rows(did, key):
         if not body:
             break
         rows += body
-        total = int(fnum(j.get('totalCount')) or 0)
-        if not total or page * 1000 >= total:
+        try:
+            total = int(float(str(j.get('totalCount') or 0)))
+        except ValueError:
+            total = 0
+        if (total and page * 1000 >= total) or len(body) < 1000:
             break
         page += 1
+    print(f'  {len(rows)}곳 받음 ({page}쪽)')
     return rows
 
 
@@ -1146,8 +1150,9 @@ def mode_shelter(force=False):
             if not (32 < lat < 40 and 123 < lon < 133):
                 continue
             name = str(_pick(it, 'REARE_NM', 'RSTR_FCLTY_NM', 'RSTR_NM', 'FCLTY_NM', 'NM', 'name') or '').strip()
-            addr = str(_pick(it, 'RONA_DADDR', 'DADDR', 'RN_DTL_ADRES', 'ADRES', 'ADDR') or '').strip()
-            b, e = str(_pick(it, 'WKDY_OPER_BGNG_HR') or ''), str(_pick(it, 'WKDY_OPER_END_HR') or '')
+            addr = str(_pick(it, 'RONA_DADDR', 'RN_DTL_ADRES', 'DADDR', 'DTL_ADRES', 'ADRES', 'ADDR') or '').strip()
+            b = str(_pick(it, 'WKDY_OPER_BGNG_HR', 'WKDAY_OPER_BEGIN_TIME') or '')
+            e = str(_pick(it, 'WKDY_OPER_END_HR', 'WKDAY_OPER_END_TIME') or '')
             hm = lambda t: (t.replace(':', '')[:2] + ':' + t.replace(':', '')[2:4]) if len(t.replace(':', '')) >= 4 else ''
             hours = f'평일 {hm(b)}~{hm(e)}' if hm(b) and hm(e) else ''
             sh.append((lat, lon, name, ' '.join(addr.split()[:4]), hours))
