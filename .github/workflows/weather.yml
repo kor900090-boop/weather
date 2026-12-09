@@ -11,7 +11,7 @@ on:
       mode:
         description: '무엇을 받을까요'
         type: choice
-        options: [all, now, fcst, mid, air, warn, eqk, road, mt, press, fest, sun, life, shelter, daily, backfill]
+        options: [all, now, fcst, mid, air, warn, eqk, road, mt, press, fest, sun, life, shelter, split, daily, backfill]
         default: all
 
 permissions:
