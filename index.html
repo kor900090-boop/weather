@@ -252,7 +252,7 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
   <div class="pg-s">
   <h3>지역 찾기</h3>
   <form class="bar" id="f">
-    <input id="q" placeholder="시·군 이름 (예: 수원, 춘천)" aria-label="관측소 검색" autocomplete="off">
+    <input id="q" placeholder="시·군·읍·면·동 (예: 수원, 하양읍)" aria-label="관측소 검색" autocomplete="off">
     <button class="go" type="submit">검색</button>
   </form>
   <div id="results"></div>
@@ -714,7 +714,25 @@ function fkey(D){
 const fpick=D=>D&&D.st?(D.st[fkey(D)]||D.st[station().id]):null;
 /* 내 동네 파일 하나만 받는다 (data/p/지점.json, 1KB 안팎). 아직 없으면 전국 파일로 */
 let ptsMemo=null;
+/* 고른 곳이 미리 받는 지점과 다른 5km 칸이면(읍·면·동, 내 위치) 그 칸의 단기예보를 워커에서 받아 바꿔 끼운다 */
+const gfMemo={};
 async function pointData(){
+  const D=await pointData1();
+  try{
+    if(!LIVE||place.lat==null)return D;
+    const pts=await ptsMemo.p,k=fkey({pts}),q=pts&&pts[k]?{lat:pts[k][0],lon:pts[k][1]}:(ST.find(s=>String(s.id)===String(k))||station());
+    const a=toGrid(+place.lat,+place.lon),b=toGrid(+q.lat,+q.lon);
+    if(a.nx===b.nx&&a.ny===b.ny)return D;
+    const now=new Date(),mk=`${a.nx},${a.ny},${ymd8(now)}${now.getHours()}`;
+    if(!gfMemo[mk]){const G=gridCenter(+place.lat,+place.lon),ac=new AbortController(),tm=setTimeout(()=>ac.abort(),7000);
+      gfMemo[mk]=fetch(`${LIVE}/fcst?lat=${G.lat}&lon=${G.lon}`,{signal:ac.signal}).then(r=>r.ok?r.json():null).catch(()=>null).finally(()=>clearTimeout(tm));
+      gfMemo[mk].then(x=>{if(!x)delete gfMemo[mk]})}
+    const G=await gfMemo[mk];
+    if(G&&G.f&&G.fd===ymd8(now))return {...D,f:G.f,fd:G.fd,fb:G.fb,gf:1};
+  }catch(e){}
+  return D;
+}
+async function pointData1(){
   const v=ymd8(new Date());
   if(!ptsMemo||ptsMemo.v!==v)ptsMemo={v,p:getData('pts.json',false,v).catch(()=>null)};
   const k=fkey({pts:await ptsMemo.p});
@@ -1841,17 +1859,32 @@ $('#stn').addEventListener('change',()=>{stnId=+$('#stn').value;loadAll();closeM
 async function initData(){try{await pointData()}catch(e){KOK=false}}
 /* ---------- 검색 ---------- */
 const norm=n=>{const t=String(n).replace(/\s/g,''),u=t.replace(/(특별시|광역시|특별자치시|특별자치도|시|군|구|읍|면|동)$/,'');return (u.length>=2?u:t).replace(/^(경기|강원|경남)(?=..)/,'')};
-$('#f').addEventListener('submit',e=>{
+/* 읍·면·동 목록 (약 33KB, 처음 검색할 때 한 번만 받는다) */
+let EMD=null;
+function emdList(){
+  if(!EMD)EMD=fetch('emd.json?v=1').then(r=>r.ok?r.json():{}).then(o=>{const a=[];for(const sg in o){const sk=norm(sg.split(' ').pop());for(const [d,lat,lon] of o[sg]){const dn=norm(d);a.push({name:sg+' '+d,lat,lon,dn,key:sk+dn,sk})}}return a}).catch(()=>{EMD=null;return []});
+  return EMD;
+}
+$('#f').addEventListener('submit',async e=>{
   e.preventDefault();const box=$('#results');
   const raw=$('#q').value.trim().replace(/\s/g,''),q=norm(raw);if(!q)return;
   const seen=new Set(),rs=[];
   SG.forEach(g=>{const n=norm(g.name),full=g.name.replace(/\s/g,'');if(n.includes(q)||full.includes(q)||full.includes(raw)||q.includes(n)){rs.push({...g,kind:'sg'});seen.add(n)}});
   ST.forEach(s=>{const n=norm(s.name);if((n.includes(q)||q.includes(n))&&!seen.has(n))rs.push({name:s.name+' 관측소',lat:s.lat,lon:s.lon,kind:'st'})});
-  if(!rs.length){box.textContent='찾는 곳이 없어요. 시·군 이름(예: 수원, 춘천)으로 찾아 주세요.';return}
   const exact=rs.filter(r=>norm(r.name)===q&&r.kind==='sg');
   const go=r=>{box.innerHTML='';setPlace({name:r.name.replace(/ 관측소$/,''),lat:r.lat,lon:r.lon})};
-  if(rs.length===1||exact.length===1){go(exact[0]||rs[0]);return}
-  box.innerHTML=rs.slice(0,12).map((r,i)=>`<button type="button" data-i="${i}">${esc(r.name)}</button>`).join('');
+  if(exact.length===1){go(exact[0]);return}
+  /* 읍·면·동: '하양', '압량읍', '경산 압량', '역삼동' */
+  if(q.length>=2){
+    if(!EMD)box.textContent='찾는 중…';
+    const E=await emdList();
+    const em=E.filter(x=>x.dn.includes(q)||(q.length>x.sk.length&&x.key.includes(q)));
+    em.sort((x,y)=>(x.dn===q?0:1)-(y.dn===q?0:1));
+    em.forEach(x=>rs.push({name:x.name,lat:x.lat,lon:x.lon,kind:'emd'}));
+  }
+  if(!rs.length){box.textContent='찾는 곳이 없어요. 시·군이나 읍·면·동 이름(예: 수원, 하양읍)으로 찾아 주세요.';return}
+  if(rs.length===1){go(rs[0]);return}
+  box.innerHTML=rs.slice(0,20).map((r,i)=>`<button type="button" data-i="${i}">${esc(r.name)}</button>`).join('')+(rs.length>20?`<p class="sub">${rs.length-20}곳 더 있어요. 시·군 이름을 함께 넣어 보세요 (예: 경산 하양)</p>`:'');
   box.querySelectorAll('button').forEach(b=>b.onclick=()=>go(rs[+b.dataset.i]));
 });
 $('#dt').addEventListener('change',()=>{const v=$('#dt').value;if(v){sel=v;loadHistory();closeMenu()}});
