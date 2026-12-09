@@ -605,6 +605,9 @@ tr.me td{background:color-mix(in srgb,var(--hot) 10%,transparent)}
 .life .sun .moon{flex:none;width:30px;height:30px}
 
 .life .press{border-color:#c9b6ef;background:#f6f1ff}.life .press b{color:#5b3fa0}
+.life .health{border-color:#a9d8c4;background:#f0faf5}.life .health>div>b{color:#1d7a55}
+.life .health>div>span{display:block;margin-top:4px;line-height:1.5}.life .health em{font-style:normal;font-weight:700}
+.life .health .tea{margin-top:8px;padding-top:8px;border-top:1px dashed #a9d8c4}
 
 /* 내일·출퇴근 카드 */
 .life .tmr b{color:#1f5f99}
@@ -1113,6 +1116,7 @@ function speechText(){
   if(CMS)out.push(CMS);
   if(SUNT)out.push(SUNT);
   if(PRS)out.push(PRS.say);
+  if(HLS)out.push(HLS);
   const eqs=eqkSpeech();if(eqs)out.push(eqs);
   const wk=weekSpeech();if(wk)out.push(wk);
   const fs=festSpeech();if(fs)out.push(fs);
@@ -1412,7 +1416,33 @@ function lifeScores(){
   else wash=['good','세차하기 좋아요','3일 동안 비 소식이 없어요'];
   return {laundry,wash};
 }
-let lifeRun=0,SUNT='',PRS=null,TMRS=null,CMS='';
+let lifeRun=0,SUNT='',PRS=null,TMRS=null,CMS='',HLS='';
+/* ---------- 오늘의 건강 날씨 + 건강차: 이미 받은 기온·습도·먼지·지수로만 만든다 (데이터 0) ---------- */
+function healthNote(P){
+  const t=today;if(!t)return null;
+  const hi=t.tmax??t.t,lo=t.tmin??t.t,hum=t.hum,LI=(P&&!P.legacy&&P.li)||{};
+  const pm=AIR?Math.max(AIR.g10??0,AIR.g25??0):0,pol=Math.max(LI.pine??0,LI.oak??0,LI.weed??0);
+  const wet=/비|눈|소나기|빗/.test(t.desc||'');
+  const A=[];   /* [우선순위, 아이콘, 제목, 설명, 읽어 줄 말, 차 종류] */
+  if(hi!=null&&hi>=33)A.push([10,'🥵','온열질환 주의',`낮 최고 ${Math.round(hi)}°예요. 낮 12시~5시 야외 활동을 줄이고 물을 자주 드세요. 어지럽거나 메스꺼우면 바로 시원한 곳에서 쉬세요.`,'무더위에 온열질환을 조심하세요. 물을 자주 드세요.','hot']);
+  if(lo!=null&&lo<=-12)A.push([9,'🧊','저체온·동상 주의',`아침 ${Math.round(lo)}°까지 내려가요. 귀·손·발을 꼭 덮고, 술 마신 뒤 밖에 오래 있지 마세요.`,'강추위에 동상과 저체온을 조심하세요.','cold']);
+  if(lo!=null&&lo<=-5)A.push([8,'🫀','혈압·심장 주의',`아침 ${Math.round(lo)}°예요. 추우면 혈관이 좁아져요. 혈압이 높거나 심장이 약한 분은 새벽 외출을 피하고, 나갈 때는 모자·목도리로 머리와 목을 따뜻하게 하세요.`,'추운 아침에는 혈압이 오르기 쉬워요. 혈압이 높은 분은 머리와 목을 따뜻하게 하세요.','cold']);
+  if(pm>=2)A.push([7,'😷','호흡기 주의',`미세먼지가 ${PMG[pm][0]}이에요. 천식·기관지가 약한 분은 바깥 활동을 줄이고 마스크를 쓰세요.`,'','dust']);
+  if(lo!=null&&lo>=25)A.push([6,'🌙','열대야',`밤에도 ${Math.round(lo)}° 아래로 안 내려가요. 잠자기 전 미지근한 물로 씻고, 에어컨은 너무 차지 않게 하세요.`,'열대야가 이어져요. 잠자리를 시원하게 하세요.','hot']);
+  if(pol>=2)A.push([5,'🤧','꽃가루 알레르기',`꽃가루가 많아요. 비염·결막염이 있는 분은 외출 뒤 손과 얼굴을 씻고, 창문은 낮에 닫아 두세요.`,'꽃가루가 많아요. 알레르기가 있는 분은 조심하세요.','dust']);
+  if(hi!=null&&lo!=null&&hi-lo>=10)A.push([4,'🤒','감기 조심',`아침과 낮이 ${Math.round(hi-lo)}° 차이 나요. 몸이 기온 변화에 지치기 쉬우니 겉옷을 챙기세요.`,`일교차가 커서 감기에 걸리기 쉬워요.`,'cold2']);
+  if(hum!=null&&hum<=35&&!wet)A.push([3,'💧','건조해요',`습도가 ${Math.round(hum)}%예요. 감기 바이러스가 퍼지기 쉽고 눈·피부가 마르기 쉬워요. 물을 자주 드시고 실내 습도를 맞춰 주세요.`,'공기가 건조해요. 물을 자주 드세요.','dry']);
+  if(hum!=null&&hum>=80&&hi!=null&&hi>=25)A.push([2,'🍱','식중독 주의','덥고 습해서 음식이 빨리 상해요. 음식은 바로 냉장 보관하고, 오래 둔 음식은 드시지 마세요.','덥고 습해서 음식이 쉽게 상해요.','humid']);
+  if(LI.uv!=null&&LI.uv>=8)A.push([1,'🧴','자외선 강함','자외선이 매우 높아요. 한낮에는 모자와 선크림을 챙기세요.','','hot']);
+  A.sort((a,b)=>b[0]-a[0]);
+  const top=A.slice(0,2);
+  /* 건강차: 가장 중요한 상황에 맞춰, 없으면 계절에 맞춰 */
+  const TEA={cold:['생강차','몸을 따뜻하게 해 줘요'],cold2:['유자차','따뜻하게 마시면 목이 편하고, 비타민 C가 들어 있어요'],dry:['배도라지차','건조한 날 목과 기관지를 촉촉하게 해 줘요'],dust:['도라지차','목이 칼칼할 때 마시기 좋아요'],hot:['오미자차','차갑게 마시면 갈증을 풀어 줘요'],humid:['보리차','끓여서 식혀 마시면 물 대신 좋아요']};
+  const m=new Date().getMonth()+1;
+  const season=m<=2||m===12?['대추차','추운 날 따뜻하게 마시기 좋아요']:m<=5?['녹차','봄날 기분 좋게 마시기 좋아요. 카페인이 있으니 저녁에는 피하세요']:m<=8?['보리차','차갑게 식혀 물 대신 마시기 좋아요']:['국화차','향이 은은해서 선선한 가을에 마시기 좋아요'];
+  const tea=top.length&&TEA[top[0][5]]?TEA[top[0][5]]:season;
+  return {items:top,tea,say:top.map(x=>x[4]).filter(Boolean).join(' ')+` 오늘은 ${tea[0]} 한 잔 어떠세요?`};
+}
 /* 내일은 오늘보다: 아침(최저)·낮(최고) 기온 차이 */
 function tomorrowNote(){
   const t=today,w=(W||[])[1];if(!t||!w||t.tmin==null||w.tmin==null)return null;
@@ -1478,6 +1508,13 @@ async function renderLife(){
   const chips=Object.keys(NM).filter(k=>LI[k]!=null).map(k=>{const lv=idxLv(k,LI[k]);return `<span class="ix ${lv[0]}">${NM[k][0]} ${NM[k][1]} <b>${lv[1]}</b></span>`}).join('');
   if(chips)h+=`<div class="lc wide ixs">${chips}</div>`;
   TMRS=tomorrowNote();
+  const HN=healthNote(P);HLS=HN?HN.say:'';
+  if(HN){
+    h=`<div class="lc wide health"><span class="li">🩺</span><div><b>오늘의 건강 날씨</b>`
+      +(HN.items.length?HN.items.map(x=>`<span><em>${x[1]} ${esc(x[2])}</em> ${esc(x[3])}</span>`).join(''):'<span>특별히 조심할 날씨는 없어요. 좋은 하루 보내세요.</span>')
+      +`<span class="tea">🍵 오늘의 차: <em>${esc(HN.tea[0])}</em> — ${esc(HN.tea[1])}</span>`
+      +`<small>일반적인 건강 정보예요. 지병이 있거나 약을 드시는 분은 의사·약사의 안내를 먼저 따르세요.</small></div></div>`+h;
+  }
   const cm=commuteNote(P);CMS=cm?cm.say:'';
   if(cm)h=cm.html+h;
   if(TMRS)h=`<div class="lc wide tmr"><span class="li">📅</span><div><b>내일은 오늘보다?</b><span>${esc(TMRS.text)}</span></div></div>`+h;
