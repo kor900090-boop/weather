@@ -15,6 +15,7 @@
   sun      : 해·달 뜨고 지는 시각 (한국천문연구원, 오늘·내일)        -> data/sun.json
   life     : 생활기상지수·꽃가루 (시·도별)                          -> data/life.json
   mt       : 산림청 산악기상 (전국 산악 관측소)                      -> data/mt.json
+  shelter  : 한파·무더위 쉼터 (재난안전데이터공유플랫폼, 철에만)     -> data/shelters.json
 환경변수: KMA_KEY (공공데이터포털 일반 인증키)
 """
 import datetime as dt, json, math, os, re, sys, threading, time, urllib.parse, urllib.request
@@ -1075,6 +1076,98 @@ def mode_mt():
         stop_reason = keep
 
 
+# ---------------- 한파·무더위 쉼터 (재난안전데이터공유플랫폼) ----------------
+SAFE_BASE = 'https://www.safetydata.go.kr/V2/api/'
+SHELTERS = {   # 종류: (데이터 번호, 키 이름, 보여 줄 달)
+    'heat': (os.environ.get('HEAT_ID', 'DSSP-IF-10942'), 'HEAT_KEY', (5, 6, 7, 8, 9)),
+    'cold': (os.environ.get('COLD_ID', 'DSSP-IF-10804'), 'COLD_KEY', (11, 12, 1, 2, 3)),
+}
+
+
+def _pick(it, *names):
+    low = {k.lower(): v for k, v in it.items()}
+    for n in names:
+        v = low.get(n.lower())
+        if v not in (None, ''):
+            return v
+    return None
+
+
+def _safe_rows(did, key):
+    global calls
+    rows, page = [], 1
+    while page <= 80:
+        url = SAFE_BASE + did + '?' + urllib.parse.urlencode(dict(serviceKey=key, returnType='json', pageNo=page, numOfRows=1000))
+        calls += 1
+        with urllib.request.urlopen(url, timeout=60) as r:
+            j = json.loads(r.read().decode('utf-8', 'replace'))
+        body = j.get('body') if isinstance(j.get('body'), list) else (j.get('data') or (j.get('response') or {}).get('body') or [])
+        if isinstance(body, dict):
+            body = body.get('items') or body.get('item') or []
+        if page == 1:
+            hd = j.get('header') or {}
+            print(f"  응답: {hd.get('resultCode')} {hd.get('resultMsg')} 전체 {j.get('totalCount')}")
+            if body:
+                print('  예:', json.dumps(body[0], ensure_ascii=False)[:300])
+        if not body:
+            break
+        rows += body
+        total = int(fnum(j.get('totalCount')) or 0)
+        if not total or page * 1000 >= total:
+            break
+        page += 1
+    return rows
+
+
+def mode_shelter(force=False):
+    """쉼터 목록을 받아 지점마다 가까운 3곳(5km 안)만 남긴다. 철이 아닐 때는 건너뛴다(직접 실행하면 받는다)"""
+    old = load('shelters.json') or {}
+    out = dict(old)
+    for kind, (did, keyname, months) in SHELTERS.items():
+        key = os.environ.get(keyname, '').strip()
+        if not did or not key:
+            print(f'쉼터 {kind}: 데이터 번호나 키가 없어서 건너뛰어요')
+            continue
+        if not force and now_kst().month not in months:
+            continue
+        try:
+            rows = _safe_rows(did, key)
+        except Exception as e:
+            print(f'쉼터 {kind} 못 받음: {e}')
+            continue
+        sh = []
+        for it in rows:
+            lat = fnum(_pick(it, 'LA', 'LAT', 'la', 'latitude', 'YCORD', 'Y'))
+            lon = fnum(_pick(it, 'LO', 'LOT', 'lo', 'longitude', 'XCORD', 'X'))
+            if lat is None or lon is None:
+                continue
+            if lat > lon:
+                lat, lon = lon, lat
+            if not (32 < lat < 40 and 123 < lon < 133):
+                continue
+            name = str(_pick(it, 'REARE_NM', 'RSTR_FCLTY_NM', 'RSTR_NM', 'FCLTY_NM', 'NM', 'name') or '').strip()
+            addr = str(_pick(it, 'RONA_DADDR', 'DADDR', 'RN_DTL_ADRES', 'ADRES', 'ADDR') or '').strip()
+            b, e = str(_pick(it, 'WKDY_OPER_BGNG_HR') or ''), str(_pick(it, 'WKDY_OPER_END_HR') or '')
+            hm = lambda t: (t.replace(':', '')[:2] + ':' + t.replace(':', '')[2:4]) if len(t.replace(':', '')) >= 4 else ''
+            hours = f'평일 {hm(b)}~{hm(e)}' if hm(b) and hm(e) else ''
+            sh.append((lat, lon, name, ' '.join(addr.split()[:4]), hours))
+        if not sh:
+            print(f'쉼터 {kind}: 좌표가 있는 곳이 없어요 (응답 모양 확인 필요)')
+            continue
+        near = {}
+        for p in PTS:
+            box = [x for x in sh if abs(x[0] - p['lat']) < 0.05 and abs(x[1] - p['lon']) < 0.06]   # 5km 안쪽만 먼저 추린다
+            cand = sorted(((_km(p['lat'], p['lon'], a, b), n, ad, h) for a, b, n, ad, h in box), key=lambda x: x[0])[:3]
+            cand = [[n, ad, round(km, 1), h] for km, n, ad, h in cand if km <= 5]
+            if cand:
+                near[str(p['id'])] = cand
+        out[kind] = near
+        out[kind + '_n'] = len(sh)
+        print(f'쉼터 {kind}: 전국 {len(sh)}곳, 가까운 쉼터가 있는 지점 {len(near)}/{len(PTS)}')
+    out['updated'] = now_kst().strftime('%Y-%m-%d %H:%M')
+    save('shelters.json', out)
+
+
 # ---------------- 동네별 작은 파일 (앱·위젯은 내 동네 파일 하나만 받는다) ----------------
 def _km(a, b, c, d):
     x = (d - b) * math.cos(math.radians((a + c) / 2))
@@ -1097,6 +1190,8 @@ def write_points():
     eq = (load('eqk.json') or {}).get('list') or []
     sun = (load('sun.json') or {}).get('st') or {}
     life = load('life.json') or {}
+    shel = load('shelters.json') or {}
+    mon = now_kst().month
     since = (now_kst() - dt.timedelta(hours=48)).strftime('%Y%m%d%H%M')
     eq = [r for r in eq if r[0] >= since]
     try:
@@ -1116,6 +1211,9 @@ def write_points():
                    m=(ms.get(sk) or {}).get('days'), mu=mid.get('tmFc'))
         if sun.get(k):
             obj['s'] = sun[k]
+        for kind, (_, _, months) in SHELTERS.items():   # 철에 맞는 쉼터만 넣는다
+            if mon in months and (shel.get(kind) or {}).get(k):
+                obj.setdefault('sh', {})[kind] = shel[kind][k]
         if air_st:
             best = min(air_st, key=lambda r: _km(p['lat'], p['lon'], r[2], r[3]))
             obj['sd'] = best[1]   # 시·도 (산악 날씨 고르기용)
@@ -1171,12 +1269,13 @@ def main():
     modes = sys.argv[1:] or ['now']
     if 'all' in modes:
         modes = ['now', 'fcst', 'backfill', 'daily', 'mid']
-    fns = dict(now=mode_now, fcst=mode_fcst, backfill=mode_backfill, daily=mode_daily, mid=mode_mid, air=mode_air, fest=mode_fest, warn=mode_warn, eqk=mode_eqk, road=mode_road, sun=mode_sun, life=mode_life, mt=mode_mt)
+    fns = dict(now=mode_now, fcst=mode_fcst, backfill=mode_backfill, daily=mode_daily, mid=mode_mid, air=mode_air, fest=mode_fest, warn=mode_warn, eqk=mode_eqk, road=mode_road, sun=mode_sun, life=mode_life, mt=mode_mt,
+               shelter=lambda: mode_shelter(force=sys.argv[1:] == ['shelter']))
     for m in modes:
         if stop_reason:
             break
         fns[m]()
-    if any(m in modes for m in ('now', 'fcst', 'mid', 'air', 'warn', 'eqk', 'sun', 'life')):
+    if any(m in modes for m in ('now', 'fcst', 'mid', 'air', 'warn', 'eqk', 'sun', 'life', 'shelter')):
         write_points()
     print(f'공공데이터 호출 {calls}번')
     if stop_reason:

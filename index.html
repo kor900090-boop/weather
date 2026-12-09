@@ -540,6 +540,9 @@ tr.me td{background:color-mix(in srgb,var(--hot) 10%,transparent)}
 .life .ixs{flex-wrap:wrap;gap:6px}
 .life .ix{display:inline-flex;gap:4px;align-items:center;padding:4px 10px;border-radius:14px;background:var(--bg2);font-size:14px}
 .life .ix.good b{color:#22863a}.life .ix.soso b{color:#9a6700}.life .ix.bad b{color:#c0392b}
+
+.life .shel a{display:block;color:var(--ink);text-decoration:none;font-size:15px;padding:3px 0;border-bottom:1px dashed var(--line)}
+.life .shel a small{color:var(--mute)}
 </style>
 <section class="band"><div class="wrap">
   <h2>연대별 평균</h2>
@@ -1269,6 +1272,13 @@ async function renderLife(){
   const NM={uv:['☀️','자외선'],air:['🌫️','대기정체'],frz:['🚰','동파 가능'],senta:['🥵','여름 체감온도'],pine:['🌲','소나무 꽃가루'],oak:['🌳','참나무 꽃가루'],weed:['🌾','잡초 꽃가루']};
   const chips=Object.keys(NM).filter(k=>LI[k]!=null).map(k=>{const lv=idxLv(k,LI[k]);return `<span class="ix ${lv[0]}">${NM[k][0]} ${NM[k][1]} <b>${lv[1]}</b></span>`}).join('');
   if(chips)h+=`<div class="lc wide ixs">${chips}</div>`;
+  const SH=(P&&!P.legacy&&P.sh)||{};
+  for(const [kind,ic,nm] of [['cold','🏠','한파쉼터'],['heat','🏠','무더위쉼터']]){
+    const L=SH[kind];if(!L||!L.length)continue;
+    h+=`<div class="lc wide shel"><span class="li">${ic}</span><div><b>가까운 ${nm}</b>`
+      +L.map(x=>`<a href="https://map.naver.com/p/search/${encodeURIComponent((x[1]||'')+' '+(x[0]||''))}" target="_blank" rel="noopener">${esc(x[0]||'쉼터')} <small>${x[2]}km${x[3]?' · '+esc(x[3]):''}</small></a>`).join('')
+      +`<small>시설 사정에 따라 운영이 다를 수 있어요. 가기 전에 확인하세요.</small></div></div>`;
+  }
   if(o)h+=`<div class="lc wide"><span class="li">👕</span><div><b>오늘 옷차림</b><span>${esc(o.wear)}</span>${o.tips.length?`<small>${esc(o.tips.join(' · '))}</small>`:''}</div></div>`;
   if(L){
     h+=`<div class="lc ${L.laundry[0]}"><span class="li">🧺</span><div><b>${esc(L.laundry[1])}</b><small>${esc(L.laundry[2])}</small></div></div>`;
