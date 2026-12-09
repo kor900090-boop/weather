@@ -17,7 +17,7 @@
   mt       : 산림청 산악기상 (전국 산악 관측소)                      -> data/mt.json
 환경변수: KMA_KEY (공공데이터포털 일반 인증키)
 """
-import datetime as dt, json, math, os, sys, threading, time, urllib.parse, urllib.request
+import datetime as dt, json, math, os, re, sys, threading, time, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 KST = dt.timezone(dt.timedelta(hours=9))
@@ -893,11 +893,12 @@ def mode_road():
                 if key in seen:
                     continue
                 seen.add(key)
+                v = lambda x: (lambda y: None if y is None or y <= -90 else y)(fnum(it.get(x)))   # -99 = 값 없음
+                wx = re.sub(r'\(.*?\)', '', (it.get('weatherContents') or '')).strip()
                 rows.append([(it.get('unitName') or '').strip(), (it.get('routeName') or '').strip(),
                              'S' if it.get('updownTypeCode') == 'S' else 'E', round(lat, 4), round(lon, 4),
-                             (it.get('weatherContents') or '').strip(), fnum(it.get('tempValue')), fnum(it.get('sensoryTemp')),
-                             fnum(it.get('rainfallValue')), fnum(it.get('rainfallstrengthValue')), fnum(it.get('snowValue')),
-                             fnum(it.get('humidityValue')), fnum(it.get('windValue')), (it.get('windContents') or '').strip()])
+                             wx, v('tempValue'), v('sensoryTemp'), v('rainfallValue'), v('rainfallstrengthValue'), v('snowValue'),
+                             v('humidityValue'), v('windValue'), ''])
             total = int(fnum(j.get('count')) or len(lst))
             if page * 999 >= total:
                 break

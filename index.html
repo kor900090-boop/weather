@@ -1284,7 +1284,8 @@ async function showRoad(){
   box.innerHTML='<p class="sub">불러오는 중…</p>';
   let R=null;try{R=await getData('road.json',true)}catch(e){}
   if(!R||!R.list||!R.list.length){box.innerHTML='<p class="sub">고속도로 날씨 자료를 아직 받지 못했어요.</p>';return}
-  const L=R.list.map(r=>({name:r[0],route:r[1],lat:r[3],lon:r[4],wx:r[5],t:r[6],st:r[7],rain:r[8],rs:r[9],snow:r[10],hum:r[11],wind:r[12],wd:r[13]}))
+  const ok=x=>x==null||x<=-90?null:x;   /* -99 = 값 없음 */
+  const L=R.list.map(r=>({name:r[0],route:r[1],lat:r[3],lon:r[4],wx:String(r[5]||'').replace(/\(.*?\)/g,'').trim(),t:ok(r[6]),st:ok(r[7]),rain:ok(r[8]),rs:ok(r[9]),snow:ok(r[10]),hum:ok(r[11]),wind:ok(r[12])}))
     .map(r=>({...r,km:dist(place,r)})).filter(r=>r.km<=100).sort((a,b)=>a.km-b.km).slice(0,6);
   if(!L.length){box.innerHTML='<p class="sub">100km 안에 고속도로 휴게소가 없어요.</p>';return}
   const ice=r=>r.t!=null&&r.t<=2&&((r.rain||0)>0||(r.snow||0)>0||(r.hum!=null&&r.hum>=90&&r.t<=0));
