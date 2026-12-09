@@ -1183,9 +1183,18 @@ def _hub_ps(t):
     """t 시각 전국 관측소 해면기압 {관측소번호: hPa}"""
     global calls
     url = HUB_SFC + '?' + urllib.parse.urlencode(dict(tm=t.strftime('%Y%m%d%H00'), stn=0, help=0, authKey=HUB_KEY))
-    calls += 1
-    with urllib.request.urlopen(url, timeout=40) as r:
-        text = r.read().decode('euc-kr', 'replace')
+    text = ''
+    for tries in range(3):   # API허브는 해외(GitHub)에서 느릴 때가 있어 넉넉히 기다리고 다시 시도한다
+        calls += 1
+        try:
+            with urllib.request.urlopen(url, timeout=120) as r:
+                text = r.read().decode('euc-kr', 'replace')
+            break
+        except Exception as e:
+            if getattr(e, 'code', None) in (401, 403) or tries == 2:
+                raise
+            print(f'  기압 {t:%H}시: 다시 시도 ({type(e).__name__})')
+            time.sleep(10)
     out = {}
     for ln in text.splitlines():
         if not ln or ln.startswith('#'):
