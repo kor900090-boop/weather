@@ -280,6 +280,8 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
   <h3>자료</h3>
   <div class="src"><span class="pill" id="srcpill">자료 확인 중…</span><span id="srctext"></span></div>
   <p class="sub2">오늘 날씨를 백 년 넘는 기상청 기록과 견주어 봅니다.</p>
+  <h3>출퇴근 시간</h3>
+  <div class="cmt"><label>출근 <select id="cmA" aria-label="출근 시각"></select></label><label>퇴근 <select id="cmB" aria-label="퇴근 시각"></select></label><label class="cmoff"><input type="checkbox" id="cmOn"> 출퇴근 날씨 보기</label></div>
   <h3>데이터 사용량</h3>
   <p class="alinfo" id="dataInfo">계산 중…</p>
   <p class="legal"><a href="privacy.html">개인정보처리방침</a></p>
@@ -386,6 +388,21 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
 <section class="band wkband"><div class="wrap">
   <h2><span id="wtitle">앞으로 10일</span></h2><p class="sub" id="wsub">주간 예보를 불러오는 중이에요.</p>
   <div class="wk" id="week" aria-label="주간 예보"></div>
+</div></section>
+
+<section class="band monthband" id="monthSec" hidden><div class="wrap">
+  <h2 id="mtitle">이번 달 성적표</h2><p class="sub" id="msub"></p>
+  <div class="mrep" id="mrep"></div>
+  <div class="mbars" id="mbars" aria-hidden="true"></div>
+</div></section>
+
+<section class="band diaryband" id="diarySec"><div class="wrap">
+  <h2>오늘의 하늘 일기</h2><p class="sub">한 줄 남기면 오늘 날씨와 함께 이 휴대폰에만 저장돼요</p>
+  <div class="dmood" id="dmood" role="group" aria-label="오늘 기분">
+    <button type="button" data-m="😊">😊</button><button type="button" data-m="🙂">🙂</button><button type="button" data-m="😐">😐</button><button type="button" data-m="😢">😢</button><button type="button" data-m="😫">😫</button>
+  </div>
+  <div class="dline"><input id="dtext" maxlength="80" placeholder="예) 첫눈 보고 산책했어요" aria-label="오늘의 한 줄"><button type="button" id="dsave">저장</button></div>
+  <div class="dpast" id="dpast"></div>
 </div></section>
 
 <section class="band roadband"><div class="wrap">
@@ -553,6 +570,35 @@ tr.me td{background:color-mix(in srgb,var(--hot) 10%,transparent)}
 .life .sun .moon{flex:none;width:30px;height:30px}
 
 .life .press{border-color:#c9b6ef;background:#f6f1ff}.life .press b{color:#5b3fa0}
+
+/* 내일·출퇴근 카드 */
+.life .tmr b{color:#1f5f99}
+.life .cmtc div span{display:block}
+/* 이번 달 성적표 */
+.monthband h2{font-size:22px}
+.mrep{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.mrep .mc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column}
+.mrep .mc span{font-size:13px;color:var(--mute)}.mrep .mc b{font-size:17px}.mrep .mc b.hot{color:#c0392b}.mrep .mc b.cold{color:#1f5f99}
+.mrep .mc small{font-size:12px;color:var(--mute);font-weight:500}
+.mbars{display:flex;align-items:center;gap:2px;height:96px;margin-top:10px;flex-wrap:wrap;position:relative;padding-bottom:18px}
+.mbars i{flex:1;min-width:4px;border-radius:2px;align-self:flex-end}
+.mbars i.up{background:#e4795f}.mbars i.dn{background:#5b8fd1}
+.mbars small{position:absolute;bottom:0;left:0;font-size:12px;color:var(--mute)}
+/* 하늘 일기 */
+.diaryband h2{font-size:22px}
+.dmood{display:flex;gap:6px;margin:8px 0}
+.dmood button{font-size:24px;width:46px;height:46px;border-radius:50%;background:#fff;border:1px solid var(--line);padding:0}
+.dmood button.on{border:3px solid #f2b33d;background:#fff8e6}
+.dline{display:flex;gap:6px}
+.dline input{flex:1;min-width:0;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.dline button{flex:none;padding:0 16px;border-radius:10px;background:#2f6fa8;color:#fff;border:0;font-weight:700}
+.dpast{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+.dpast .dp{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:15px}
+.dpast .dp small{display:block;font-size:12px;color:var(--mute)}
+/* 설정: 출퇴근 */
+.drawer .cmt{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:15px}
+.drawer .cmt select{margin-left:4px;padding:6px 8px;border-radius:8px}
+.drawer .cmt .cmoff{flex-basis:100%}
 </style>
 <section class="band"><div class="wrap">
   <h2>연대별 평균</h2>
@@ -851,7 +897,7 @@ async function loadHistory(){
     }
   }
 }
-function loadAll(){renderFavs();loadWarn();loadEqk();loadAir();loadFest();loadToday();loadHistory();loadWeek();loadHours();try{if(window.Android&&Android.setStation)Android.setStation(station().id,station().name)}catch(e){}}
+function loadAll(){renderFavs();renderMonth();loadWarn();loadEqk();loadAir();loadFest();loadToday();loadHistory();loadWeek();loadHours();try{if(window.Android&&Android.setStation)Android.setStation(station().id,station().name)}catch(e){}}
 
 
 
@@ -997,6 +1043,8 @@ function speechText(){
     out.push(a.join(', ')+'이에요.'+(Math.max(AIR.g10??0,AIR.g25??0)>=2?' 밖에 나갈 때 마스크를 챙기세요.':''));
   }
   const ot=outfit();if(ot)out.push(ot.say);
+  if(TMRS)out.push(TMRS.say);
+  if(CMS)out.push(CMS);
   if(SUNT)out.push(SUNT);
   if(PRS)out.push(PRS.say);
   const eqs=eqkSpeech();if(eqs)out.push(eqs);
@@ -1298,7 +1346,30 @@ function lifeScores(){
   else wash=['good','세차하기 좋아요','3일 동안 비 소식이 없어요'];
   return {laundry,wash};
 }
-let lifeRun=0,SUNT='',PRS=null;
+let lifeRun=0,SUNT='',PRS=null,TMRS=null,CMS='';
+/* 내일은 오늘보다: 아침(최저)·낮(최고) 기온 차이 */
+function tomorrowNote(){
+  const t=today,w=(W||[])[1];if(!t||!w||t.tmin==null||w.tmin==null)return null;
+  const dl=w.tmin-t.tmin,dh=(w.tmax!=null&&t.tmax!=null)?w.tmax-t.tmax:null;
+  const part=(d,who)=>Math.abs(d)<2?`${who}은 오늘과 비슷해요`:`${who}은 오늘보다 ${Math.round(Math.abs(d))}° ${d<0?'낮아요':'높아요'}`;
+  const a=part(dl,'내일 아침'),b=dh==null?'':part(dh,'낮 기온');
+  const rain=/비|눈|소나기/.test(w.wf||'')||(w.pop||0)>=60?' 내일은 비나 눈 소식이 있어요.':'';
+  return {text:`${a}${b?'. '+b:''}.${rain}`,say:`${a}${b?'. '+b:''}.${rain}`};
+}
+/* 출퇴근 날씨: 설정한 시각의 시간별 예보. 퇴근 시각이 지났으면 내일 것 */
+function commuteCfg(){const c=store.get('wx:commute')||{};return {a:c.a??8,b:c.b??18,on:c.on!==false}}
+function commuteNote(P){
+  const c=commuteCfg();if(!c.on||!P||!P.f)return null;
+  const now=new Date(),late=now.getHours()>=c.b,H=late?P.f.tmr:P.f.hours;if(!H)return null;
+  const pick=h=>{const x=H[pad(h)+'00'];if(!x||x.tmp==null)return null;const d=x.pty>0?PTY[x.pty]:(SKY[x.sky]||'');return {t:x.tmp,d,pop:x.pop??0,wet:x.pty>0||(x.pop??0)>=60}};
+  const A=(!late&&now.getHours()>c.a)?null:pick(c.a),B=pick(c.b);if(!A&&!B)return null;
+  const day=late?'내일 ':'';
+  const row=(lbl,h,x)=>x?`<span>${lbl} ${h}시 <b>${Math.round(x.t)}°</b> ${esc(x.d)}${x.pop>=30?` <i class="fp">${Math.round(x.pop)}%</i>`:''}</span>`:'';
+  const umb=(A&&A.wet)||(B&&B.wet);
+  const html=`<div class="lc wide cmtc"><span class="li">🚶</span><div><b>${day}출퇴근 날씨</b>${row('출근길',c.a,A)}${row('퇴근길',c.b,B)}${umb?'<small>☂️ 우산 챙기세요</small>':''}</div></div>`;
+  const sp=[A?`${day}출근길 ${c.a}시는 ${Math.round(A.t)}도 ${A.d}`:'',B?`퇴근길 ${c.b}시는 ${Math.round(B.t)}도 ${B.d}`:''].filter(Boolean).join(', ');
+  return {html,say:sp+'이에요.'+(umb?' 우산 챙기세요.':'')};
+}
 /* 해면기압이 12시간에 5hPa, 24시간에 8hPa 넘게 내려가면 알린다 */
 function pressNote(P){
   const r=P&&!P.legacy&&P.pr;if(!r)return null;
@@ -1340,6 +1411,10 @@ async function renderLife(){
   const NM={uv:['☀️','자외선'],air:['🌫️','대기정체'],frz:['🚰','동파 가능'],senta:['🥵','여름 체감온도'],pine:['🌲','소나무 꽃가루'],oak:['🌳','참나무 꽃가루'],weed:['🌾','잡초 꽃가루']};
   const chips=Object.keys(NM).filter(k=>LI[k]!=null).map(k=>{const lv=idxLv(k,LI[k]);return `<span class="ix ${lv[0]}">${NM[k][0]} ${NM[k][1]} <b>${lv[1]}</b></span>`}).join('');
   if(chips)h+=`<div class="lc wide ixs">${chips}</div>`;
+  TMRS=tomorrowNote();
+  const cm=commuteNote(P);CMS=cm?cm.say:'';
+  if(cm)h=cm.html+h;
+  if(TMRS)h=`<div class="lc wide tmr"><span class="li">📅</span><div><b>내일은 오늘보다?</b><span>${esc(TMRS.text)}</span></div></div>`+h;
   PRS=pressNote(P);
   if(PRS)h=`<div class="lc wide press"><span class="li">🌀</span><div><b>기압 변화 주의</b><span>${esc(PRS.text)}</span><small>두통이 잦거나 무릎·관절이 안 좋은 분은 몸 상태를 살피세요. 느끼는 정도는 사람마다 달라요.</small></div></div>`+h;
   const SH=(P&&!P.legacy&&P.sh)||{};
@@ -1355,6 +1430,79 @@ async function renderLife(){
     h+=`<div class="lc ${L.wash[0]}"><span class="li">🚗</span><div><b>${esc(L.wash[1])}</b><small>${esc(L.wash[2])}</small></div></div>`;
   }
   $('#life').innerHTML=h;sec.hidden=!h;
+}
+/* ---------- 이번 달 성적표: 1일~어제 관측을 평년(1991~2020)과 비교 ---------- */
+let monthRun=0;
+async function renderMonth(){
+  const my=++monthRun,sec=$('#monthSec');
+  if(!useKMA()){sec.hidden=true;return}
+  let S=null;try{S=await stnData(station().id)}catch(e){}
+  if(my!==monthRun)return;
+  if(!S||!S.rows){sec.hidden=true;return}
+  const now=new Date(),Y=now.getFullYear(),M=now.getMonth()+1,last=now.getDate()-1;
+  if(last<3){sec.hidden=true;return}
+  const days=[];let pr=0,prN=0,nd=0;
+  for(let d=1;d<=last;d++){
+    const md=pad(M)+pad(d),all=(S.rows[md]||[]).map(toRec);
+    const cur=all.find(r=>r.year===Y),base=all.filter(r=>r.year>=1991&&r.year<=2020);
+    if(base.length<10)continue;
+    const nMean=avg(base.map(r=>({v:r.tmean??((r.tmax!=null&&r.tmin!=null)?(r.tmax+r.tmin)/2:null)})),'v');
+    prN+=avg(base,'prcp')||0;
+    if(!cur)continue;
+    const m=cur.tmean??((cur.tmax!=null&&cur.tmin!=null)?(cur.tmax+cur.tmin)/2:null);
+    if(m==null||nMean==null)continue;
+    days.push({d,dif:m-nMean,tmin:cur.tmin,tmax:cur.tmax});pr+=cur.prcp||0;nd++;
+  }
+  if(nd<3){sec.hidden=true;return}
+  const dif=days.reduce((a,x)=>a+x.dif,0)/nd,cold=days.reduce((a,x)=>x.tmin!=null&&(a==null||x.tmin<a.tmin)?x:a,null),hot=days.reduce((a,x)=>x.tmax!=null&&(a==null||x.tmax>a.tmax)?x:a,null);
+  const pct=prN>0.5?Math.round(pr/prN*100):null;
+  $('#mtitle').textContent=`${M}월 성적표`;
+  $('#msub').textContent=`${M}월 1일~${last}일 · ${station().name} · 평년(1991~2020)과 비교`;
+  const grade=Math.abs(dif)<0.5?'평년과 비슷':dif>0?`평년보다 ${dif.toFixed(1)}° 따뜻`:`평년보다 ${Math.abs(dif).toFixed(1)}° 추움`;
+  $('#mrep').innerHTML=`<div class="mc"><span>기온</span><b class="${dif>=0.5?'hot':dif<=-0.5?'cold':''}">${grade}</b></div>`
+    +`<div class="mc"><span>비·눈</span><b>${f1(pr)}mm${pct!=null?` <small>(평년의 ${pct}%)</small>`:''}</b></div>`
+    +(cold?`<div class="mc"><span>가장 추운 날</span><b>${M}/${cold.d} ${f1(cold.tmin)}°</b></div>`:'')
+    +(hot?`<div class="mc"><span>가장 따뜻한 날</span><b>${M}/${hot.d} ${f1(hot.tmax)}°</b></div>`:'');
+  const mx=Math.max(3,...days.map(x=>Math.abs(x.dif)));
+  $('#mbars').innerHTML=days.map(x=>`<i class="${x.dif>=0?'up':'dn'}" style="height:${Math.max(4,Math.abs(x.dif)/mx*44)}px" title="${M}/${x.d} ${x.dif>=0?'+':''}${x.dif.toFixed(1)}°"></i>`).join('')
+    +'<small>막대: 날마다 평년보다 따뜻(빨강)·추움(파랑)</small>';
+  sec.hidden=false;
+}
+
+/* ---------- 오늘의 하늘 일기 (이 휴대폰에만 저장) ---------- */
+let dMood='';
+function diaryAll(){return store.get('wx:diary')||{}}
+function renderDiary(){
+  const D=diaryAll(),T=ymd8(new Date()),e=D[T];
+  if(e){$('#dtext').value=e.t||'';dMood=e.m||''}
+  $('#dmood').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===dMood));
+  const md=T.slice(4),past=Object.keys(D).filter(k=>k!==T&&k.slice(4)===md).sort().reverse();
+  const recent=Object.keys(D).filter(k=>k!==T&&!past.includes(k)).sort().reverse().slice(0,3);
+  const line=(k,lbl)=>{const x=D[k],w=x.w||{};return `<div class="dp"><b>${lbl}</b> ${esc(x.m||'')} ${esc(x.t||'')}<small>${esc(w.place||'')} ${esc(w.desc||'')}${w.tmax!=null?` ${Math.round(w.tmax)}°/${Math.round(w.tmin)}°`:''}</small></div>`};
+  $('#dpast').innerHTML=past.map(k=>line(k,`${+T.slice(0,4)-+k.slice(0,4)}년 전 오늘`)).join('')+recent.map(k=>line(k,`${+k.slice(4,6)}/${+k.slice(6)}`)).join('');
+}
+function saveDiary(){
+  const t=$('#dtext').value.trim();const D=diaryAll(),T=ymd8(new Date());
+  if(!t&&!dMood){delete D[T]}else{
+    D[T]={t,m:dMood,w:{place:plainName(place.name),desc:today?today.desc:'',tmax:today?today.tmax:null,tmin:today?today.tmin:null}};
+  }
+  store.set('wx:diary',D);
+  const b=$('#dsave');b.textContent='저장됨 ✓';setTimeout(()=>b.textContent='저장',1500);
+  renderDiary();
+}
+$('#dmood').querySelectorAll('button').forEach(b=>b.onclick=()=>{dMood=dMood===b.dataset.m?'':b.dataset.m;renderDiary();saveDiary()});
+$('#dsave').onclick=saveDiary;
+$('#dtext').addEventListener('keydown',e=>{if(e.key==='Enter')saveDiary()});
+renderDiary();
+
+/* ---------- 출퇴근 시간 설정 ---------- */
+{
+  const c=commuteCfg(),A=$('#cmA'),B=$('#cmB');
+  for(let h=5;h<=11;h++)A.add(new Option(h+'시',h));
+  for(let h=15;h<=23;h++)B.add(new Option(h+'시',h));
+  A.value=c.a;B.value=c.b;$('#cmOn').checked=c.on;
+  const save=()=>{store.set('wx:commute',{a:+A.value,b:+B.value,on:$('#cmOn').checked});renderLife()};
+  A.onchange=save;B.onchange=save;$('#cmOn').onchange=save;
 }
 /* ---------- 고속도로 휴게소 날씨 (한국도로공사, 누를 때만 받는다) ---------- */
 async function showRoad(){
