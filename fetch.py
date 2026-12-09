@@ -84,6 +84,51 @@ def save(name, obj):
     with open(tmp, 'w', encoding='utf-8') as f:
         json.dump(obj, f, ensure_ascii=False, separators=(',', ':'))
     os.replace(tmp, p)
+    base = os.path.basename(name)
+    if name.startswith('stn/') and '_' not in base and isinstance(obj, dict) and 'rows' in obj:
+        _split_stn(name, obj)
+
+
+def _write_if_changed(name, obj):
+    p = os.path.join(ROOT, name)
+    text = json.dumps(obj, ensure_ascii=False, separators=(',', ':'))
+    try:
+        if open(p, encoding='utf-8').read() == text:
+            return
+    except OSError:
+        pass
+    with open(p, 'w', encoding='utf-8') as f:
+        f.write(text)
+
+
+def _split_stn(name, obj):
+    """관측소 기록을 둘로 나눈다: 지난해까지(거의 안 바뀜, 휴대폰이 한 번 받아 두고 다시 씀) + 올해(매일 한 줄씩 늘어남, 작음)"""
+    y = now_kst().year
+    old, new = {}, {}
+    for md, lst in (obj.get('rows') or {}).items():
+        o = [r for r in lst if r[0] < y]
+        n = [r for r in lst if r[0] >= y]
+        if o:
+            old[md] = o
+        if n:
+            new[md] = n
+    meta = {k: v for k, v in obj.items() if k != 'rows'}
+    stem = name[:-5]
+    _write_if_changed(stem + '_old.json', dict(meta, y=y, rows=old))
+    _write_if_changed(stem + '_new.json', dict(meta, y=y, rows=new))
+
+
+def mode_split():
+    """이미 있는 관측소 기록 파일을 모두 나눈다 (처음 한 번)"""
+    d = os.path.join(ROOT, 'stn')
+    n = 0
+    for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+        if f.endswith('.json') and '_' not in f:
+            obj = load('stn/' + f)
+            if obj and 'rows' in obj:
+                _split_stn('stn/' + f, obj)
+                n += 1
+    print(f'관측소 기록 나누기: {n}곳')
 
 
 def load(name, default=None):
@@ -1342,7 +1387,7 @@ def main():
     modes = sys.argv[1:] or ['now']
     if 'all' in modes:
         modes = ['now', 'fcst', 'backfill', 'daily', 'mid']
-    fns = dict(now=mode_now, fcst=mode_fcst, backfill=mode_backfill, daily=mode_daily, mid=mode_mid, air=mode_air, fest=mode_fest, warn=mode_warn, eqk=mode_eqk, road=mode_road, sun=mode_sun, life=mode_life, mt=mode_mt, press=mode_press,
+    fns = dict(now=mode_now, fcst=mode_fcst, backfill=mode_backfill, daily=mode_daily, mid=mode_mid, air=mode_air, fest=mode_fest, warn=mode_warn, eqk=mode_eqk, road=mode_road, sun=mode_sun, life=mode_life, mt=mode_mt, press=mode_press, split=mode_split,
                shelter=lambda: mode_shelter(force=sys.argv[1:] == ['shelter']))
     for m in modes:
         if stop_reason:

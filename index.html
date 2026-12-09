@@ -655,7 +655,21 @@ async function getData0(name,v){
 const stnCache={};
 /* 과거 기록은 하루에 한 번(오전 10시쯤) 바뀐다: 날짜 + 오전11시 전/후로만 새로 받는다 */
 const histVer=()=>{const n=new Date();return ymd8(n)+(n.getHours()>=11?'b':'a')};
-function stnData(id){if(!stnCache[id]||stnCache[id].ver!==histVer()){const v=histVer();stnCache[id]=getData(`stn/${id}.json`,false,v);stnCache[id].ver=v}
+/* 관측소 기록: 지난해까지(_old, 1년에 한 번 바뀜 → 휴대폰에 받아 둔 것을 다시 씀) + 올해(_new, 작음)를 합친다.
+   나뉜 파일이 아직 없으면 예전 통째 파일을 받는다 */
+async function stnLoad(id,v){
+  try{
+    const y=new Date().getFullYear();
+    const [O,N]=await Promise.all([getData(`stn/${id}_old.json`,false,'y'+y),getData(`stn/${id}_new.json`,false,v)]);
+    if(O&&N&&O.rows&&N.rows){
+      const rows={};for(const k in O.rows)rows[k]=O.rows[k].slice();
+      for(const k in N.rows)rows[k]=(rows[k]||[]).concat(N.rows[k]);
+      return {...N,first:O.first||N.first,rows};
+    }
+  }catch(e){}
+  return getData(`stn/${id}.json`,false,v);
+}
+function stnData(id){if(!stnCache[id]||stnCache[id].ver!==histVer()){const v=histVer();stnCache[id]=stnLoad(id,v);stnCache[id].ver=v}
   return stnCache[id].catch(e=>{delete stnCache[id];throw e})}
 const toRec=a=>({year:a[0],tmax:a[1],tmin:a[2],tmean:a[3],prcp:a[4],snow:a[5],wind:a[6]});
 let GRID=null;const placeKey=()=>place.name+'|'+place.lat+'|'+place.lon;
