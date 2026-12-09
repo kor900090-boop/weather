@@ -57,7 +57,25 @@ button,input,select{font:inherit;font-size:16px;color:var(--ink)}button{min-heig
 .drawer{position:fixed;inset:0;z-index:50;overflow-y:auto;overscroll-behavior:contain;padding:0 18px 48px;color:#f5eedc;background:var(--head);display:none}
 .drawer.open{display:block;animation:pgin .14s ease-out}
 @keyframes pgin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.drawer.mode-s .pg-c,.drawer.mode-c .pg-s{display:none}
+.drawer .pg-s,.drawer .pg-c,.drawer .pg-d{display:none}.drawer.mode-s .pg-s,.drawer.mode-c .pg-c,.drawer.mode-d .pg-d{display:block}
+.calnav{display:flex;align-items:center;justify-content:space-between;margin:14px 0 4px;color:var(--ink)}
+.calnav b{font-size:20px}
+.calnav button{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:16px}
+.calnav button:disabled{opacity:.3}
+.calsum{font-size:14px;color:var(--mute);margin:2px 0 10px;min-height:20px;text-align:center}
+.calw,.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.calw span{text-align:center;font-size:12px;color:var(--mute);padding:2px 0}
+.calw span:first-child{color:#c0392b}.calw span:last-child{color:#1f5f99}
+.calg button,.calg i{height:52px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;min-height:0;font-style:normal;box-sizing:border-box}
+.calg button{background:#fff;border:1px solid var(--line);color:var(--mute);font-size:12px;line-height:1}
+.calg button.has{background:#fff8e6;border-color:#f2b33d88;color:var(--ink)}
+.calg button.today{border:2px solid #2f6fa8}
+.calg button.sel{background:#f2b33d;border:2px solid #d9900f;color:#1f1b16;font-weight:700}
+.calg button em{font-style:normal;font-size:20px;line-height:1}
+.calg button:disabled{opacity:.55}
+.caldet{margin-top:14px;background:#fff;border:1px solid var(--line);color:var(--ink);border-radius:14px;padding:14px 16px;min-height:60px}
+.caldet b{font-size:16px}.caldet p{margin:6px 0 4px;font-size:17px;white-space:pre-wrap}
+.caldet small{color:var(--mute);font-size:13px}
 .drawer .dhead{position:sticky;top:0;z-index:2;background:var(--head);margin:0 -18px 4px;padding:max(10px,env(safe-area-inset-top)) 12px 10px;justify-content:flex-start;gap:6px;border-bottom:1px solid #f5eedc22}
 .apppad .drawer .dhead{padding-top:30px}
 .drawer .dclose{width:44px;height:44px;min-height:44px;padding:0;border:0;font-size:24px;line-height:1;background:transparent}
@@ -286,6 +304,13 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
   <p class="alinfo" id="dataInfo">계산 중…</p>
   <p class="legal"><a href="privacy.html">개인정보처리방침</a></p>
   </div>
+  <div class="pg-d">
+  <div class="calnav"><button type="button" id="calPrev" aria-label="이전 달">◀</button><b id="calTitle"></b><button type="button" id="calNext" aria-label="다음 달">▶</button></div>
+  <p class="calsum" id="calSum"></p>
+  <div class="calw" aria-hidden="true"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+  <div class="calg" id="calGrid"></div>
+  <div class="caldet" id="calDet"></div>
+  </div>
 </aside>
 
 <style>
@@ -391,7 +416,9 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
 </div></section>
 
 <section class="band monthband" id="monthSec" hidden><div class="wrap">
-  <h2 id="mtitle">이번 달 성적표</h2><p class="sub" id="msub"></p>
+  <div class="mhead"><h2 id="mtitle">이번 달 성적표</h2>
+    <div class="mtab" role="tablist"><button type="button" data-m="m" role="tab">이번 달</button><button type="button" data-m="y" role="tab">올해</button></div></div>
+  <p class="sub" id="msub"></p>
   <div class="mrep" id="mrep"></div>
   <div class="mbars" id="mbars" aria-hidden="true"></div>
 </div></section>
@@ -403,6 +430,7 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
   </div>
   <div class="dline"><input id="dtext" maxlength="80" placeholder="예) 첫눈 보고 산책했어요" aria-label="오늘의 한 줄"><button type="button" id="dsave">저장</button></div>
   <div class="dpast" id="dpast"></div>
+  <button type="button" class="moreb" id="dcal" style="margin-top:10px">📅 일기 모아보기 <span>달력 ›</span></button>
 </div></section>
 
 <section class="band roadband"><div class="wrap">
@@ -576,6 +604,18 @@ tr.me td{background:color-mix(in srgb,var(--hot) 10%,transparent)}
 .life .cmtc div span{display:block}
 /* 이번 달 성적표 */
 .monthband h2{font-size:22px}
+.mhead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.mtab{display:flex;background:#eef2f7;border-radius:999px;padding:3px}
+.mtab button{border:0;background:none;font:inherit;font-size:14px;padding:6px 14px;border-radius:999px;color:var(--mute);cursor:pointer}
+.mtab button.on{background:#fff;color:inherit;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.mtab button[hidden]{display:none}
+.mrep .mc.wide{grid-column:1/-1}
+.ybars{display:flex;align-items:flex-end;gap:4px;height:110px;margin-top:10px;padding-bottom:36px;position:relative}
+.ybars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;position:relative}
+.ybars div i{width:100%;border-radius:3px}
+.ybars div i.up{background:#e4795f}.ybars div i.dn{background:#5b8fd1}.ybars div i.no{background:#e3e8ef}
+.ybars div em{position:absolute;bottom:-18px;font-style:normal;font-size:12px;color:var(--mute)}
+.ybars>small{position:absolute;bottom:0;left:0;font-size:12px;color:var(--mute)}
 .mrep{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .mrep .mc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column}
 .mrep .mc span{font-size:13px;color:var(--mute)}.mrep .mc b{font-size:17px}.mrep .mc b.hot{color:#c0392b}.mrep .mc b.cold{color:#1f5f99}
@@ -589,6 +629,7 @@ tr.me td{background:color-mix(in srgb,var(--hot) 10%,transparent)}
 .dmood{display:flex;gap:6px;margin:8px 0}
 .dmood button{font-size:24px;width:46px;height:46px;border-radius:50%;background:#fff;border:1px solid var(--line);padding:0}
 .dmood button.on{border:3px solid #f2b33d;background:#fff8e6}
+#dsave.dirty{box-shadow:0 0 0 3px #f2b33d}
 .dline{display:flex;gap:6px}
 .dline input{flex:1;min-width:0;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink)}
 .dline button{flex:none;padding:0 16px;border-radius:10px;background:#2f6fa8;color:#fff;border:0;font-weight:700}
@@ -1431,50 +1472,132 @@ async function renderLife(){
   }
   $('#life').innerHTML=h;sec.hidden=!h;
 }
-/* ---------- 이번 달 성적표: 1일~어제 관측을 평년(1991~2020)과 비교 ---------- */
-let monthRun=0;
+/* ---------- 성적표: [이번 달] 1일~어제 / [올해] 1월 1일~어제를 평년(1991~2020)과 비교 ---------- */
+let monthRun=0,MREP=null,mMode=null;
+const tMean=r=>r.tmean??((r.tmax!=null&&r.tmin!=null)?(r.tmax+r.tmin)/2:null);
+function monthRep(S,Y,M,last){
+  if(last<3)return null;
+  const days=[];let pr=0,prN=0,nd=0;
+  for(let d=1;d<=last;d++){
+    const md=pad(M)+pad(d),all=(S.rows[md]||[]).map(toRec);
+    const cur=all.find(r=>r.year===Y),base=all.filter(r=>r.year>=1991&&r.year<=2020);
+    if(base.length<10)continue;
+    const nMean=avg(base.map(r=>({v:tMean(r)})),'v');
+    prN+=avg(base,'prcp')||0;
+    if(!cur)continue;
+    const m=tMean(cur);
+    if(m==null||nMean==null)continue;
+    days.push({d,dif:m-nMean,tmin:cur.tmin,tmax:cur.tmax});pr+=cur.prcp||0;nd++;
+  }
+  if(nd<3)return null;
+  return {M,last,days,nd,pr,prN,dif:days.reduce((a,x)=>a+x.dif,0)/nd,
+    cold:days.reduce((a,x)=>x.tmin!=null&&(a==null||x.tmin<a.tmin)?x:a,null),
+    hot:days.reduce((a,x)=>x.tmax!=null&&(a==null||x.tmax>a.tmax)?x:a,null)};
+}
+/* 한 해(1월 1일~end): 평년 차이, 몇 번째로 따뜻한 해인지, 비, 폭염·열대야·영하 날수, 달마다 평년 차이 */
+function yearRep(S,Y,end){
+  const mons=Array.from({length:12},()=>({s:0,n:0})),ysum={},ycnt={},bc={};
+  let nd=0,difS=0,pr=0,prN=0,heat=0,trop=0,frost=0,hot=null,cold=null,mdN=0;
+  for(let dt=new Date(Y,0,1);dt<=end;dt.setDate(dt.getDate()+1)){
+    const M=dt.getMonth()+1,d=dt.getDate(),md=pad(M)+pad(d),all=(S.rows[md]||[]).map(toRec);
+    const cur=all.find(r=>r.year===Y);
+    const base=all.filter(r=>r.year>=1991&&r.year<=2020);
+    mdN++;
+    for(const r of all){const m=tMean(r);if(m!=null&&r.year!==Y){ysum[r.year]=(ysum[r.year]||0)+m;ycnt[r.year]=(ycnt[r.year]||0)+1}}
+    for(const r of base){const c=bc[r.year]||(bc[r.year]={h:0,t:0,f:0});if(r.tmax!=null&&r.tmax>=33)c.h++;if(r.tmin!=null&&r.tmin>=25)c.t++;if(r.tmin!=null&&r.tmin<0)c.f++}
+    if(base.length>=10)prN+=avg(base,'prcp')||0;
+    if(!cur)continue;
+    pr+=cur.prcp||0;
+    if(cur.tmax!=null&&cur.tmax>=33)heat++;
+    if(cur.tmin!=null&&cur.tmin>=25)trop++;
+    if(cur.tmin!=null&&cur.tmin<0)frost++;
+    if(cur.tmax!=null&&(!hot||cur.tmax>hot.v))hot={v:cur.tmax,M,d};
+    if(cur.tmin!=null&&(!cold||cur.tmin<cold.v))cold={v:cur.tmin,M,d};
+    const m=tMean(cur);if(m==null)continue;
+    ysum[Y]=(ysum[Y]||0)+m;ycnt[Y]=(ycnt[Y]||0)+1;
+    if(base.length<10)continue;
+    const nMean=avg(base.map(r=>({v:tMean(r)})),'v');if(nMean==null)continue;
+    difS+=m-nMean;nd++;mons[M-1].s+=m-nMean;mons[M-1].n++;
+  }
+  if(nd<20)return null;
+  /* 같은 기간 자료가 90% 넘게 있는 해끼리만 순위를 매긴다 */
+  const need=ycnt[Y]*0.9,yrs=Object.keys(ysum).map(Number).filter(y=>ycnt[y]>=need).map(y=>({y,v:ysum[y]/ycnt[y]}));
+  yrs.sort((a,b)=>b.v-a.v);
+  const rank=yrs.findIndex(x=>x.y===Y)+1,first=Math.min(...yrs.map(x=>x.y));
+  const bn=Object.values(bc),nb=k=>bn.length>=20?Math.round(bn.reduce((a,c)=>a+c[k],0)/bn.length):null;
+  return {Y,end,dif:difS/nd,pr,prN,heat,trop,frost,hot,cold,rank,total:yrs.length,first,
+    nHeat:nb('h'),nTrop:nb('t'),nFrost:nb('f'),mons:mons.map(x=>x.n>=5?x.s/x.n:null)};
+}
 async function renderMonth(){
   const my=++monthRun,sec=$('#monthSec');
   if(!useKMA()){sec.hidden=true;return}
   let S=null;try{S=await stnData(station().id)}catch(e){}
   if(my!==monthRun)return;
   if(!S||!S.rows){sec.hidden=true;return}
-  const now=new Date(),Y=now.getFullYear(),M=now.getMonth()+1,last=now.getDate()-1;
-  if(last<3){sec.hidden=true;return}
-  const days=[];let pr=0,prN=0,nd=0;
-  for(let d=1;d<=last;d++){
-    const md=pad(M)+pad(d),all=(S.rows[md]||[]).map(toRec);
-    const cur=all.find(r=>r.year===Y),base=all.filter(r=>r.year>=1991&&r.year<=2020);
-    if(base.length<10)continue;
-    const nMean=avg(base.map(r=>({v:r.tmean??((r.tmax!=null&&r.tmin!=null)?(r.tmax+r.tmin)/2:null)})),'v');
-    prN+=avg(base,'prcp')||0;
-    if(!cur)continue;
-    const m=cur.tmean??((cur.tmax!=null&&cur.tmin!=null)?(cur.tmax+cur.tmin)/2:null);
-    if(m==null||nMean==null)continue;
-    days.push({d,dif:m-nMean,tmin:cur.tmin,tmax:cur.tmax});pr+=cur.prcp||0;nd++;
-  }
-  if(nd<3){sec.hidden=true;return}
-  const dif=days.reduce((a,x)=>a+x.dif,0)/nd,cold=days.reduce((a,x)=>x.tmin!=null&&(a==null||x.tmin<a.tmin)?x:a,null),hot=days.reduce((a,x)=>x.tmax!=null&&(a==null||x.tmax>a.tmax)?x:a,null);
-  const pct=prN>0.5?Math.round(pr/prN*100):null;
-  $('#mtitle').textContent=`${M}월 성적표`;
-  $('#msub').textContent=`${M}월 1일~${last}일 · ${station().name} · 평년(1991~2020)과 비교`;
-  const grade=Math.abs(dif)<0.5?'평년과 비슷':dif>0?`평년보다 ${dif.toFixed(1)}° 따뜻`:`평년보다 ${Math.abs(dif).toFixed(1)}° 추움`;
-  $('#mrep').innerHTML=`<div class="mc"><span>기온</span><b class="${dif>=0.5?'hot':dif<=-0.5?'cold':''}">${grade}</b></div>`
-    +`<div class="mc"><span>비·눈</span><b>${f1(pr)}mm${pct!=null?` <small>(평년의 ${pct}%)</small>`:''}</b></div>`
-    +(cold?`<div class="mc"><span>가장 추운 날</span><b>${M}/${cold.d} ${f1(cold.tmin)}°</b></div>`:'')
-    +(hot?`<div class="mc"><span>가장 따뜻한 날</span><b>${M}/${hot.d} ${f1(hot.tmax)}°</b></div>`:'');
-  const mx=Math.max(3,...days.map(x=>Math.abs(x.dif)));
-  $('#mbars').innerHTML=days.map(x=>`<i class="${x.dif>=0?'up':'dn'}" style="height:${Math.max(4,Math.abs(x.dif)/mx*44)}px" title="${M}/${x.d} ${x.dif>=0?'+':''}${x.dif.toFixed(1)}°"></i>`).join('')
-    +'<small>막대: 날마다 평년보다 따뜻(빨강)·추움(파랑)</small>';
-  sec.hidden=false;
+  const now=new Date(),Y=now.getFullYear(),M=now.getMonth()+1,yd=new Date(Y,M-1,now.getDate()-1);
+  const m=monthRep(S,Y,M,now.getDate()-1);
+  /* 1월 한 달 동안은 [올해] 자리에 지난해 결산을 보여 준다 */
+  const yr=M===1?yearRep(S,Y-1,new Date(Y-1,11,31)):yearRep(S,Y,yd);
+  MREP={m,y:yr};
+  if(!m&&!yr){sec.hidden=true;return}
+  const tb=$('#monthSec .mtab');
+  tb.querySelector('[data-m=y]').textContent=yr&&yr.Y!==Y?`${yr.Y}년`:'올해';
+  tb.hidden=!(m&&yr);
+  /* 연말(12월 15일~)·1월에는 한 해 결산을 먼저 보여 준다 */
+  const auto=(M===12&&now.getDate()>=15)||M===1?'y':'m';
+  let mode=mMode||auto;if(mode==='m'&&!m)mode='y';if(mode==='y'&&!yr)mode='m';
+  paintRep(mode);sec.hidden=false;
 }
+function paintRep(mode){
+  if(!MREP)return;
+  document.querySelectorAll('#monthSec .mtab button').forEach(b=>{const on=b.dataset.m===mode;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
+  const cls=d=>d>=0.5?'hot':d<=-0.5?'cold':'',grade=d=>Math.abs(d)<0.5?'평년과 비슷':d>0?`평년보다 ${d.toFixed(1)}° 따뜻`:`평년보다 ${Math.abs(d).toFixed(1)}° 추움`;
+  const pctOf=(a,b)=>b>0.5?Math.round(a/b*100):null;
+  if(mode==='m'){
+    const R=MREP.m,M=R.M,pct=pctOf(R.pr,R.prN);
+    $('#mtitle').textContent=`${M}월 성적표`;
+    $('#msub').textContent=`${M}월 1일~${R.last}일 · ${station().name} · 평년(1991~2020)과 비교`;
+    $('#mrep').innerHTML=`<div class="mc"><span>기온</span><b class="${cls(R.dif)}">${grade(R.dif)}</b></div>`
+      +`<div class="mc"><span>비·눈</span><b>${f1(R.pr)}mm${pct!=null?` <small>(평년의 ${pct}%)</small>`:''}</b></div>`
+      +(R.cold?`<div class="mc"><span>가장 추운 날</span><b>${M}/${R.cold.d} ${f1(R.cold.tmin)}°</b></div>`:'')
+      +(R.hot?`<div class="mc"><span>가장 따뜻한 날</span><b>${M}/${R.hot.d} ${f1(R.hot.tmax)}°</b></div>`:'');
+    const mx=Math.max(3,...R.days.map(x=>Math.abs(x.dif)));
+    const el=$('#mbars');el.className='mbars';
+    el.innerHTML=R.days.map(x=>`<i class="${x.dif>=0?'up':'dn'}" style="height:${Math.max(4,Math.abs(x.dif)/mx*44)}px" title="${M}/${x.d} ${x.dif>=0?'+':''}${x.dif.toFixed(1)}°"></i>`).join('')
+      +'<small>막대: 날마다 평년보다 따뜻(빨강)·추움(파랑)</small>';
+    return;
+  }
+  const R=MREP.y,pct=pctOf(R.pr,R.prN),eM=R.end.getMonth()+1,eD=R.end.getDate(),full=eM===12&&eD===31;
+  $('#mtitle').textContent=`${R.Y}년 성적표`;
+  $('#msub').textContent=`${full?'1년 전체':`1월 1일~${eM}월 ${eD}일`} · ${station().name} · 평년(1991~2020)과 비교`;
+  let rk='';
+  if(R.rank&&R.total>=20){
+    const half=R.rank<=R.total/2,n=half?R.rank:R.total-R.rank+1;
+    rk=`<div class="mc wide"><span>${R.first}년 이래 ${R.total}개 해 가운데</span><b class="${half?'hot':'cold'}">${n===1?'가장':n+'번째로'} ${half?'따뜻한':'추운'} 해</b></div>`;
+  }
+  const nn=v=>v!=null?` <small>(평년 ${v}일)</small>`:'';
+  $('#mrep').innerHTML=`<div class="mc"><span>기온</span><b class="${cls(R.dif)}">${grade(R.dif)}</b></div>`
+    +`<div class="mc"><span>비·눈</span><b>${Math.round(R.pr).toLocaleString()}mm${pct!=null?` <small>(평년의 ${pct}%)</small>`:''}</b></div>`
+    +rk
+    +`<div class="mc"><span>폭염일 (33° 이상)</span><b>${R.heat}일${nn(R.nHeat)}</b></div>`
+    +`<div class="mc"><span>열대야 (25° 이상)</span><b>${R.trop}일${nn(R.nTrop)}</b></div>`
+    +`<div class="mc"><span>영하로 내려간 날</span><b>${R.frost}일${nn(R.nFrost)}</b></div>`
+    +`<div class="mc"><span>가장 더운 날</span><b>${R.hot?`${R.hot.M}/${R.hot.d} ${f1(R.hot.v)}°`:'–'}</b></div>`
+    +(R.cold?`<div class="mc wide"><span>가장 추운 날</span><b>${R.cold.M}/${R.cold.d} ${f1(R.cold.v)}°</b></div>`:'');
+  const mx=Math.max(1.5,...R.mons.filter(v=>v!=null).map(Math.abs));
+  const el=$('#mbars');el.className='ybars';
+  el.innerHTML=R.mons.map((v,i)=>`<div title="${i+1}월 ${v==null?'자료 없음':(v>=0?'+':'')+v.toFixed(1)+'°'}"><i class="${v==null?'no':v>=0?'up':'dn'}" style="height:${v==null?4:Math.max(4,Math.abs(v)/mx*64)}px"></i><em>${i+1}</em></div>`).join('')
+    +'<small>막대: 달마다 평년보다 따뜻(빨강)·추움(파랑)</small>';
+}
+document.addEventListener('click',e=>{const b=e.target.closest('#monthSec .mtab button');if(!b)return;mMode=b.dataset.m;paintRep(mMode)});
 
 /* ---------- 오늘의 하늘 일기 (이 휴대폰에만 저장) ---------- */
 let dMood='';
 function diaryAll(){return store.get('wx:diary')||{}}
-function renderDiary(){
+function renderDiary(load){
   const D=diaryAll(),T=ymd8(new Date()),e=D[T];
-  if(e){$('#dtext').value=e.t||'';dMood=e.m||''}
+  /* 저장된 내용은 처음 열 때만 불러온다 (고르는 중인 표정·글을 덮어쓰지 않게) */
+  if(load){$('#dtext').value=e?e.t||'':'';dMood=e?e.m||'':''}
   $('#dmood').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===dMood));
   const md=T.slice(4),past=Object.keys(D).filter(k=>k!==T&&k.slice(4)===md).sort().reverse();
   const recent=Object.keys(D).filter(k=>k!==T&&!past.includes(k)).sort().reverse().slice(0,3);
@@ -1487,13 +1610,41 @@ function saveDiary(){
     D[T]={t,m:dMood,w:{place:plainName(place.name),desc:today?today.desc:'',tmax:today?today.tmax:null,tmin:today?today.tmin:null}};
   }
   store.set('wx:diary',D);
-  const b=$('#dsave');b.textContent='저장됨 ✓';setTimeout(()=>b.textContent='저장',1500);
+  const b=$('#dsave');b.classList.remove('dirty');b.textContent='저장됨 ✓';setTimeout(()=>b.textContent='저장',1500);
   renderDiary();
 }
-$('#dmood').querySelectorAll('button').forEach(b=>b.onclick=()=>{dMood=dMood===b.dataset.m?'':b.dataset.m;renderDiary();saveDiary()});
+$('#dmood').querySelectorAll('button').forEach(b=>b.onclick=()=>{dMood=dMood===b.dataset.m?'':b.dataset.m;$('#dmood').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.m===dMood));$('#dsave').classList.add('dirty')});
+$('#dtext').addEventListener('input',()=>$('#dsave').classList.add('dirty'));
 $('#dsave').onclick=saveDiary;
+/* ---------- 일기 달력: 쓴 날에 표정이 찍히고, 날짜를 누르면 그날 일기와 날씨 ---------- */
+let calY=0,calM=0,calSel='';
+function openCal(){const n=new Date();calY=n.getFullYear();calM=n.getMonth();calSel='';renderCal()}
+function renderCal(){
+  const D=diaryAll(),n=new Date(),T=ymd8(n),pre=calY+pad(calM+1);
+  const keys=Object.keys(D).filter(k=>k.startsWith(pre)).sort();
+  if(!calSel||!calSel.startsWith(pre))calSel=D[T]&&T.startsWith(pre)?T:(keys[keys.length-1]||'');
+  $('#calTitle').textContent=`${calY}년 ${calM+1}월`;
+  $('#calNext').disabled=calY>n.getFullYear()||(calY===n.getFullYear()&&calM>=n.getMonth());
+  const cnt={};keys.forEach(k=>{const m=D[k].m;if(m)cnt[m]=(cnt[m]||0)+1});
+  $('#calSum').textContent=keys.length?`이 달 일기 ${keys.length}개`+(Object.keys(cnt).length?' · '+Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([m,c])=>`${m} ${c}`).join('  '):''):'이 달에는 쓴 일기가 없어요';
+  const first=new Date(calY,calM,1).getDay(),nd=new Date(calY,calM+1,0).getDate();
+  let h='';for(let i=0;i<first;i++)h+='<i></i>';
+  for(let d=1;d<=nd;d++){const k=pre+pad(d),e=D[k];
+    h+=`<button type="button" data-k="${k}" class="${e?'has':''}${k===T?' today':''}${k===calSel?' sel':''}"${e?'':' disabled'} aria-label="${calM+1}월 ${d}일${e?' 일기 있음':''}">${d}${e?`<em>${esc(e.m||'✎')}</em>`:''}</button>`}
+  $('#calGrid').innerHTML=h;
+  const e=calSel&&D[calSel];
+  if(!e){$('#calDet').innerHTML='<small>표정이 찍힌 날을 누르면 그날 일기를 볼 수 있어요.</small>';return}
+  const dt=new Date(+calSel.slice(0,4),+calSel.slice(4,6)-1,+calSel.slice(6)),w=e.w||{};
+  $('#calDet').innerHTML=`<b>${dt.getMonth()+1}월 ${dt.getDate()}일 (${'일월화수목금토'[dt.getDay()]}) ${esc(e.m||'')}</b>`
+    +`<p>${e.t?esc(e.t):'<small>(글 없이 기분만 남겼어요)</small>'}</p>`
+    +`<small>${esc(w.place||'')} ${esc(w.desc||'')}${w.tmax!=null?` · 최고 ${Math.round(w.tmax)}° / 최저 ${Math.round(w.tmin)}°`:''}</small>`;
+}
+$('#calGrid').onclick=ev=>{const b=ev.target.closest('button[data-k]');if(!b)return;calSel=b.dataset.k;renderCal()};
+$('#calPrev').onclick=()=>{if(--calM<0){calM=11;calY--}renderCal()};
+$('#calNext').onclick=()=>{if(++calM>11){calM=0;calY++}renderCal()};
+$('#dcal').onclick=()=>openMenu('d');
 $('#dtext').addEventListener('keydown',e=>{if(e.key==='Enter')saveDiary()});
-renderDiary();
+renderDiary(true);
 
 /* ---------- 출퇴근 시간 설정 ---------- */
 {
@@ -1663,11 +1814,12 @@ $('#ldate').textContent=ldateBase;
 
 /* ---------- 왼쪽 메뉴 ---------- */
 let pgFrom=null;
-function openMenu(mode){mode=mode==='s'?'s':'c';const d=$('#drawer');d.classList.toggle('mode-s',mode==='s');d.classList.toggle('mode-c',mode==='c');$('#dtitle').textContent=mode==='s'?'지역 찾기':'설정';
-  pgFrom=mode==='s'?$('#openSearch'):$('#menu');
+function openMenu(mode){mode=mode==='s'||mode==='d'?mode:'c';const d=$('#drawer');['s','c','d'].forEach(k=>d.classList.toggle('mode-'+k,mode===k));$('#dtitle').textContent=mode==='s'?'지역 찾기':mode==='d'?'하늘 일기':'설정';
+  pgFrom=mode==='s'?$('#openSearch'):mode==='d'?$('#dcal'):$('#menu');
+  if(mode==='d')openCal();
   if(d.classList.contains('open'))return;try{if(!(history.state&&history.state.menu))history.pushState({menu:1},'')}catch(e){}
   d.removeAttribute('inert');d.scrollTop=0;d.classList.add('open');document.body.style.overflow='hidden';$('#menu').setAttribute('aria-expanded',mode==='c'?'true':'false');
-  if(mode==='s')setTimeout(()=>$('#q').focus({preventScroll:true}),60);else showData()}
+  if(mode==='s')setTimeout(()=>$('#q').focus({preventScroll:true}),60);else if(mode==='c')showData()}
 function closeMenu(fromPop){const d=$('#drawer');if(!d.classList.contains('open'))return;if(fromPop!==true){try{if(history.state&&history.state.menu)history.back()}catch(e){}}d.classList.remove('open');d.setAttribute('inert','');document.body.style.overflow='';$('#menu').setAttribute('aria-expanded','false');try{(pgFrom||$('#menu')).focus({preventScroll:true})}catch(e){}}
 $('#menu').onclick=()=>openMenu('c');$('#openSearch').onclick=()=>openMenu('s');$('#dclose').onclick=()=>closeMenu();$('#scrim').onclick=()=>closeMenu();
 // 뒤로가기: 메뉴가 열려 있으면 메뉴만 닫기
