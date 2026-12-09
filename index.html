@@ -1108,11 +1108,11 @@ if(!canSpeak())$('#speak').hidden=true;
 
 /* ---------- 데이터 사용량: 이번 달 (휴대폰에만 저장) ---------- */
 const dataMonth=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)};
-let webBytes=0;
+let webBytes=0;try{localStorage.removeItem('wx:data')}catch(e){}   /* 예전 계산(기록 파일을 매일 받던 때)은 버리고 0부터 다시 센다 */
 function addWeb(n){
   if(!(n>0))return;
-  let D=store.get('wx:data')||{};if(D.m!==dataMonth())D={m:dataMonth(),b:0};
-  D.b+=n;store.set('wx:data',D);webBytes=D.b;
+  let D=store.get('wx:data2')||{};if(D.m!==dataMonth())D={m:dataMonth(),b:0,since:new Date().getDate()};
+  D.b+=n;store.set('wx:data2',D);webBytes=D.b;
 }
 try{
   const po=new PerformanceObserver(l=>{let n=0;for(const e of l.getEntries())n+=e.transferSize||0;addWeb(n)});
@@ -1122,14 +1122,14 @@ try{
 const fmtB=b=>b>=1048576?(b/1048576).toFixed(1)+'MB':b>=1024?Math.round(b/1024)+'KB':b+'B';
 function showData(){
   const el=$('#dataInfo');if(!el)return;
-  const D=store.get('wx:data')||{},web=D.m===dataMonth()?D.b:0;
+  const D=store.get('wx:data2')||{},web=D.m===dataMonth()?D.b:0,since=D.m===dataMonth()&&D.since>1?` (${D.since}일부터)`:'';
   let all=null;try{if(window.Android&&Android.getDataUsage)all=+Android.getDataUsage()}catch(e){}
   const m=new Date().getMonth()+1;
   if(all!=null&&all>0){
     const w=Math.min(web,all),rest=Math.max(0,all-w);
-    el.innerHTML=`📶 ${m}월 하늘일기 데이터: <b>약 ${fmtB(all)}</b><br><small>앱 화면 약 ${fmtB(w)} · 위젯·알람 약 ${fmtB(rest)} · 와이파이 포함</small>`;
+    el.innerHTML=`📶 ${m}월 하늘일기 데이터: <b>약 ${fmtB(all)}</b><br><small>앱 화면 약 ${fmtB(w)}${since} · 위젯·알람 약 ${fmtB(rest)} · 와이파이 포함</small>`;
   }else{
-    el.innerHTML=`📶 ${m}월 이 화면에서 받은 데이터: <b>약 ${fmtB(web)}</b><br><small>앱을 업데이트하면 위젯·알람까지 함께 보여요</small>`;
+    el.innerHTML=`📶 ${m}월${since} 이 화면에서 받은 데이터: <b>약 ${fmtB(web)}</b><br><small>처음 한 번은 지난 기록(약 0.4MB)을 받아서 조금 커요. 그 뒤로는 하루 몇십 KB예요.</small>`;
   }
 }
 /* ---------- 위젯 꾸미기 (앱에서만) ---------- */
