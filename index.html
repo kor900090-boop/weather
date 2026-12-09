@@ -234,6 +234,11 @@ button,input,select{font:inherit;font-size:16px;color:var(--ink)}button{min-heig
 .favbtn{min-height:36px;font-size:14px;margin-left:10px;padding:0 12px;border-radius:4px;vertical-align:middle}
 .favbtn.on{background:#b5322a;color:#f5eedc;border-color:#b5322a}
 #results button{min-height:38px;font-size:14px}
+.pkpath{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0 0 8px;font-size:15px;min-height:24px}
+.pkpath button{min-height:32px;padding:0 10px;font-size:14px;border-radius:999px}
+.pkpath b{padding:0 4px}
+.pkgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.pkgrid button{min-height:44px;padding:4px 6px;font-size:15px;line-height:1.2;word-break:keep-all}
 .src{margin-top:12px;font-size:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .pill{display:inline-block;padding:3px 10px;border-radius:3px;background:#f5eedc22;font-weight:700}
 .pill.kma{background:#1d6b58;color:#f5eedc}
@@ -256,6 +261,8 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
     <button class="go" type="submit">검색</button>
   </form>
   <div id="results"></div>
+  <h3>목록에서 고르기</h3>
+  <div class="pick" id="pick"><p class="pkpath" id="pkPath"></p><div class="pkgrid" id="pkGrid">불러오는 중…</div></div>
   <h3>관측소 고르기</h3>
   <select id="stn" aria-label="기상청 관측소"></select>
   </div>
@@ -1834,7 +1841,7 @@ $('#ldate').textContent=ldateBase;
 let pgFrom=null;
 function openMenu(mode){mode=mode==='s'||mode==='d'?mode:'c';const d=$('#drawer');['s','c','d'].forEach(k=>d.classList.toggle('mode-'+k,mode===k));$('#dtitle').textContent=mode==='s'?'지역 찾기':mode==='d'?'하늘 일기':'설정';
   pgFrom=mode==='s'?$('#openSearch'):mode==='d'?$('#dcal'):$('#menu');
-  if(mode==='d')openCal();
+  if(mode==='d')openCal();if(mode==='s')renderPick();
   if(d.classList.contains('open'))return;try{if(!(history.state&&history.state.menu))history.pushState({menu:1},'')}catch(e){}
   d.removeAttribute('inert');d.scrollTop=0;d.classList.add('open');document.body.style.overflow='hidden';$('#menu').setAttribute('aria-expanded',mode==='c'?'true':'false');
   if(mode==='s')setTimeout(()=>$('#q').focus({preventScroll:true}),60);else if(mode==='c')showData()}
@@ -1860,11 +1867,46 @@ async function initData(){try{await pointData()}catch(e){KOK=false}}
 /* ---------- 검색 ---------- */
 const norm=n=>{const t=String(n).replace(/\s/g,''),u=t.replace(/(특별시|광역시|특별자치시|특별자치도|시|군|구|읍|면|동)$/,'');return (u.length>=2?u:t).replace(/^(경기|강원|경남)(?=..)/,'')};
 /* 읍·면·동 목록 (약 33KB, 처음 검색할 때 한 번만 받는다) */
-let EMD=null;
+let EMD=null,EMDT=null;
+function emdTree(){
+  if(!EMDT)EMDT=fetch('emd.json?v=2').then(r=>r.ok?r.json():null).then(o=>{if(!o)throw 0;return o}).catch(()=>{EMDT=null;return null});
+  return EMDT;
+}
 function emdList(){
-  if(!EMD)EMD=fetch('emd.json?v=1').then(r=>r.ok?r.json():{}).then(o=>{const a=[];for(const sg in o){const sk=norm(sg.split(' ').pop());for(const [d,lat,lon] of o[sg]){const dn=norm(d);a.push({name:sg+' '+d,lat,lon,dn,key:sk+dn,sk})}}return a}).catch(()=>{EMD=null;return []});
+  if(!EMD)EMD=emdTree().then(T=>{if(!T){EMD=null;return []}const a=[];for(const sd in T)for(const sg in T[sd]){const sk=norm(sg.split(' ').pop());for(const [d,lat,lon] of T[sd][sg]){const dn=norm(d);a.push({name:sg+' '+d,lat,lon,dn,key:sk+dn,sk})}}return a});
   return EMD;
 }
+/* 목록에서 고르기: 시·도 → 시·군·구 → 읍·면·동 (읍·면·동 목록을 그대로 써서 데이터가 더 들지 않는다) */
+const SDO=['서울','부산','대구','인천','광주','대전','울산','세종','경기','강원','충북','충남','전북','전남','경북','경남','제주'];
+let pk={sd:null,sg:null};
+async function renderPick(){
+  const grid=$('#pkGrid'),path=$('#pkPath');if(!grid)return;
+  const T=await emdTree();
+  if(!T){grid.textContent='목록을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.';path.innerHTML='';return}
+  const ko=(a,b)=>a.localeCompare(b,'ko');
+  const btn=(txt,act,val)=>`<button type="button" data-a="${act}" data-v="${esc(val)}">${esc(txt)}</button>`;
+  let ph=pk.sd?btn('처음','top',''):'<b>시·도를 골라 주세요</b>';
+  const single=pk.sd&&Object.keys(T[pk.sd]||{}).length===1;
+  if(pk.sd)ph+=pk.sg&&!single?' › '+btn(pk.sd,'sd',pk.sd):` › <b>${esc(pk.sd)}</b>`;
+  if(pk.sg&&!single)ph+=` › <b>${esc(pk.sg.startsWith(pk.sd+' ')?pk.sg.slice(pk.sd.length+1):pk.sg)}</b>`;
+  path.innerHTML=ph;
+  if(!pk.sd){grid.innerHTML=SDO.filter(x=>T[x]).map(x=>btn(x,'sd',x)).join('');return}
+  const S=T[pk.sd]||{};
+  if(!pk.sg){
+    const keys=Object.keys(S);
+    if(keys.length===1){pk.sg=keys[0];return renderPick()}   /* 세종처럼 시·군이 하나면 바로 읍·면·동 */
+    grid.innerHTML=keys.sort(ko).map(x=>btn(x.startsWith(pk.sd+' ')?x.slice(pk.sd.length+1):x,'sg',x)).join('');return}
+  grid.innerHTML=(S[pk.sg]||[]).slice().sort((a,b)=>ko(a[0],b[0])).map((x,i)=>btn(x[0],'d',x[0])).join('');
+}
+$('#pick').addEventListener('click',async e=>{
+  const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;
+  if(a==='top')pk={sd:null,sg:null};
+  else if(a==='sd')pk={sd:v,sg:null};
+  else if(a==='sg')pk.sg=v;
+  else if(a==='d'){const T=await emdTree(),x=T&&T[pk.sd]&&(T[pk.sd][pk.sg]||[]).find(r=>r[0]===v);
+    if(x)setPlace({name:pk.sg+' '+x[0],lat:x[1],lon:x[2]});return}
+  renderPick();$('#drawer').scrollTop=$('#pick').offsetTop-80;
+});
 $('#f').addEventListener('submit',async e=>{
   e.preventDefault();const box=$('#results');
   const raw=$('#q').value.trim().replace(/\s/g,''),q=norm(raw);if(!q)return;
