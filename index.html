@@ -163,14 +163,26 @@ button,input,select{font:inherit;font-size:16px;color:var(--ink)}button{min-heig
 .rainlv.lv3{background:#f08a24;color:#fff}
 .rainlv.lv4{background:#c62828;color:#fff;box-shadow:0 0 0 2px #fff8}
 /* 첫 화면: 산수화 배경 */
-.hero{position:relative;overflow:hidden;color:#f5eedc;background:linear-gradient(180deg,#4e6874 0%,#86999b 70%,#a9b2ab 100%);}
-.hero.night{background:linear-gradient(180deg,#141b27 0%,#26344a 65%,#3a4a5c 100%)}
+.hero{position:relative;overflow:hidden;color:#f5eedc;background:linear-gradient(180deg,#3f6a86 0%,#6f93a6 45%,#a7b9b9 78%,#c8c6b2 100%);}
+.hero.dawn{background:linear-gradient(180deg,#3d4f6e 0%,#8a8fa6 45%,#d9a98c 82%,#f0c99a 100%)}
+.hero.dusk{background:linear-gradient(180deg,#34405e 0%,#7d6f8c 45%,#d08a6a 80%,#e9b07a 100%)}
+.hero.cloud{background:linear-gradient(180deg,#56697a 0%,#7f8f99 55%,#a3aaa8 100%)}
+.skyfx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.scene .halo{fill:url(#sunGlow);transform-origin:585px 52px;animation:halo 6s ease-in-out infinite}
+.hero.night .halo{fill:url(#moonGlow)}
+.hero.cloud .halo{opacity:.35}.hero.wet .halo{opacity:0}
+.scene .crat{display:none;fill:#000;opacity:.07}
+.hero.night .scene .crat{display:inline}.hero.night.wet .scene .crat{display:none}
+@keyframes halo{50%{transform:scale(1.08);opacity:.8}}
+@media (prefers-reduced-motion:reduce){.scene .halo{animation:none}}
+@media (min-width:700px){.scene .orb,.scene .halo{cx:900px;cy:165px}.scene .halo{transform-origin:900px 165px}.scene .crat{transform:translate(315px,113px)}}
+.hero.night{background:linear-gradient(180deg,#0b1220 0%,#16233a 45%,#26385200 100%),linear-gradient(180deg,#0b1220 0%,#1d2c45 70%,#3a4a63 100%)}
 .hero.wet{background:linear-gradient(180deg,#3d474f 0%,#5d676c 70%,#7b8282 100%)}
 .hero.wet.night{background:linear-gradient(180deg,#151a20 0%,#2b333b 70%,#3c444b 100%)}
 .scene{position:absolute;inset:0;width:100%;height:100%}
-.scene .orb{fill:#b5322a;opacity:.9}.hero.night .orb{fill:#efe4c4;opacity:.85}.hero.cloud .orb,.hero.wet .orb{opacity:.18}
+.scene .orb{fill:#b5322a;opacity:.9}.hero.night .orb{fill:url(#moonFace);opacity:.95}.hero.cloud .orb,.hero.wet .orb{opacity:.18}
 .scene .m1{fill:#22313a;opacity:.38}.scene .m2{fill:#1c2a30;opacity:.6}.scene .m3{fill:#141a1c;opacity:.9}
-.rainfx{position:absolute;inset:0;opacity:0;pointer-events:none;background:repeating-linear-gradient(105deg,transparent 0 22px,rgba(220,232,240,.28) 22px 23px,transparent 23px 47px);background-size:120px 120px;animation:rain .7s linear infinite}
+.rainfx{display:none;position:absolute;inset:0;opacity:0;pointer-events:none;background:repeating-linear-gradient(105deg,transparent 0 22px,rgba(220,232,240,.28) 22px 23px,transparent 23px 47px);background-size:120px 120px;animation:rain .7s linear infinite}
 .hero.wet .rainfx{opacity:1}
 @keyframes rain{to{background-position:-28px 120px}}
 .herow{position:relative;padding:10px max(5vw,16px) 16px}
@@ -385,7 +397,14 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
 
 <section class="hero" id="hero">
   <svg class="scene" viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-    <circle class="orb" cx="960" cy="118" r="44"/>
+    <defs>
+      <radialGradient id="sunGlow"><stop offset="0" stop-color="#ffd9a0" stop-opacity=".75"/><stop offset=".35" stop-color="#f4b27a" stop-opacity=".28"/><stop offset="1" stop-color="#f4b27a" stop-opacity="0"/></radialGradient>
+      <radialGradient id="moonGlow"><stop offset="0" stop-color="#e8eefc" stop-opacity=".55"/><stop offset=".3" stop-color="#b9c8e8" stop-opacity=".18"/><stop offset="1" stop-color="#b9c8e8" stop-opacity="0"/></radialGradient>
+      <radialGradient id="moonFace" cx=".4" cy=".38" r=".7"><stop offset="0" stop-color="#fbf6e4"/><stop offset=".75" stop-color="#e9dfbf"/><stop offset="1" stop-color="#cfc39f"/></radialGradient>
+    </defs>
+    <circle class="halo" cx="585" cy="52" r="150"/>
+    <circle class="orb" cx="585" cy="52" r="27"/>
+    <g class="crat"><circle cx="578" cy="45" r="5"/><circle cx="595" cy="58" r="4"/><circle cx="581" cy="64" r="3"/><circle cx="596" cy="42" r="2.2"/></g>
     <path class="m1" d="M0,262 C120,202 200,232 300,192 C380,162 460,212 540,182 C640,142 720,202 820,172 C920,142 1000,202 1100,182 C1150,172 1180,192 1200,187 L1200,420 L0,420 Z"/>
     <path class="m2" d="M0,305 C100,255 180,285 260,255 C340,225 420,275 520,250 C620,225 700,285 800,265 C900,245 980,295 1080,270 C1140,255 1180,275 1200,273 L1200,420 L0,420 Z"/>
     <path class="m3" d="M0,350 C150,318 260,358 400,338 C540,318 640,368 800,348 C950,328 1050,363 1200,343 L1200,420 L0,420 Z"/>
@@ -618,8 +637,8 @@ html,body{overflow-x:hidden}
 
 .life .press{border-color:#c9b6ef;background:#f6f1ff}.life .press b{color:#5b3fa0}
 .life .health{border-color:#a9d8c4;background:#f0faf5}.life .health>div>b{color:#1d7a55}
-.life .health>div>span{display:block;margin-top:4px;line-height:1.5}.life .health em{font-style:normal;font-weight:700}
-.life .health .tea{margin-top:8px;padding-top:8px;border-top:1px dashed #a9d8c4}
+.life .health>div>span{display:block;margin-top:4px;line-height:1.5}.life .health em{font-style:normal;font-weight:700}.life .health>div>span:not(.tea) em{display:block}
+.life .health .tea{margin-top:8px;padding-top:8px;border-top:1px dashed #a9d8c4}.life .health .tea i{display:block;font-style:normal;margin-top:2px}
 
 /* 내일·출퇴근 카드 */
 .life .tmr b{color:#1f5f99}
@@ -717,6 +736,130 @@ function wxKey(t){t=String(t||'');if(!t)return '';if(/뇌/.test(t))return 'thund
   if(/흐/.test(t))return 'cloudy';if(/구름\s*많/.test(t))return 'mostly';if(/구름|대체로/.test(t))return 'few';if(/맑/.test(t))return 'sun';return 'cloudy'}
 const ic=(name,cls='ic',label='')=>name?`<svg class="${cls}" ${label?`role="img" aria-label="${esc(label)}"`:'aria-hidden="true"'}>${label?`<title>${esc(label)}</title>`:''}<use href="#w-${name}"/></svg>`:'';
 const wxIcon=(desc,cls)=>ic(wxKey(desc),cls,desc);
+/* ---------- 하늘 효과: 비·눈·진눈깨비·뇌우·안개, 구름, 밤하늘 별·별똥별, 해·달 빛무리 ----------
+   뒤 캔버스(산 뒤): 별, 구름, 번개 / 앞 캔버스(산 앞): 비, 눈, 물튀김, 안개, 번쩍임
+   화면에서 안 보이거나 앱이 가려지면 멈추고, '동작 줄이기' 설정이면 한 장면만 그린다 */
+const skyFX=(()=>{
+  const hero=document.getElementById('hero');if(!hero)return {set(){}};
+  const mk=c=>{const e=document.createElement('canvas');e.className='skyfx '+c;e.setAttribute('aria-hidden','true');return e};
+  const back=mk('back'),front=mk('front');
+  hero.insertBefore(back,hero.querySelector('.scene'));hero.insertBefore(front,hero.querySelector('.rainfx'));
+  const bx=back.getContext('2d'),fx=front.getContext('2d');
+  const RM=matchMedia('(prefers-reduced-motion: reduce)');
+  let W=0,H=0,dpr=1,kind='sun',night=false,wind=0,drops=[],flakes=[],splash=[],stars=[],clouds=[],mists=[];
+  let raf=0,vis=true,last=0,flash=0,nextFlash=0,bolt=null,shoot=null,nextShoot=0,T=0;
+  const rnd=(a,b)=>a+Math.random()*(b-a);
+  /* 눈송이·구름·안개 조각은 미리 한 번 그려 두고 찍어 쓴다 */
+  const sprite=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);return c};
+  const FLAKE=sprite(64,64,(g,w)=>{const r=g.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.35,'rgba(255,255,255,.85)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,w,w)});
+  /* 구름: 동그라미 여러 개를 흐리게(blur) 겹쳐 솜처럼 만든다 — 아래는 어둡게, 위는 밝게 */
+  const cloudSprite=(dark)=>sprite(440,220,(g)=>{
+    const P=[[110,140,46],[160,118,60],[225,104,72],[292,118,58],[340,140,42],[200,150,54],[265,150,50],[150,152,40]];
+    const pass=(col,dy,sc,bl)=>{g.filter=`blur(${bl}px)`;g.fillStyle=col;g.beginPath();for(const [x,y,r] of P){g.moveTo(x+r*sc,y+dy);g.arc(x,y+dy,r*sc,0,7)}g.fill()};
+    if(dark){pass('rgba(70,78,88,.9)',8,1,14);pass('rgba(118,126,134,.85)',-4,.82,12);pass('rgba(150,157,163,.5)',-12,.6,10)}
+    else{pass('rgba(190,202,214,.85)',8,1,14);pass('rgba(244,247,250,.95)',-4,.86,11);pass('rgba(255,255,255,.9)',-14,.6,9)}
+    g.filter='none'});
+  const CL_LIGHT=cloudSprite(false),CL_DARK=cloudSprite(true);
+  const MIST=sprite(512,96,(g,w,h)=>{const gr=g.createRadialGradient(w/2,h/2,4,w/2,h/2,w/2);gr.addColorStop(0,'rgba(225,232,236,.55)');gr.addColorStop(1,'rgba(225,232,236,0)');g.setTransform(1,0,0,h/w,0,0);g.fillStyle=gr;g.fillRect(0,0,w,w)});
+
+  function resize(){
+    const r=hero.getBoundingClientRect();W=Math.max(1,r.width);H=Math.max(1,r.height);
+    dpr=Math.min(window.devicePixelRatio||1,W>700?1.5:2);
+    for(const c of [back,front]){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr)}
+    bx.setTransform(dpr,0,0,dpr,0,0);fx.setTransform(dpr,0,0,dpr,0,0);
+    build();if(RM.matches||!raf)draw(0);
+  }
+  const area=()=>W*H/(390*420);   /* 화면 넓이에 비례해서 개수를 정한다 */
+  function build(){
+    const a=Math.min(3,Math.max(.6,area()));
+    const isRain=['rain','drizzle','shower','thunder','sleet'].includes(kind),isSnow=kind==='snow'||kind==='sleet';
+    const nR=isRain?Math.round((kind==='drizzle'?70:kind==='sleet'?80:kind==='shower'?150:kind==='thunder'?190:160)*a):0;
+    drops=Array.from({length:nR},()=>newDrop(true));
+    const nS=isSnow?Math.round((kind==='sleet'?40:110)*a):0;
+    flakes=Array.from({length:nS},()=>newFlake(true));
+    splash=[];
+    const clear=['sun','few','mostly'].includes(kind);
+    stars=night&&(clear||kind==='cloudy'&&false)?Array.from({length:Math.round((kind==='sun'?90:kind==='few'?60:35)*a)},()=>({x:rnd(0,W),y:rnd(0,H*.62)*rnd(.4,1),r:rnd(.4,1.5),p:rnd(0,6.3),s:rnd(.6,2.2)})):[];
+    const nC={sun:night?0:2,few:3,mostly:5,cloudy:6,fog:3,rain:6,drizzle:5,shower:5,thunder:6,snow:5,sleet:6}[kind]??3;
+    const dark=!['sun','few','mostly'].includes(kind)||night;
+    clouds=Array.from({length:nC},(_,i)=>({x:rnd(-.2,1.1)*W,y:rnd(-.05,.38)*H,s:rnd(.55,1.15)*Math.max(.8,Math.min(1.6,W/420)),v:rnd(4,11)*(Math.random()<.5?1:.7),a:(kind==='sun'?rnd(.25,.4):rnd(.45,.8))*(night?.55:1),d:dark}));
+    mists=kind==='fog'||kind==='drizzle'||kind==='rain'&&false?Array.from({length:kind==='fog'?6:3},()=>({x:rnd(-.3,1)*W,y:rnd(.35,.95)*H,s:rnd(1,2.2),v:rnd(5,14),a:rnd(.35,.7)})):[];
+    nextFlash=T+rnd(3,7);nextShoot=T+rnd(6,14);
+  }
+  function newDrop(any){
+    const z=Math.random(),near=z>.72,mid=z>.35;   /* 멀리(가늘고 느림) · 중간 · 가까이(굵고 빠름) */
+    const sp=(near?1250:mid?950:700)*(kind==='drizzle'?.55:1);
+    return {x:rnd(-.15,1.1)*W,y:any?rnd(-H,H):rnd(-H*.4,-10),len:(near?26:mid?18:11)*(kind==='drizzle'?.5:1)*(kind==='shower'||kind==='thunder'?1.2:1),
+      sp:sp*rnd(.9,1.1),w:near?1.6:mid?1.1:.7,a:near?.5:mid?.35:.2,near,ground:H*rnd(.82,.99)};
+  }
+  function newFlake(any){
+    const z=Math.random(),near=z>.8,mid=z>.4;
+    return {x:rnd(-.1,1.1)*W,y:any?rnd(-H,H):rnd(-40,-8),r:near?rnd(2.6,4):mid?rnd(1.7,2.6):rnd(1,1.6),sp:near?rnd(55,80):mid?rnd(38,55):rnd(22,36),
+      ph:rnd(0,6.3),am:near?rnd(18,30):rnd(8,18),f:rnd(.4,1.1),a:near?.95:mid?.8:.6};
+  }
+  function step(dt){
+    T+=dt;
+    const slant=wind*0.06+0.12;   /* 바람이 세면 더 비스듬히 */
+    for(const d of drops){d.y+=d.sp*dt;d.x-=d.sp*dt*slant;
+      if(d.y>(d.near?d.ground:H+30)){if(d.near&&splash.length<60)splash.push({x:d.x,y:d.ground,t:0});Object.assign(d,newDrop(false))}
+      if(d.x<-40)d.x+=W*1.2}
+    for(const s of splash)s.t+=dt;splash=splash.filter(s=>s.t<.35);
+    for(const f of flakes){f.y+=f.sp*dt;f.ph+=f.f*dt;f.x+=(Math.cos(f.ph)*f.am*.6-wind*4)*dt;if(f.y>H+10)Object.assign(f,newFlake(false));if(f.x<-20)f.x+=W+40;if(f.x>W+20)f.x-=W+40}
+    for(const c of clouds){c.x+=c.v*dt*(1+wind*.08);if(c.x>W+60)c.x=-330*c.s-20}
+    for(const m of mists){m.x+=m.v*dt;if(m.x>W+40)m.x=-512*m.s}
+    if(kind==='thunder'&&T>nextFlash){flash=1;bolt=makeBolt();nextFlash=T+rnd(5,13);setTimeout(()=>{if(kind==='thunder')flash=.7},140)}
+    flash=Math.max(0,flash-dt*2.6);if(flash<.3)bolt=null;
+    if(night&&stars.length&&!shoot&&T>nextShoot&&(kind==='sun'||kind==='few')){shoot={x:rnd(.3,1)*W,y:rnd(.02,.25)*H,t:0};nextShoot=T+rnd(18,40)}
+    if(shoot){shoot.t+=dt;if(shoot.t>.9)shoot=null}
+  }
+  function makeBolt(){
+    let x=rnd(.15,.85)*W,y=0;const p=[[x,y]];
+    while(y<H*.55){y+=rnd(14,30);x+=rnd(-22,22);p.push([x,y])}
+    return p;
+  }
+  function draw(){
+    bx.clearRect(0,0,W,H);fx.clearRect(0,0,W,H);
+    /* 별 */
+    for(const s of stars){const tw=.55+.45*Math.sin(T*s.s+s.p);bx.globalAlpha=tw*.9;bx.fillStyle='#fff';bx.beginPath();bx.arc(s.x,s.y,s.r,0,7);bx.fill();
+      if(s.r>1.25){bx.globalAlpha=tw*.25;bx.beginPath();bx.arc(s.x,s.y,s.r*3,0,7);bx.fill()}}
+    if(shoot){const k=shoot.t/.9,x=shoot.x-k*W*.35,y=shoot.y+k*H*.18,g=bx.createLinearGradient(x,y,x+70,y-36);
+      g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(1,'rgba(255,255,255,0)');bx.globalAlpha=1-k;bx.strokeStyle=g;bx.lineWidth=1.6;bx.beginPath();bx.moveTo(x,y);bx.lineTo(x+70,y-36);bx.stroke()}
+    /* 구름 */
+    for(const c of clouds){bx.globalAlpha=c.a;bx.drawImage(c.d?CL_DARK:CL_LIGHT,c.x,c.y,330*c.s,165*c.s)}
+    /* 번개 줄기 */
+    if(bolt){bx.globalAlpha=Math.min(1,flash*1.3);bx.strokeStyle='#f4f1ff';bx.lineWidth=2.2;bx.shadowColor='#cfd8ff';bx.shadowBlur=14;bx.beginPath();bolt.forEach(([x,y],i)=>i?bx.lineTo(x,y):bx.moveTo(x,y));bx.stroke();bx.shadowBlur=0}
+    bx.globalAlpha=1;
+    /* 비: 층마다 한 번에 긋는다 */
+    if(drops.length){const slant=wind*0.06+0.12;fx.lineCap='round';
+      for(const L of [[.7,.2],[1.1,.35],[1.6,.5]]){fx.lineWidth=L[0];fx.strokeStyle=`rgba(214,228,240,${L[1]})`;fx.beginPath();
+        for(const d of drops){if(d.w!==L[0])continue;fx.moveTo(d.x,d.y);fx.lineTo(d.x+d.len*slant,d.y-d.len)}fx.stroke()}
+      fx.strokeStyle='rgba(220,232,242,.45)';fx.lineWidth=1;
+      for(const s of splash){const k=s.t/.35;fx.globalAlpha=1-k;fx.beginPath();fx.ellipse(s.x,s.y,2+k*9,1+k*2.4,0,Math.PI,0);fx.stroke()}
+      fx.globalAlpha=1}
+    /* 눈 */
+    for(const f of flakes){fx.globalAlpha=f.a;const r=f.r*2;fx.drawImage(FLAKE,f.x-r,f.y-r,r*2,r*2)}
+    fx.globalAlpha=1;
+    /* 안개 */
+    for(const m of mists){fx.globalAlpha=m.a;fx.drawImage(MIST,m.x,m.y-48*m.s,512*m.s,96*m.s)}
+    fx.globalAlpha=1;
+    /* 번쩍임 */
+    if(flash>0){fx.fillStyle=`rgba(235,240,255,${flash*.38})`;fx.fillRect(0,0,W,H)}
+  }
+  function loop(t){
+    raf=0;if(!vis||document.hidden)return;
+    /* 비·눈이 없으면 초당 30번만 그려 배터리를 아낀다 */
+    if(!drops.length&&!flakes.length&&last&&t-last<30){raf=requestAnimationFrame(loop);return}
+    const dt=Math.min(.05,last?(t-last)/1000:.016);last=t;
+    step(dt);draw();raf=requestAnimationFrame(loop);
+  }
+  function start(){if(RM.matches){draw();return}if(!raf&&vis&&!document.hidden){last=0;raf=requestAnimationFrame(loop)}}
+  function stop(){if(raf)cancelAnimationFrame(raf);raf=0}
+  new ResizeObserver(()=>resize()).observe(hero);
+  new IntersectionObserver(es=>{vis=es[0].isIntersecting;vis?start():stop()}).observe(hero);
+  document.addEventListener('visibilitychange',()=>document.hidden?stop():start());
+  resize();start();
+  return {set(k,n,w){k=k||'sun';const ch=k!==kind||!!n!==night;kind=k;night=!!n;wind=Math.min(14,Math.max(0,+w||0));if(ch)build();hero.dataset.fx=kind;start()}};
+})();
 /* ---------- 공통 요청 ---------- */
 async function getJSON(url){
   let last;
@@ -883,7 +1026,7 @@ function paintToday(){
   syncNowCell();
   $('#now').textContent=f1(t.t)+'°';$('#cond').innerHTML=wxIcon(t.desc,'wxi');
   $('#condtxt').textContent=t.desc||'';
-  {const h=new Date().getHours(),hr=$('#hero');hr.classList.toggle('night',h<6||h>=18);hr.classList.toggle('wet',/비|눈|빗|소나기|뇌/.test(t.desc||''));hr.classList.toggle('cloud',/흐|구름/.test(t.desc||''))}
+  {const h=new Date().getHours(),hr=$('#hero');hr.classList.toggle('night',h<6||h>=18);hr.classList.toggle('dawn',h===6);hr.classList.toggle('dusk',h===17);try{skyFX.set(wxKey(t.desc)||'sun',h<6||h>=18,t.wind)}catch(e){}hr.classList.toggle('wet',/비|눈|빗|소나기|뇌/.test(t.desc||''));hr.classList.toggle('cloud',/흐|구름/.test(t.desc||''))}
   $('#meta').innerHTML=[`<span><b class="h">↑${f1(t.tmax)}°</b> <b class="c">↓${f1(t.tmin)}°</b></span>`,
     t.feel!=null?`<span title="체감온도">${ic('feel','ic','체감')}${f1(t.feel)}°</span>`:'',
     t.hint?`<span title="앞으로 6시간 비"><b>${ic('rain','ic','비')}${esc(t.hint)}</b></span>`:'',
@@ -1540,7 +1683,7 @@ async function renderLife(){
   if(HN){
     h=`<div class="lc wide health"><span class="li">🩺</span><div><b>오늘의 건강 날씨</b>`
       +(HN.items.length?HN.items.map(x=>`<span><em>${x[1]} ${esc(x[2])}</em> ${esc(x[3])}</span>`).join(''):'<span>특별히 조심할 날씨는 없어요. 좋은 하루 보내세요.</span>')
-      +`<span class="tea">🍵 오늘의 차: <em>${esc(HN.tea[0])}</em> — ${esc(HN.tea[1])}</span>`
+      +`<span class="tea">🍵 오늘의 차: <em>${esc(HN.tea[0])}</em><i>${esc(HN.tea[1])}</i></span>`
       +`<small>일반적인 건강 정보예요. 지병이 있거나 약을 드시는 분은 의사·약사의 안내를 먼저 따르세요.</small></div></div>`+h;
   }
   const cm=commuteNote(P);CMS=cm?cm.say:'';
