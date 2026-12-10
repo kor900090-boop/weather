@@ -432,17 +432,18 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
   <div class="mbars" id="mbars" aria-hidden="true"></div>
 </div></section>
 
-<section class="band diaryband" id="diarySec"><div class="wrap">
-  <h2>오늘의 하늘 일기</h2><p class="sub">한 줄 남기면 오늘 날씨와 함께 이 휴대폰에만 저장돼요</p>
+<section class="band diaryband" id="diarySec"><div class="wrap"><div class="dcard">
+  <h2>📔 오늘의 하늘 일기</h2><p class="sub">한 줄 남기면 오늘 날씨와 함께 이 휴대폰에만 저장돼요</p>
   <div class="dmood" id="dmood" role="group" aria-label="오늘 기분">
     <button type="button" data-m="😊">😊</button><button type="button" data-m="🙂">🙂</button><button type="button" data-m="😐">😐</button><button type="button" data-m="😢">😢</button><button type="button" data-m="😫">😫</button>
   </div>
-  <div class="dline"><input id="dtext" maxlength="80" placeholder="예) 첫눈 보고 산책했어요" aria-label="오늘의 한 줄"><button type="button" id="dsave">저장</button></div>
+  <div class="dline"><input id="dtext" maxlength="80" placeholder="예) 첫눈이 왔어요" aria-label="오늘의 한 줄"><button type="button" id="dsave">저장</button></div>
   <div class="dpast" id="dpast"></div>
-  <button type="button" class="moreb" id="dcal" style="margin-top:10px">📅 일기 모아보기 <span>달력 ›</span></button>
-</div></section>
+  <button type="button" class="dcalb" id="dcal">📅 지난 일기 달력으로 보기 ›</button>
+</div></div></section>
 
 <section class="band roadband"><div class="wrap">
+  <h2>나들이 날씨</h2><p class="sub" style="margin-bottom:10px">고속도로 휴게소와 산 위 날씨</p>
   <button type="button" class="moreb" id="roadBtn" aria-expanded="false">🚗 가까운 고속도로 날씨 <span>보기 ›</span></button>
   <div class="road" id="road" hidden></div>
   <button type="button" class="moreb" id="mtBtn" aria-expanded="false" style="margin-top:8px">⛰️ 도내 산악 날씨 <span>보기 ›</span></button>
@@ -647,6 +648,9 @@ html,body{overflow-x:hidden}
 .mbars small{position:absolute;bottom:0;left:0;font-size:12px;color:var(--mute)}
 /* 하늘 일기 */
 .diaryband h2{font-size:22px}
+.dcard{background:#fff;border:1px solid #e6dcc6;border-radius:18px;padding:16px 16px 10px;box-shadow:0 2px 10px rgba(80,60,20,.06)}
+.dcalb{display:block;margin:10px 0 0 auto;padding:8px 2px;background:none;border:0;color:#2f6fa8;font-size:15px;font-weight:600;min-height:40px}
+.roadband{padding-top:22px}.roadband h2{font-size:22px}
 .dmood{display:flex;gap:6px;margin:8px 0}
 .dmood button{font-size:24px;width:46px;height:46px;border-radius:50%;background:#fff;border:1px solid var(--line);padding:0}
 .dmood button.on{border:3px solid #f2b33d;background:#fff8e6}
