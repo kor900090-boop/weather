@@ -624,6 +624,15 @@ html,body{overflow-x:hidden}
 /* 내일·출퇴근 카드 */
 .life .tmr b{color:#1f5f99}
 .life .cmtc div span{display:block}
+.life .cmtc .cmr{display:grid;grid-template-columns:64px 34px 1fr 56px;align-items:center;gap:6px;padding:6px 0;border-top:1px dashed var(--line)}
+.life .cmtc .cmr:first-of-type{border-top:0;margin-top:2px}
+.life .cmtc .cmr span{display:flex;align-items:center;gap:3px;font-size:15px;white-space:nowrap}
+.life .cmtc .cmr .cl{flex-direction:column;align-items:flex-start;gap:0;font-weight:700;line-height:1.2}
+.life .cmtc .cmr .cl small{font-weight:400;font-size:12px}
+.life .cmtc .cwi{width:28px;height:28px;flex:none}
+.life .cmtc .cti{width:16px;height:16px;flex:none}
+.life .cmtc .cmr .ct{flex-direction:column;align-items:flex-start;gap:0;line-height:1.2}.life .cmtc .cmr .ct b{display:flex;align-items:center;gap:2px;font-size:19px}.life .cmtc .cmr .ct small{font-size:13px;color:var(--mute)}
+.life .cmtc .cmr .cp{color:var(--rain);font-size:14px;justify-content:flex-end}
 /* 이번 달 성적표 */
 .monthband h2{font-size:22px}
 .mhead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
@@ -1475,7 +1484,11 @@ function commuteNote(P){
   const pick=h=>{const x=H[pad(h)+'00'];if(!x||x.tmp==null)return null;const d=x.pty>0?PTY[x.pty]:(SKY[x.sky]||'');return {t:x.tmp,d,pop:x.pop??0,wet:x.pty>0||(x.pop??0)>=60}};
   const A=(!late&&now.getHours()>c.a)?null:pick(c.a),B=pick(c.b);if(!A&&!B)return null;
   const day=late?'내일 ':'';
-  const row=(lbl,h,x)=>x?`<span>${lbl} ${h}시 <b>${Math.round(x.t)}°</b> ${esc(x.d)}${x.pop>=30?` <i class="fp">${Math.round(x.pop)}%</i>`:''}</span>`:'';
+  const ampm=h=>h<12?`오전 ${h||12}시`:`오후 ${h===12?12:h-12}시`;
+  const row=(lbl,h,x)=>x?`<div class="cmr"><span class="cl">${lbl}<small>${ampm(h)}</small></span>`
+    +`<span class="cw">${wxIcon(x.d||'맑음','cwi')}</span>`
+    +`<span class="ct"><b>${ic('feel','cti','기온')}${Math.round(x.t)}°</b><small>${esc(x.d)}</small></span>`
+    +`<span class="cp">${x.pop>=30?ic('drop','cti','강수확률')+Math.round(x.pop)+'%':''}</span></div>`:'';
   const umb=(A&&A.wet)||(B&&B.wet);
   const html=`<div class="lc wide cmtc"><span class="li">🚶</span><div><b>${day}출퇴근 날씨</b>${row('출근길',c.a,A)}${row('퇴근길',c.b,B)}${umb?'<small>☂️ 우산 챙기세요</small>':''}</div></div>`;
   const sp=[A?`${day}출근길 ${c.a}시는 ${Math.round(A.t)}도 ${A.d}`:'',B?`퇴근길 ${c.b}시는 ${Math.round(B.t)}도 ${B.d}`:''].filter(Boolean).join(', ');
