@@ -325,6 +325,7 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
 .place{font-family:"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:24px}#now{font-family:"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:clamp(64px,10vw,108px);line-height:1;letter-spacing:-1px}
 .cond{font-size:20px;font-weight:500}.meta{color:var(--mute);font-size:14px;margin-top:8px}
 .meta.y{color:var(--ink)}
+.meta.yd{opacity:.85;font-size:.92em}.meta.yd:empty{display:none}
 .say{font-size:17px;margin:18px 0 0;max-width:62ch}.say b{font-weight:700}
 .gauge{position:relative;height:150px;margin-top:6px}
 .track{position:absolute;left:0;right:0;top:64px;height:14px;border-radius:7px;background:linear-gradient(90deg,var(--cold),color-mix(in srgb,var(--cold) 30%,var(--bg2)) 45%,color-mix(in srgb,var(--hot) 30%,var(--bg2)) 55%,var(--hot))}
@@ -403,6 +404,7 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
     <div class="rainlv" id="rainlv" hidden></div>
     <div class="recb" id="recb" hidden></div>
     <div class="meta chips" id="meta"></div>
+    <div class="meta chips yd" id="yday"></div>
     <div class="air" id="air" hidden></div>
     <a class="eqk" id="eqk" hidden href="https://www.weather.go.kr/w/eqk-vol/recent-eqk.do" target="_blank" rel="noopener"></a>
   </div>
@@ -456,7 +458,6 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
 
 <section class="band" style="padding-top:0"><div class="wrap today">
   <div>
-    <div class="meta chips y" id="yday"></div>
     <a class="radar" href="https://www.weather.go.kr/w/image/radar.do" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#w-radar"/></svg>기상청 레이더 보기</a>
   </div>
   <div>
