@@ -483,7 +483,8 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
 
 <style>.charts{display:grid;grid-template-columns:minmax(0,1fr);gap:26px}
 .ax{font-size:12px;fill:var(--mute)}.gl{stroke:var(--line)}</style>
-<section class="band" style="background:var(--bg2)"><div class="wrap charts">
+<!-- 해마다 기온·강수량, 연대별 평균: 오늘 날짜 하루만 비교해서 의미가 적어 숨김 -->
+<section class="band" style="background:var(--bg2)" hidden><div class="wrap charts">
   <div><h2>해마다 기온</h2><p class="sub"><span class="lg"><i style="background:var(--hot)"></i>최고</span><span class="lg"><i style="background:var(--cold)"></i>최저</span><span class="lg"><i style="border-top:2px dashed var(--mute);height:0"></i>오늘</span></p><div class="fig"><svg id="tc"></svg></div></div>
   <div><h2>해마다 강수량</h2><p class="sub">mm</p><div class="fig" style="min-height:220px"><svg id="rc"></svg></div></div>
 </div></section>
@@ -660,7 +661,7 @@ html,body{overflow-x:hidden}
 .drawer .cmt select{margin-left:4px;padding:6px 8px;border-radius:8px}
 .drawer .cmt .cmoff{flex-basis:100%}
 </style>
-<section class="band"><div class="wrap">
+<section class="band" hidden><div class="wrap">
   <h2>연대별 평균</h2>
   <div class="scroll"><table><thead><tr><th>연대</th><th>최고</th><th>최저</th><th>강수</th><th>비 온 해</th></tr></thead><tbody id="dec"></tbody></table></div>
 </div></section>
@@ -2057,7 +2058,7 @@ function frame(s){const W=s.clientWidth,H=s.clientHeight,L=40,T=14,B=28;const y0
   let ax='';for(let y=Math.ceil(y0/step)*step;y<=y1;y+=step)ax+=`<text class="ax" x="${X(y)}" y="${H-8}" text-anchor="middle">${y}</text>`;
   return {W,H,L,T,B,X,ax}}
 function drawT(){
-  const s=$('#tc');if(!D.length){s.innerHTML='';return}
+  const s=$('#tc');if(!D.length||s.closest('[hidden]')){s.innerHTML='';return}
   const {W,H,L,T,B,X,ax}=frame(s);const t=isToday()?today:null;
   let mn=Math.min(...D.map(r=>r.tmin??99)),mx=Math.max(...D.map(r=>r.tmax??-99));if(t){mn=Math.min(mn,t.tmin);mx=Math.max(mx,t.tmax)}
   mn=Math.floor(mn-1);mx=Math.ceil(mx+1);const Y=v=>T+(mx-v)/(mx-mn)*(H-T-B);
@@ -2071,7 +2072,7 @@ function drawT(){
   s.innerHTML=g+ax;
 }
 function drawR(){
-  const s=$('#rc');if(!D.length){s.innerHTML='';return}
+  const s=$('#rc');if(!D.length||s.closest('[hidden]')){s.innerHTML='';return}
   const {W,H,L,T,B,X,ax}=frame(s);const t=isToday()?today:null;
   const top=Math.max(1,...D.map(r=>r.prcp||0),t?t.prcp:0),mx=top*1.08,Y=v=>T+(mx-v)/mx*(H-T-B);
   const bw=Math.max(1.5,(W-L-14)/Math.max(1,D[D.length-1].year-D[0].year+1)*.7),w=best('prcp',1);
