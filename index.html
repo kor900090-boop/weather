@@ -38,6 +38,17 @@ button,input,select{font:inherit;font-size:16px;color:var(--ink)}button{min-heig
 .hero .chips{font-size:14px;gap:4px 5px}.hero .chips span{padding:1px 6px}
 .wkband .sub{white-space:nowrap}
 .apppad .hero{padding-top:26px}
+/* 아래로 내리면 위에 붙는 작은 제목줄: 지금 어느 지역을 보는지 */
+.mini{position:fixed;left:0;right:0;top:0;z-index:30;display:flex;align-items:center;gap:8px;padding:8px max(5vw,16px);min-height:48px;border:0;border-radius:0;
+  background:rgba(250,246,236,.96);color:var(--ink);font:inherit;font-size:17px;text-align:left;box-shadow:0 1px 0 var(--line),0 4px 12px rgba(60,45,20,.10);
+  transform:translateY(-110%);transition:transform .22s ease;will-change:transform}
+@supports (backdrop-filter:blur(8px)){.mini{background:rgba(250,246,236,.82);backdrop-filter:blur(10px)}}
+.mini.on{transform:none}
+.mini .mp{font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini .mw svg{width:28px;height:28px;display:block}
+.mini b{font-size:20px;font-weight:600}
+.apppad .mini{padding-top:30px}
+
 </style>
 </head>
 <body>
@@ -395,6 +406,7 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
 </style>
 
 
+<button type="button" class="mini" id="mini" aria-label="맨 위로" tabindex="-1"><span class="mp" id="miniPlace"></span><span class="mw" id="miniWx"></span><b id="miniT"></b></button>
 <section class="hero" id="hero">
   <svg class="scene" viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
     <defs>
@@ -736,6 +748,12 @@ function wxKey(t){t=String(t||'');if(!t)return '';if(/뇌/.test(t))return 'thund
   if(/흐/.test(t))return 'cloudy';if(/구름\s*많/.test(t))return 'mostly';if(/구름|대체로/.test(t))return 'few';if(/맑/.test(t))return 'sun';return 'cloudy'}
 const ic=(name,cls='ic',label='')=>name?`<svg class="${cls}" ${label?`role="img" aria-label="${esc(label)}"`:'aria-hidden="true"'}>${label?`<title>${esc(label)}</title>`:''}<use href="#w-${name}"/></svg>`:'';
 const wxIcon=(desc,cls)=>ic(wxKey(desc),cls,desc);
+/* 첫 화면(하늘)이 거의 다 올라가면 작은 제목줄을 띄운다 — 스크롤마다 계산하지 않고 IntersectionObserver 하나만 쓴다 */
+{const hero=document.getElementById('hero'),mini=document.getElementById('mini'),place=document.getElementById('place');
+ if(hero&&mini&&place){
+  new IntersectionObserver(es=>{const on=!es[0].isIntersecting;mini.classList.toggle('on',on);mini.tabIndex=on?0:-1},{rootMargin:'-60px 0px 0px 0px'}).observe(place);
+  mini.onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
+ }}
 /* ---------- 하늘 효과: 비·눈·진눈깨비·뇌우·안개, 구름, 밤하늘 별·별똥별, 해·달 빛무리 ----------
    뒤 캔버스(산 뒤): 별, 구름, 번개 / 앞 캔버스(산 앞): 비, 눈, 물튀김, 안개, 번쩍임
    화면에서 안 보이거나 앱이 가려지면 멈추고, '동작 줄이기' 설정이면 한 장면만 그린다 */
@@ -994,7 +1012,7 @@ async function kmaToday(){
 /* ---------- 오늘 ---------- */
 async function loadToday(){
   const my=++trun;today=null;yday=null;lastToday=Date.now();
-  $('#place').textContent=plainName(place.name);
+  $('#place').textContent=plainName(place.name);$('#miniPlace').textContent=plainName(place.name);
   $('#now').textContent='–';$('#cond').innerHTML='';$('#yday').textContent='';$('#meta').textContent='…';
   let kerr=null;
   try{
@@ -1025,6 +1043,7 @@ function paintToday(){
   t.hint=rainHint(t);
   syncNowCell();
   $('#now').textContent=f1(t.t)+'°';$('#cond').innerHTML=wxIcon(t.desc,'wxi');
+  $('#miniWx').innerHTML=wxIcon(t.desc,'');$('#miniT').textContent=Math.round(t.t)+'°';
   $('#condtxt').textContent=t.desc||'';
   {const h=new Date().getHours(),hr=$('#hero');hr.classList.toggle('night',h<6||h>=18);hr.classList.toggle('dawn',h===6);hr.classList.toggle('dusk',h===17);try{skyFX.set(wxKey(t.desc)||'sun',h<6||h>=18,t.wind)}catch(e){}hr.classList.toggle('wet',/비|눈|빗|소나기|뇌/.test(t.desc||''));hr.classList.toggle('cloud',/흐|구름/.test(t.desc||''))}
   $('#meta').innerHTML=[`<span><b class="h">↑${f1(t.tmax)}°</b> <b class="c">↓${f1(t.tmin)}°</b></span>`,
