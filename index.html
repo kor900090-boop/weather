@@ -620,6 +620,7 @@ tr.me td{background:color-mix(in srgb,var(--hot) 10%,transparent)}
 .life{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .life .lc{display:flex;gap:10px;align-items:flex-start;padding:11px 13px;border-radius:12px;background:#fff;border:1px solid var(--line)}
 .life .lc.wide{grid-column:1/-1}
+.life .lc .li.ldw{width:auto;line-height:0}.life .lc .li.ldw svg{width:66px;height:66px}
 .life .lc .li.fmw{width:44px}.life .lc .li.fmw svg{width:44px;height:44px;display:block}
 .cmtc .umb{display:flex!important;align-items:center;gap:4px}.cmtc .umb svg{width:30px;height:30px}
 .rainlv .fm{width:26px;height:26px;align-self:center;margin:-4px 0}
@@ -697,7 +698,12 @@ html,body{overflow-x:hidden}
 .dcalb{display:block;margin:10px 0 0 auto;padding:8px 2px;background:none;border:0;color:#2f6fa8;font-size:15px;font-weight:600;min-height:40px}
 .roadband{padding-top:22px}.roadband h2{font-size:22px}
 .dmood{display:flex;gap:6px;margin:8px 0}
-.dmood button{font-size:24px;width:46px;height:46px;border-radius:50%;background:#fff;border:1px solid var(--line);padding:0}
+.dmood button{font-size:24px;width:52px;height:52px;border-radius:50%;background:#fff;border:1px solid var(--line);padding:3px;display:grid;place-items:center}
+.dmood button svg{width:40px;height:38px;display:block}
+.mf{width:1.5em;height:1.45em;vertical-align:-.4em;display:inline-block}
+.calg button em .mf,.calg button em svg{width:30px;height:29px;vertical-align:0;display:block}
+.calsum .cs{display:inline-flex;align-items:center;gap:1px;margin:0 4px}.calsum .mf{width:22px;height:21px;vertical-align:0}
+.caldet .mf{width:28px;height:27px}
 .dmood button.on{border:3px solid #f2b33d;background:#fff8e6}
 #dsave.dirty{box-shadow:0 0 0 3px #f2b33d}
 .dline{display:flex;gap:6px}
@@ -1686,6 +1692,114 @@ function frogMini(kind,cls='fm'){
   }
   return `<svg class="${cls}" viewBox="0 0 48 48" aria-hidden="true">${g}</svg>`;
 }
+/* ---------- 빨래 그림: bad(빨래 바구니를 산더미처럼 든 개구리) / good(빨랫줄에 널고 웃는 개구리) / soso(방 안 건조대) ---------- */
+function laundryArt(st){
+  const O='#35502b',G='#9fd27c',sw=1.4;
+  const c=(x,y,r,f,s=1)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"${s?` stroke="${O}" stroke-width="${sw}"`:''}/>`;
+  const eye=(x,y,r,look=0)=>c(x,y,r,G)+c(x,y+.3,r*.76,'#fff',0)+c(x+look,y+.6,r*.56,'#2a2620',0)+c(x+look+r*.28,y-r*.2,r*.2,'#fff',0);
+  const P=(d,f,ex='')=>`<path d="${d}" fill="${f}" stroke="${O}" stroke-width="${sw}" stroke-linejoin="round" ${ex}/>`;
+  const L=(d,col,w=1.2)=>`<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`;
+  const basket=(x,y,w,h)=>{let s=P(`M${x},${y} L${x+w},${y} L${x+w-3},${y+h} L${x+3},${y+h} Z`,'#f7f3ea')+`<rect x="${x-1}" y="${y-1.5}" width="${w+2}" height="3.5" rx="1.6" fill="#f7f3ea" stroke="${O}" stroke-width="${sw}"/>`;
+    for(let i=0;i<Math.floor((w-6)/5);i++)for(let j=0;j<2;j++)s+=`<rect x="${x+4+i*5}" y="${y+3.5+j*(h/2-1)}" width="2.6" height="${h/2-4}" rx="1.2" fill="#cfc6b4"/>`;return s};
+  let g='';
+  if(st==='bad'){
+    /* 개구리(뒤) → 바구니 두 개(앞), 옷이 넘쳐 흐름, 땀방울 */
+    g+=`<ellipse cx="32" cy="17" rx="13" ry="9.5" fill="${G}" stroke="${O}" stroke-width="${sw}"/>`+eye(26,9.5,5,-.6)+eye(38,9.5,5,-.6)
+      +L('M29,21 Q32,19.5 35,21',O,1.2)+`<ellipse cx="22.5" cy="19" rx="2" ry="1.2" fill="#f19a8b" opacity=".7"/><ellipse cx="41.5" cy="19" rx="2" ry="1.2" fill="#f19a8b" opacity=".7"/>`
+      +`<path d="M47,7 Q49.4,10.5 47,13 Q44.6,10.5 47,7 Z" fill="#bfe0f7" stroke="#6aa7d6" stroke-width="1"/><path d="M51.5,13 Q53.3,15.6 51.5,17.6 Q49.7,15.6 51.5,13 Z" fill="#bfe0f7" stroke="#6aa7d6" stroke-width="1"/>`;
+    g+=P('M14,30 Q18,20 26,24 Q30,19 36,23 Q42,19 47,25 Q52,24 51,31 Z','#9aa6b2')+P('M13,31 Q15,25 21,27 L24,31 Z','#f2c14e')+P('M40,26 Q46,22 50,29 L45,31 Z','#f2c14e')
+      +P('M28,24 L35,23 L36,31 L29,31 Z','#fdf6e3')+L('M30,25 L30,31 M33,24 L33,31','#e6b450',1);
+    g+=basket(11,30,42,13);
+    g+=P('M13,44 Q16,40 22,42 Q28,39 34,42 Q41,39 46,43 Q50,42 51,45 Z','#f2c14e')+P('M30,42 Q36,38 41,42 L38,45 Z','#7fa6c9');
+    g+=basket(10,44,44,14);
+    g+=c(9,46,3,G)+c(55,46,3,G);
+    g+=P('M52,41 Q56,44 54,50 L51,49 Z','#f2c14e');
+  }else if(st==='good'){
+    g+=`<circle cx="53" cy="9" r="5" fill="#f2b33d"/>`+L('M53,1.5 L53,0 M60.5,9 L62,9 M58.3,3.7 L59.4,2.6 M58.3,14.3 L59.4,15.4',`#f2b33d`,1.4);
+    g+=L('M2,12 Q24,18 46,12','#8f7650',1.2);
+    g+=P('M6,13 L14,14.6 L15,26 L5,26 Z','#5aa3d8')+P('M19,15.4 L29,16 L29,23 L24,25 L19,23 Z','#f2c14e')+P('M33,15.6 L41,14 L42,22 L33,23 Z','#fdf6e3');
+    g+=`<rect x="9" y="12.6" width="1.6" height="3" fill="#c0392b"/><rect x="23.5" y="14.6" width="1.6" height="3" fill="#c0392b"/><rect x="36.5" y="13.8" width="1.6" height="3" fill="#c0392b"/>`;
+    g+=P('M32,34 C40,34 44,38 44,43 C49,48 49,61 32,62 C15,61 15,48 20,43 C20,38 24,34 32,34 Z',G)+`<ellipse cx="32" cy="53" rx="9.5" ry="7" fill="#eaf6d9"/>`
+      +eye(26,35,5,.4)+eye(38,35,5,.4)+P('M27.5,44 Q32,50 36.5,44 Q32,46 27.5,44 Z','#e86f6f')
+      +`<ellipse cx="22" cy="44" rx="2" ry="1.2" fill="#f19a8b" opacity=".7"/><ellipse cx="42" cy="44" rx="2" ry="1.2" fill="#f19a8b" opacity=".7"/>`
+      +c(18,40,3,G)+c(46,40,3,G);
+    g+=basket(40,52,20,9);
+  }else{
+    /* 실내 건조대 */
+    g+=`<rect x="4" y="4" width="20" height="16" rx="2" fill="#dceaf5" stroke="${O}" stroke-width="${sw}"/>`+L('M14,4 L14,20 M4,12 L24,12',O,1)+P('M18,7 Q20,9 18,11 Q16,9 18,7 Z','#9cc3d8');
+    g+=L('M28,22 L60,22 M30,22 L26,60 M58,22 L62,60 M27,38 L61,38',`#8f7650`,1.4);
+    g+=P('M33,23 L41,23 L42,33 L32,33 Z','#5aa3d8')+P('M45,23 L54,23 L53,31 L49,33 L46,31 Z','#f2c14e')+P('M35,39 L43,39 L43,46 L35,46 Z','#fdf6e3');
+    g+=P('M16,36 C22,36 25,39 25,43 C29,47 29,59 16,60 C3,59 3,47 7,43 C7,39 10,36 16,36 Z',G)+`<ellipse cx="16" cy="52" rx="7.5" ry="5.5" fill="#eaf6d9"/>`
+      +eye(11.5,37,4.2,.8)+eye(20.5,37,4.2,.8)+L('M13,45 Q16,46.5 19,45',O,1.2)+`<ellipse cx="8.5" cy="44.5" rx="1.6" ry="1" fill="#f19a8b" opacity=".7"/><ellipse cx="23.5" cy="44.5" rx="1.6" ry="1" fill="#f19a8b" opacity=".7"/>`;
+  }
+  return `<svg class="lda" viewBox="0 0 64 64" aria-hidden="true">${g}</svg>`;
+}
+/* ---------- 세차 그림: bad(흙투성이 차 + 비 + 울상 개구리) / soso(반짝이는 차, 먹구름이 다가옴) / good(거품 스펀지로 신나게) ---------- */
+function washArt(st){
+  const O='#35502b',G='#9fd27c',sw=1.4;
+  const c=(x,y,r,f,s=1)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"${s?` stroke="${O}" stroke-width="${sw}"`:''}/>`;
+  const eye=(x,y,r,lx=0,ly=0)=>c(x,y,r,G)+c(x,y+.3,r*.76,'#fff',0)+c(x+lx,y+.6+ly,r*.56,'#2a2620',0)+c(x+lx+r*.28,y-r*.2+ly,r*.2,'#fff',0);
+  const P=(d,f,ex='')=>`<path d="${d}" fill="${f}" stroke="${O}" stroke-width="${sw}" stroke-linejoin="round" ${ex}/>`;
+  const L=(d,col,w=1.2)=>`<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`;
+  const car=(col,dx=0)=>P(`M${6+dx},50 L${7+dx},42 Q${9+dx},37 ${15+dx},36 L${21+dx},29 Q${23+dx},27 ${27+dx},27 L${40+dx},27 Q${44+dx},27 ${46+dx},30 L${51+dx},36 Q${58+dx},37 ${59+dx},42 L${59+dx},50 Z`,col)
+      +P(`M${23+dx},30.5 L${33+dx},30.5 L${33+dx},36 L${18.5+dx},36 Z`,'#d6ecf8')+P(`M${35+dx},30.5 L${42+dx},30.5 Q${44+dx},30.5 ${45+dx},32 L${48+dx},36 L${35+dx},36 Z`,'#d6ecf8')
+      +`<rect x="${55+dx}" y="40" width="3.5" height="2.5" rx="1" fill="#f2c14e"/>`;
+  const wheel=(x)=>c(x,50,5.6,'#3b3f46')+c(x,50,2.2,'#c9cfd6',0);
+  let g='';
+  if(st==='bad'){
+    g+=P('M38,6 Q40,1 46,2 Q49,-1 54,2 Q59,1 60,6 Q63,9 58,11 L40,11 Q35,10 38,6 Z','#8a949d');
+    g+=L('M42,14 L40,19 M49,14 L47,19 M56,14 L54,19 M45,21 L43.5,24 M53,21 L51.5,24','#6aa7d6',1.3);
+    g+=P('M0,60 Q6,52 14,55 Q20,50 28,54 Q36,49 44,54 Q52,50 58,55 Q63,54 64,60 Z','#a07c55')+`<circle cx="20" cy="53" r="1" fill="#6e5236"/><circle cx="44" cy="52.5" r="1.1" fill="#6e5236"/>`;
+    g+=car('#5aa3d8');
+    /* 흙탕물: 차 아래쪽 절반이 흙투성이 + 튄 자국 + 흘러내림 */
+    g+=P('M6.5,42 Q10,39 13,41.5 Q16,38.5 20,41 Q24,38 28,41 Q32,38.5 36,41 Q40,38 44,41 Q48,38.5 52,41 Q56,39 59,42 L59,50 L6,50 Z','#8b6a46');
+    g+=L('M15,41 L15,44.5 M31,40.5 L31,45 M45,40.5 L45,43.5','#6e5236',1.6);
+    g+=`<circle cx="26" cy="34" r="1.8" fill="#8b6a46"/><circle cx="41" cy="33" r="1.4" fill="#8b6a46"/><circle cx="50" cy="37" r="1.6" fill="#8b6a46"/><circle cx="12" cy="38" r="1.3" fill="#8b6a46"/><circle cx="36" cy="29" r="1" fill="#8b6a46"/><path d="M38,31 Q41,30 42,33 Q39,35 38,31 Z" fill="#8b6a46"/>`;
+    g+=wheel(17)+wheel(49)+P('M11,49 Q17,45 23,49','#8b6a46','stroke="none"')+P('M43,49 Q49,45 55,49','#8b6a46','stroke="none"');
+    /* 창문에 매달린 울상 개구리 + 떨어진 스펀지 */
+    g+=`<ellipse cx="29" cy="31" rx="7" ry="5" fill="${G}" stroke="${O}" stroke-width="${sw}"/>`+eye(25.8,26,2.8,0,.4)+eye(32.2,26,2.8,0,.4)+L('M27,33.2 Q29,31.8 31,33.2',O,1.1)
+      +`<path d="M36,24 Q37.4,26 36,27.6 Q34.6,26 36,24 Z" fill="#bfe0f7" stroke="#6aa7d6" stroke-width=".9"/>`;
+    g+=`<rect x="1" y="55" width="8" height="5" rx="1.5" fill="#f2c14e" stroke="${O}" stroke-width="1.2" transform="rotate(-15 5 57)"/>`;
+  }else if(st==='soso'){
+    g+=P('M44,8 Q46,2 52,3 Q56,0 60,4 Q64,5 63,10 L45,10 Q41,10 44,8 Z','#7d8790')+L('M50,13 L49,16 M57,13 L56,16','#6aa7d6',1.2);
+    g+=car('#5aa3d8',-4)+wheel(13)+wheel(45);
+    g+=L('M10,28 L10,32 M8,30 L12,30 M30,20 L30,24 M28,22 L32,22','#f2b33d',1.3);
+    g+=P('M55,38 C59,38 61,40.5 61,43 C64,46 64,55 55,56 C46,55 46,46 49,43 C49,40.5 51,38 55,38 Z',G)+eye(52,38.5,3,1,-.6)+eye(58,38.5,3,1,-.6)+L('M53,47 Q55,46 57,47',O,1.1);
+    g+=`<text x="60" y="32" font-size="9" font-weight="700" fill="${O}" font-family="sans-serif">?</text>`;
+  }else{
+    g+=`<circle cx="56" cy="8" r="5" fill="#f2b33d"/>`+L('M56,0.5 L56,-1 M63.5,8 L65,8 M61.3,2.7 L62.4,1.6','#f2b33d',1.4);
+    g+=car('#5aa3d8',-5)+wheel(12)+wheel(44);
+    for(const [x,y,r] of [[36,38,3],[40,35,2.2],[44,39,2.6],[33,34,1.8],[47,36,1.6],[41,31,1.4],[38,43,1.8]])g+=`<circle cx="${x}" cy="${y}" r="${r}" fill="#ffffff" stroke="#9cc3d8" stroke-width=".8"/>`;
+    g+=L('M8,26 L8,30 M6,28 L10,28 M24,18 L24,22 M22,20 L26,20','#f2b33d',1.3);
+    g+=P('M56,34 C60,34 62,36.5 62,39 C65,42 65,52 56,53 C47,52 47,42 50,39 C50,36.5 52,34 56,34 Z',G)+`<ellipse cx="56" cy="47" rx="5" ry="4" fill="#eaf6d9"/>`
+      +eye(53,34.5,3)+eye(59,34.5,3)+P('M53.5,41 Q56,44.5 58.5,41 Q56,42.4 53.5,41 Z','#e86f6f');
+    g+=c(49,42,2.2,G)+`<rect x="42.5" y="38" width="7" height="4.5" rx="1.4" fill="#f2c14e" stroke="${O}" stroke-width="1.1" transform="rotate(-15 46 40)"/>`;
+  }
+  return `<svg class="wsa" viewBox="0 -2 64 64" aria-hidden="true">${g}</svg>`;
+}
+/* ---------- 일기 기분: 이모지 대신 표정이 다른 청개구리 (저장 값은 그대로 이모지) ---------- */
+const MOODS=[['😊','아주 좋아요'],['🙂','좋아요'],['😐','그저 그래요'],['😢','슬퍼요'],['😫','힘들어요']];
+function moodFrog(m,cls='mf'){
+  const O='#35502b',G='#9fd27c',sw=1.4;
+  const c=(x,y,r,f,s=1)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"${s?` stroke="${O}" stroke-width="${sw}"`:''}/>`;
+  const L=(d,col=O,w=1.5)=>`<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const P=(d,f)=>`<path d="${d}" fill="${f}" stroke="${O}" stroke-width="${sw}" stroke-linejoin="round"/>`;
+  const bump=x=>c(x,17,6.5,G);
+  const open=(x,lx=0,ly=0)=>c(x,17.3,5,'#fff',0)+c(x+lx,17.8+ly,3.8,'#2a2620',0)+c(x+lx+1.2,16.4+ly,1.2,'#fff',0);
+  let g=`<ellipse cx="24" cy="30" rx="18" ry="13.5" fill="${G}" stroke="${O}" stroke-width="${sw}"/>`+bump(15.5)+bump(32.5);
+  const blush=(o=.7)=>`<ellipse cx="11" cy="33" rx="3" ry="1.8" fill="#f19a8b" opacity="${o}"/><ellipse cx="37" cy="33" rx="3" ry="1.8" fill="#f19a8b" opacity="${o}"/>`;
+  switch(m){
+    case '😊': g+=L('M11.5,18.5 Q15.5,13.5 19.5,18.5')+L('M28.5,18.5 Q32.5,13.5 36.5,18.5')+blush(.95)+P('M17,31 Q24,41 31,31 Q24,34 17,31 Z','#e86f6f'); break;
+    case '🙂': g+=open(15.5)+open(32.5)+blush()+L('M18.5,32.5 Q21.5,35.5 24,33.6 Q26.5,35.5 29.5,32.5'); break;
+    case '😐': g+=open(15.5,1.2,.8)+open(32.5,1.2,.8)+P('M9,17.4 A6.5,6.5 0 0,1 22,17.4 Z',G)+P('M26,17.4 A6.5,6.5 0 0,1 39,17.4 Z',G)+L('M19,34 L29,34'); break;
+    case '😢': g+=open(15.5,0,1.2)+open(32.5,0,1.2)+L('M18.5,36 Q24,31 29.5,36')+`<path d="M10.5,22 Q13,26 10.5,28.5 Q8,26 10.5,22 Z" fill="#9fd0f2" stroke="#5f9fcf" stroke-width="1"/>`+blush(.5); break;
+    case '😫': g+=L('M12,14.5 L18.5,17.5 L12,20.5')+L('M36,14.5 L29.5,17.5 L36,20.5')+L('M17,35 Q19,32.5 21,35 Q23,37.5 25,35 Q27,32.5 29,35 Q31,37.5 32,35')+`<path d="M41,15 Q43.6,19 41,21.6 Q38.4,19 41,15 Z" fill="#bfe0f7" stroke="#6aa7d6" stroke-width="1"/>`+blush(.5); break;
+    default: return esc(m||'');
+  }
+  const nm=(MOODS.find(x=>x[0]===m)||[])[1]||'';
+  return `<svg class="${cls}" viewBox="0 0 48 46" role="img" aria-label="${nm}">${g}</svg>`;
+}
+const moodHTML=m=>m?moodFrog(m):'';
 function outfit(){
   const t=today;if(!t||(t.tmax==null&&t.t==null))return null;
   /* 낮 기온 쪽에 무게를 두고, 바람이 차면(체감) 조금 낮춰 본다 */
@@ -1833,8 +1947,8 @@ async function renderLife(){
   }
   if(o)h+=`<div class="lc wide ocard"><span class="oc">${outfitSVG(o.lv,o.wet)}</span><div><b>오늘 옷차림</b><span>${esc(o.wear)}</span>${o.tips.length?`<small>${esc(o.tips.join(' · '))}</small>`:''}</div></div>`;
   if(L){
-    h+=`<div class="lc ${L.laundry[0]}"><span class="li">🧺</span><div><b>${esc(L.laundry[1])}</b><small>${esc(L.laundry[2])}</small></div></div>`;
-    h+=`<div class="lc ${L.wash[0]}"><span class="li">🚗</span><div><b>${esc(L.wash[1])}</b><small>${esc(L.wash[2])}</small></div></div>`;
+    h+=`<div class="lc ${L.laundry[0]}"><span class="li ldw">${laundryArt(L.laundry[0])}</span><div><b>${esc(L.laundry[1])}</b><small>${esc(L.laundry[2])}</small></div></div>`;
+    h+=`<div class="lc ${L.wash[0]}"><span class="li ldw">${washArt(L.wash[0])}</span><div><b>${esc(L.wash[1])}</b><small>${esc(L.wash[2])}</small></div></div>`;
   }
   $('#life').innerHTML=h;sec.hidden=!h;
 }
@@ -1967,7 +2081,7 @@ function renderDiary(load){
   $('#dmood').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===dMood));
   const md=T.slice(4),past=Object.keys(D).filter(k=>k!==T&&k.slice(4)===md).sort().reverse();
   const recent=Object.keys(D).filter(k=>k!==T&&!past.includes(k)).sort().reverse().slice(0,3);
-  const line=(k,lbl)=>{const x=D[k],w=x.w||{};return `<div class="dp"><b>${lbl}</b> ${esc(x.m||'')} ${esc(x.t||'')}<small>${esc(w.place||'')} ${esc(w.desc||'')}${w.tmax!=null?` ${Math.round(w.tmax)}°/${Math.round(w.tmin)}°`:''}</small></div>`};
+  const line=(k,lbl)=>{const x=D[k],w=x.w||{};return `<div class="dp"><b>${lbl}</b> ${moodHTML(x.m)} ${esc(x.t||'')}<small>${esc(w.place||'')} ${esc(w.desc||'')}${w.tmax!=null?` ${Math.round(w.tmax)}°/${Math.round(w.tmin)}°`:''}</small></div>`};
   $('#dpast').innerHTML=past.map(k=>line(k,`${+T.slice(0,4)-+k.slice(0,4)}년 전 오늘`)).join('')+recent.map(k=>line(k,`${+k.slice(4,6)}/${+k.slice(6)}`)).join('');
 }
 function saveDiary(){
@@ -1992,16 +2106,16 @@ function renderCal(){
   $('#calTitle').textContent=`${calY}년 ${calM+1}월`;
   $('#calNext').disabled=calY>n.getFullYear()||(calY===n.getFullYear()&&calM>=n.getMonth());
   const cnt={};keys.forEach(k=>{const m=D[k].m;if(m)cnt[m]=(cnt[m]||0)+1});
-  $('#calSum').textContent=keys.length?`이 달 일기 ${keys.length}개`+(Object.keys(cnt).length?' · '+Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([m,c])=>`${m} ${c}`).join('  '):''):'이 달에는 쓴 일기가 없어요';
+  $('#calSum').innerHTML=keys.length?`이 달 일기 ${keys.length}개`+(Object.keys(cnt).length?' · '+Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([m,c])=>`<span class="cs">${moodHTML(m)}${c}</span>`).join(''):''):'이 달에는 쓴 일기가 없어요';
   const first=new Date(calY,calM,1).getDay(),nd=new Date(calY,calM+1,0).getDate();
   let h='';for(let i=0;i<first;i++)h+='<i></i>';
   for(let d=1;d<=nd;d++){const k=pre+pad(d),e=D[k];
-    h+=`<button type="button" data-k="${k}" class="${e?'has':''}${k===T?' today':''}${k===calSel?' sel':''}"${e?'':' disabled'} aria-label="${calM+1}월 ${d}일${e?' 일기 있음':''}">${d}${e?`<em>${esc(e.m||'✎')}</em><span class="stamp">${frogMini('face','')}</span>`:''}</button>`}
+    h+=`<button type="button" data-k="${k}" class="${e?'has':''}${k===T?' today':''}${k===calSel?' sel':''}"${e?'':' disabled'} aria-label="${calM+1}월 ${d}일${e?' 일기 있음':''}">${d}${e?`<em>${e.m?moodHTML(e.m):frogMini('face','')}</em>`:''}</button>`}
   $('#calGrid').innerHTML=h;
   const e=calSel&&D[calSel];
   if(!e){$('#calDet').innerHTML='<small>표정이 찍힌 날을 누르면 그날 일기를 볼 수 있어요.</small>';return}
   const dt=new Date(+calSel.slice(0,4),+calSel.slice(4,6)-1,+calSel.slice(6)),w=e.w||{};
-  $('#calDet').innerHTML=`<b>${dt.getMonth()+1}월 ${dt.getDate()}일 (${'일월화수목금토'[dt.getDay()]}) ${esc(e.m||'')}</b>`
+  $('#calDet').innerHTML=`<b>${dt.getMonth()+1}월 ${dt.getDate()}일 (${'일월화수목금토'[dt.getDay()]}) ${moodHTML(e.m)}</b>`
     +`<p>${e.t?esc(e.t):'<small>(글 없이 기분만 남겼어요)</small>'}</p>`
     +`<small>${esc(w.place||'')} ${esc(w.desc||'')}${w.tmax!=null?` · 최고 ${Math.round(w.tmax)}° / 최저 ${Math.round(w.tmin)}°`:''}</small>`;
 }
@@ -2009,6 +2123,7 @@ $('#calGrid').onclick=ev=>{const b=ev.target.closest('button[data-k]');if(!b)ret
 $('#calPrev').onclick=()=>{if(--calM<0){calM=11;calY--}renderCal()};
 $('#calNext').onclick=()=>{if(++calM>11){calM=0;calY++}renderCal()};
 $('#dcal').onclick=()=>openMenu('d');
+$('#dmood').querySelectorAll('button').forEach(b=>{const m=b.dataset.m;b.innerHTML=moodFrog(m,'');b.setAttribute('aria-label',(MOODS.find(x=>x[0]===m)||[])[1]||m);b.title=b.getAttribute('aria-label')});
 $('#dtext').addEventListener('keydown',e=>{if(e.key==='Enter')saveDiary()});
 renderDiary(true);
 
