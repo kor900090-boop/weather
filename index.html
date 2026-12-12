@@ -690,6 +690,11 @@ html,body{overflow-x:hidden}
 .starpop .cfig{width:100%;height:auto;display:block}.cfig .cn{font-size:11px;fill:#ffe7a0;font-weight:700}.cfig .cd{font-size:10px;fill:#7f90b0;text-anchor:middle}
 .starpop .spt{margin:10px 0 4px;font-size:16px}.starpop .sph{margin:0;font-size:13.5px;color:#9aa9c4}
 .starpop .spx{position:absolute;top:10px;right:10px;width:40px;height:40px;min-height:40px;border-radius:50%;border:0;background:#24324f;color:#e8eefc;font-size:18px;padding:0}
+.life .lc.spray{background:#f3f8ee}.life .spray .sph{display:block;color:var(--mute);font-size:14px;margin:1px 0 4px}
+.life .lc.spray .spr{display:flex!important;flex-direction:row!important;gap:10px;align-items:flex-start;padding:6px 0;border-top:1px dashed var(--line)}
+.life .spray .sd{flex:none;font-size:13px;font-weight:700;color:#4f6b3a;background:#e2efd6;border-radius:6px;padding:2px 7px;margin-top:2px}
+.life .lc.spray .spr>div{display:block!important;flex:1;min-width:0}.life .spray .spr b{font-size:16px}.life .spray .spr em{font-style:normal;font-size:13px;font-weight:700;margin-left:6px;padding:1px 8px;border-radius:999px;color:#fff;background:#4f9a4a}
+.life .spray .spr em.m0{margin-left:0}.life .spray .spr.soso em{background:#d39a2c}.life .spray .spr.bad em{background:#d65a3c}.life .spray .spr small{display:block;margin-top:2px}
 .life .lc.skyev{display:block;background:#f6f3fb}.life .skyev .seh{font-size:17px;display:block;margin-bottom:4px}
 .life .lc.skyev .sev{display:flex!important;flex-direction:row!important;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px dashed var(--line)}
 .life .skyev .sev:first-of-type{border-top:0}.life .skyev .sei{font-size:26px;line-height:1.1;width:30px;text-align:center;flex:none}
@@ -1925,6 +1930,16 @@ function frogMini(kind,cls='fm'){
       +`<ellipse cx="13" cy="39" rx="4.5" ry="3" fill="${G}" stroke="${O}" stroke-width="${sw}"/><ellipse cx="35" cy="39" rx="4.5" ry="3" fill="${G}" stroke="${O}" stroke-width="${sw}"/>`
       +`<path d="M38,14 Q40,10 44,12 Q46,8 47,13" fill="none" stroke="#9aa6b2" stroke-width="1.1" stroke-linecap="round"/><text x="36" y="10" font-size="6" fill="#9aa6b2" font-family="sans-serif" font-weight="700">…</text>`;
   }
+  else if(kind==='spray'||kind==='spraywind'){
+    /* 분무기 통을 메고 약 치는 개구리 (바람 불면 약이 날림) */
+    const wd=kind==='spraywind';
+    g=`<rect x="3" y="24" width="11" height="17" rx="4" fill="#f2c14e" stroke="${O}" stroke-width="1.1"/><rect x="5" y="22" width="7" height="3" rx="1" fill="#e0a93a" stroke="${O}" stroke-width=".9"/>`
+      +`<path d="M9,41 Q12,47 22,45" fill="none" stroke="#5b6b78" stroke-width="1.3"/>`
+      +`<g transform="translate(0,2)">${body}</g><path d="M14,27 Q18,34 16,42" fill="none" stroke="#c99a35" stroke-width="2"/>`
+      +`<path d="M33,40 L44,${wd?33:29}" stroke="#5b6b78" stroke-width="1.8" stroke-linecap="round"/><circle cx="34" cy="40" r="2.6" fill="${G}" stroke="${O}" stroke-width="${sw}"/>`
+      +(wd?`<path d="M2,8 Q14,5 24,9 M10,14 Q22,11 34,14" fill="none" stroke="#9aa6b2" stroke-width="1.2" stroke-linecap="round"/><g fill="#7fb6d9">${[[38,22],[33,17],[29,12],[25,6]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.1"/>`).join('')}</g>`
+        :`<g fill="#7fb6d9">${[[45,26],[47,23],[43,23],[46,20],[44,18],[41,21]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1"/>`).join('')}</g>`);
+  }
   else if(kind==='leaf'){
     g=`<path d="M33,40 Q37,25 26,12" fill="none" stroke="#5f8f49" stroke-width="1.8" stroke-linecap="round"/>`+`<g transform="translate(0,2)">${body}</g>`
       +`<path d="M4,13 Q6,3 24,2 Q42,3 44,13 Q38,10 32,13 Q26,10 20,13 Q14,10 8,13 Q6,11 4,13 Z" fill="#8cc07a" stroke="#4f7a3f" stroke-width="1.2" stroke-linejoin="round"/>`
@@ -2285,6 +2300,47 @@ function skyEvents(){
     +L.map(e=>{const d=e.date,soon=(d-now)<8*day;return `<div class="sev${soon?' soon':''}"><span class="sei">${ic[e.k]}</span><div><b>${esc(e.nm)}</b> <em>${d.getFullYear()!==now.getFullYear()?d.getFullYear()+'년 ':''}${d.getMonth()+1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]})</em><span class="sdd">${dd(d)}</span><small>${esc(e.tip)}</small></div></div>`}).join('')
     +`<small class="sef">일식·월식은 한국에서 보이는 것만 골랐어요. 날씨가 흐리면 볼 수 없으니 그날 예보도 확인하세요.</small></div>`;
 }
+/* ---------- 약 치기 좋은 시간 (시간별 예보의 바람·비·기온·습도로) ---------- */
+function sprayNote(P){
+  const f=P&&P.f;if(!f||!f.hours)return null;
+  const now=new Date(),ch=now.getHours()+(now.getMinutes()>=30?1:0),seq={};let hasW=false;
+  const SL=[0,1].map(d=>{const z=P.s&&P.s[ymd8(new Date(now.getTime()+d*864e5))];if(!z||!z[0]||!z[1])return [6,18];const r=z[0].split(':').map(Number),t=z[1].split(':').map(Number);return [r[0]+(r[1]>20?1:0),t[0]+(t[1]>=40?1:0)]});
+  [[0,f.hours],[1,f.tmr||{}]].forEach(([d,H])=>Object.keys(H).forEach(t=>{const h=+t.slice(0,2);if(d===0&&h<ch)return;const e=H[t];if(e.wsd!=null)hasW=true;seq[d*24+h]={d,h,...e}}));
+  const hv=e=>{const w=[];let lv=0;const up=(l,s)=>{if(l>lv)lv=l;w.push([l,s])};
+    if(e.pty>0||e.pcp>0)up(2,'비가 와요');else if(e.pop>=60)up(2,`비 올 확률 ${Math.round(e.pop)}%`);else if(e.pop>=40)up(1,`비 올 확률 ${Math.round(e.pop)}%`);
+    if(e.wsd!=null){if(e.wsd>=4)up(2,`바람 초속 ${e.wsd}m, 약이 날려요`);else if(e.wsd>3)up(1,`바람 초속 ${e.wsd}m`)}
+    if(e.tmp!=null){if(e.tmp>30)up(2,`${Math.round(e.tmp)}℃, 너무 더워 약해 위험`);else if(e.tmp>=28)up(1,`${Math.round(e.tmp)}℃, 더워요`);else if(e.tmp<5)up(2,`${Math.round(e.tmp)}℃, 추워서 약효가 떨어져요`);else if(e.tmp<10)up(1,`${Math.round(e.tmp)}℃, 쌀쌀해 약효가 약해요`)}
+    if(e.reh>=95&&e.h<9)up(1,'이슬이 많아 약이 흘러내려요');
+    return {lv,w}};
+  const wet=e=>e&&(e.pty>0||e.pcp>0||e.pop>=60);
+  const best=[null,null];
+  for(let s=0;s<48;s++){
+    const a=seq[s],b=seq[s+1];if(!a||!b||a.d!==b.d||a.h<SL[a.d][0]||a.h+2>SL[a.d][1])continue;
+    const A=hv(a),B=hv(b),lv=Math.max(A.lv,B.lv),why=[...A.w,...B.w].sort((x,y)=>y[0]-x[0]);
+    let gap=null,known=0;for(let k=s+2;k<s+14;k++){const e=seq[k];if(!e)break;known++;if(wet(e)){gap=k-s-2;break}}
+    let L=lv;if(gap!=null&&gap<6){L=2;why.unshift([2,gap===0?'끝나자마자 비가 와요':`뿌리고 ${gap}시간 뒤 비, 씻겨 나가요`])}
+    const ws=[a.wsd,b.wsd].filter(v=>v!=null),wmax=ws.length?Math.max(...ws):null,tm=[a.tmp,b.tmp].filter(v=>v!=null);
+    const sc=L*100+why.filter(x=>x[0]===1).length*12+(wmax==null?10:wmax*6)+(tm.length?Math.abs(tm[0]-20)*.6:0)+(gap!=null&&gap<12?8:0);
+    const o={d:a.d,s:a.h,L,why,wmax,gap,known,sc};
+    if(!best[a.d]||sc<best[a.d].sc)best[a.d]=o;
+  }
+  const rows=best.filter(Boolean);if(!rows.length)return null;
+  const LB=[['good','좋음'],['soso','괜찮음'],['bad','피하세요']];
+  const top=Math.min(...rows.map(r=>r.L));
+  const line=r=>{
+    const day=r.d?'내일':'오늘',[c,t]=LB[r.L];
+    let info=[];
+    if(r.L===2)info=[...new Set(r.why.filter(x=>x[0]===2).map(x=>x[1].replace(/, .*/,'')))].slice(0,2);
+    else{
+      if(r.wmax!=null)info.push(`바람 초속 ${r.wmax}m`);
+      info.push(r.gap!=null?`${r.gap}시간 뒤 비`:r.known>=12?'12시간 넘게 비 없음':'그 뒤 비 소식 없음');
+      r.why.filter(x=>x[0]===1).slice(0,1).forEach(x=>info.push(x[1]));
+    }
+    return `<div class="spr ${c}"><span class="sd">${day}</span><div>${r.L===2?`<em class="m0">${t}</em>`:`<b>${r.s}~${r.s+2}시</b><em>${t}</em>`}<small>${esc([...new Set(info)].join(' · '))}</small></div></div>`};
+  const head=top===2?'오늘·내일은 약 치기 어려워요':top===1?'조금 아쉽지만 칠 수 있어요':'약 치기 좋은 때가 있어요';
+  return `<div class="lc wide spray"><span class="li fmw">${frogMini(top===2?'spraywind':'spray')}</span><div><b>약 치기 좋은 시간</b><span class="sph">${head}</span>${rows.map(line).join('')}`
+    +`<small>바람 초속 3m 아래, 뿌린 뒤 6시간 넘게 비 없음, 10~28℃를 좋음으로 봤어요.${hasW?'':' 바람 예보는 다음 업데이트부터 반영돼요.'} 약은 포장지 사용법대로, 마스크·장갑·긴 옷을 갖추고 바람을 등지고 뿌리세요.</small></div></div>`;
+}
 function starNote(P,lat,lon){
   if(lat==null)return null;
   const now=new Date();
@@ -2460,6 +2516,7 @@ async function renderLife(){
     h+=`<div class="lc ${L.laundry[0]}"><span class="li ldw">${laundryArt(L.laundry[0])}</span><div><b>${esc(L.laundry[1])}</b><small>${esc(L.laundry[2])}</small></div></div>`;
     h+=`<div class="lc ${L.wash[0]}"><span class="li ldw">${washArt(L.wash[0])}</span><div><b>${esc(L.wash[1])}</b><small>${esc(L.wash[2])}</small></div></div>`;
   }
+  try{const sp=sprayNote(P);if(sp)h+=sp}catch(e){}
   $('#life').innerHTML=h;sec.hidden=!h;sunLeft();
 }
 /* ---------- 성적표: [이번 달] 1일~어제 / [올해] 1월 1일~어제를 평년(1991~2020)과 비교 ---------- */

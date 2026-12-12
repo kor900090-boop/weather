@@ -359,7 +359,7 @@ def summarize(hours, tmx, tmn):
                 wf=wf_text(sky, pty))
 
 
-KEYS = dict(TMP='tmp', SKY='sky', PTY='pty', POP='pop')
+KEYS = dict(TMP='tmp', SKY='sky', PTY='pty', POP='pop', WSD='wsd', REH='reh')
 
 
 def mode_fcst():
@@ -412,7 +412,7 @@ def mode_fcst():
             days[today] = summarize(hours, tmax, tmin)
             tmax, tmin = days[today]['tmax'], days[today]['tmin']
         tomorrow = (n + dt.timedelta(days=1)).strftime('%Y%m%d')
-        tmr = {t: {k: v for k, v in h.items() if k in ('tmp', 'sky', 'pty', 'pop', 'pcp')} for t, h in hours_by.get(tomorrow, {}).items()}
+        tmr = {t: {k: v for k, v in h.items() if k in ('tmp', 'sky', 'pty', 'pop', 'pcp', 'wsd', 'reh')} for t, h in hours_by.get(tomorrow, {}).items()}
         return dict(tmax=tmax, tmin=tmin, prcp=days.get(today, {}).get('prcp', 0), snow=days.get(today, {}).get('snow', 0), hours=hours, tmr=tmr, days=days)
 
     res = run_all(one, PTS)
