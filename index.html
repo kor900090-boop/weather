@@ -487,6 +487,7 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
 
 <section class="band roadband"><div class="wrap">
   <h2 class="rbh"><span class="ffrog" id="hfrog"></span>나들이 날씨</h2><p class="sub" style="margin-bottom:10px">산불 위험, 고속도로 휴게소와 산 위 날씨</p>
+  <p class="rsun" data-sl data-base="rsun" hidden></p>
   <div class="fire" id="fireCard" hidden></div>
   <button type="button" class="moreb" id="roadBtn" aria-expanded="false">🚗 가까운 고속도로 날씨 <span>보기 ›</span></button>
   <div class="road" id="road" hidden></div>
@@ -666,6 +667,20 @@ html,body{overflow-x:hidden}
 .life .sun .sunrow{display:flex;flex-direction:row;align-items:center;gap:10px}
 .life .sun .sunrow>div{display:flex;flex-direction:row;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
 .life .sun .sunrow b{font-size:17px}.life .sun .sunrow small{flex-basis:100%}
+.life .sun .sunleft{font-size:15px;font-weight:700;color:#b5662a}.life .sun .sunleft.warn,.rsun.warn{color:#d63c2f}
+.sl2{display:block;font-size:14px;font-weight:600}
+.life .lc.stars{display:block;background:#f4f6fb;text-align:left}
+.life .lc.stars .sth{flex-direction:row!important;justify-content:space-between!important;align-items:center!important}
+.life .lc.stars .stb{flex-direction:column!important;align-items:stretch!important}
+.life .stars .sth{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.life .stars .sth b{font-size:17px}
+.life .stars .sg{color:#fff;font-size:13.5px;font-weight:700;padding:2px 10px;border-radius:999px}
+.life .stars .stw{display:block;color:var(--mute);font-size:13.5px;margin-top:2px}
+.life .stars .stb{display:flex;gap:10px;align-items:flex-start;margin-top:8px}
+.life .stars .skymap{width:160px;height:160px;flex:none;align-self:center}.skymap .d{font-size:8px;fill:#6b7a90;text-anchor:middle}.skymap .n{font-size:8px;fill:#ffe7a0;font-weight:700}
+.life .stars ol{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;flex:1;min-width:0}
+.life .stars li{font-size:15px;line-height:1.35}.life .stars li span{color:#2f6fa8;font-size:14px;margin-left:4px}.life .stars li small{display:block;color:var(--mute);font-size:12.5px}
+.life .stars .stf{display:block;color:var(--mute);font-size:12px;margin-top:8px}
+.rsun{margin:0 0 10px;font-size:16px;font-weight:700;color:#b5662a}
 .life .sun .moon{flex:none;width:30px;height:30px}
 
 .life .press{border-color:#c9b6ef;background:#f6f1ff}.life .press b{color:#5b3fa0}
@@ -2088,6 +2103,69 @@ function lifeScores(){
   else wash=['good','세차하기 좋아요','3일 동안 비 소식이 없어요'];
   return {laundry,wash};
 }
+/* ---------- 오늘 밤 별자리: 별자리 중심 좌표(적경·적위)로 지금(또는 오늘 21시) 하늘의 높이·방향을 계산. 구름·달빛으로 보기 좋은지 ---------- */
+const CONST=[['오리온자리',5.6,5,'베텔게우스·리겔, 허리의 세 별'],['황소자리',4.7,16,'붉은 알데바란과 좀생이별(플레이아데스)'],['쌍둥이자리',7.1,22,'나란한 두 별 카스토르·폴룩스'],
+ ['큰개자리',6.8,-22,'밤하늘에서 가장 밝은 별 시리우스'],['작은개자리',7.6,6,'밝은 별 프로키온'],['마차부자리',6,42,'노란빛 밝은 별 카펠라'],['카시오페이아자리',1,60,'W 모양 다섯 별'],
+ ['페르세우스자리',3.3,45,'변광성 알골'],['안드로메다자리',0.8,38,'맑은 날 맨눈으로 보이는 안드로메다 은하'],['페가수스자리',22.7,20,'커다란 가을의 사각형'],
+ ['큰곰자리',11,50,'국자 모양 북두칠성'],['사자자리',10.7,15,'물음표를 거꾸로 한 머리, 레굴루스'],['목동자리',14.7,30,'주황빛 아르크투루스'],['처녀자리',13.4,-2,'푸른 별 스피카'],
+ ['거문고자리',18.8,36,'직녀성 베가'],['독수리자리',19.7,3,'견우성 알타이르'],['백조자리',20.6,42,'북십자와 데네브'],['전갈자리',16.9,-30,'붉은 심장 안타레스'],['궁수자리',19.1,-25,'주전자 모양 남두육성'],
+ ['작은곰자리',15,75,'북극성']];
+function skyAltAz(raH,dec,lat,lon,date){
+  const d=(date.getTime()/864e5)+2440587.5-2451545.0;
+  const gmst=(280.46061837+360.98564736629*d)%360;
+  const lst=((gmst+lon)%360+360)%360,ha=((lst-raH*15)%360+360)%360;
+  const r=Math.PI/180,sd=Math.sin(dec*r),cd=Math.cos(dec*r),sl=Math.sin(lat*r),cl=Math.cos(lat*r),ch=Math.cos(ha*r);
+  const alt=Math.asin(sd*sl+cd*cl*ch);
+  let az=Math.atan2(-Math.sin(ha*r)*cd,sd*cl-cd*sl*ch)/r;az=(az+360)%360;
+  return [alt/r,az];
+}
+const dir8=az=>['북','북동','동','남동','남','남서','서','북서'][Math.round(az/45)%8];
+function starNote(P,lat,lon){
+  if(lat==null)return null;
+  const now=new Date();
+  /* 해가 진 뒤 1시간 ~ 해 뜨기 1시간 전이면 지금, 아니면 오늘 밤 9시 */
+  const S=P&&P.s&&P.s[ymd8(now)],hm=x=>x&&/^\d\d:\d\d/.test(x)?(+x.slice(0,2))*60+(+x.slice(3,5)):null;
+  const m=now.getHours()*60+now.getMinutes(),rise=hm(S&&S[0])??420,set=hm(S&&S[1])??1080;
+  const dark=m>=set+60||m<=rise-60;
+  const at=dark?now:new Date(now.getFullYear(),now.getMonth(),now.getDate(),21,0);
+  const list=CONST.map(([n,ra,de,tip])=>{const [al,az]=skyAltAz(ra,de,lat,lon,at);return {n,tip,al,az}}).filter(x=>x.al>=25).sort((a,b)=>b.al-a.al);
+  if(!list.length)return null;
+  /* 보기 좋은가: 그 시각 하늘 상태(구름·비) + 달빛 */
+  const hk=pad(at.getHours())+'00',f=P&&P.f,hr=f&&f.hours&&(f.hours[hk]||f.hours[pad(at.getHours()+1)+'00']);
+  let sc=2,why=[];
+  if(hr){if(hr.pty>0){sc=0;why.push('비·눈 소식')}else if(hr.sky>=4){sc=0;why.push('흐림')}else if(hr.sky>=3){sc=Math.min(sc,1);why.push('구름 많음')}else why.push('맑음')}
+  let ld=null;try{if(LF&&LOK)ld=lunarOf(now).d}catch(e){}
+  if(ld!=null){if(ld>=11&&ld<=19&&sc>0){sc=Math.min(sc,1);why.push('달빛이 밝음')}else if(ld<=4||ld>=26)why.push('달빛 없음')}
+  const G=[['어려워요','#8a94a0'],['보통','#e0a21e'],['좋아요','#22a06b']][sc];
+  const pick=list.slice(0,5);
+  /* 작은 하늘 지도: 가운데가 머리 위, 가장자리가 지평선 */
+  const R=56,c=64
+  let map=`<svg class="skymap" viewBox="0 0 128 128" aria-hidden="true"><circle cx="64" cy="64" r="${R}" fill="#1b2740" stroke="#3a4a66"/><circle cx="64" cy="64" r="${R*.55}" fill="none" stroke="#2c3b58" stroke-dasharray="2 3"/>`
+    +`<text x="64" y="5.5" class="d">북</text><text x="64" y="127" class="d">남</text><text x="124.5" y="66.5" class="d">동</text><text x="3.5" y="66.5" class="d">서</text>`;
+  pick.forEach((x,i)=>{const rr=(90-x.al)/90*R,a=x.az*Math.PI/180,X=c+rr*Math.sin(a),Y=c-rr*Math.cos(a);map+=`<circle cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="3" fill="#ffe7a0"/><text x="${(X+4).toFixed(1)}" y="${(Y+3).toFixed(1)}" class="n">${i+1}</text>`});
+  for(let i=0;i<26;i++){const a=(i*137.5)%360*Math.PI/180,rr=(i*7.3%R);map+=`<circle cx="${(c+rr*Math.sin(a)).toFixed(1)}" cy="${(c-rr*Math.cos(a)).toFixed(1)}" r=".7" fill="#cfd8ea" opacity=".7"/>`}
+  map+=`</svg>`;
+  const html=`<div class="lc wide stars"><div class="sth"><b>✨ ${dark?'지금':'오늘 밤 9시'} 보이는 별자리</b><span class="sg" style="background:${G[1]}">별 보기 ${G[0]}</span></div>`
+    +(why.length?`<small class="stw">${esc(why.join(' · '))}</small>`:'')
+    +`<div class="stb">${map}<ol>${pick.map(x=>`<li><b>${esc(x.n)}</b> <span>${dir8(x.az)}쪽 ${x.al>=70?'머리 위':x.al>=45?'높이':'낮게'}</span><small>${esc(x.tip)}</small></li>`).join('')}</ol></div>`
+    +`<small class="stf">하늘 지도: 가운데가 머리 위, 바깥 원이 지평선이에요. 도시 불빛이 적은 곳일수록 잘 보여요.</small></div>`;
+  return html;
+}
+/* 해 뜨고 지기까지 남은 시간: 1분마다 새로 쓴다 */
+let SUNP=null;
+function sunLeft(){
+  const els=document.querySelectorAll('[data-sl]');if(!els.length||!SUNP||!SUNP.today)return;
+  const now=new Date(),m=now.getHours()*60+now.getMinutes(),S=SUNP.today;
+  const hm=x=>x&&/^\d\d:\d\d/.test(x)?(+x.slice(0,2))*60+(+x.slice(3,5)):null;
+  const r=hm(S[0]),st=hm(S[1]);
+  const fmt=d=>{const h=Math.floor(d/60),mi=d%60;return (h?h+'시간 ':'')+(mi||!h?mi+'분':'').trim()};
+  let txt='',cls='';
+  if(r!=null&&m<r){txt=`🌄 해 뜨기까지 ${fmt(r-m)}`}
+  else if(st!=null&&m<st){const d=st-m;txt=`🌇 해 지기까지 ${fmt(d)}`;if(d<=60)cls='warn'}
+  else{const t2=SUNP.tmr&&hm(SUNP.tmr[0]);if(t2!=null){txt=`🌄 내일 해 뜨기까지 ${fmt(24*60-m+t2)}`}else txt='🌙 해가 졌어요'}
+  els.forEach(e=>{e.innerHTML=esc(txt)+(cls?'<span class="sl2">산에 있다면 하산을 서두르세요</span>':'');e.className=(e.dataset.base||e.className.split(' ')[0])+(cls?' '+cls:'');e.hidden=!txt});
+}
+setInterval(sunLeft,30000);
 let lifeRun=0,SUNT='',PRS=null,TMRS=null,CMS='',HLS='';
 /* ---------- 오늘의 건강 날씨 + 건강차: 이미 받은 기온·습도·먼지·지수로만 만든다 (데이터 0) ---------- */
 function healthNote(P){
@@ -2177,9 +2255,11 @@ async function renderLife(){
   if(S&&(S[0]||S[2])){
     let mn=null,ld=null;try{if(LF&&LOK){ld=lunarOf(new Date()).d;mn=MOON(ld)}}catch(e){}
     {const hh=new Date().getHours();SUNT=hh<12&&S[0]?`오늘 해는 ${spokenHour(+S[0].slice(0,2))} ${+S[0].slice(3)}분에 떠요.`:S[1]?`오늘 해는 ${spokenHour(+S[1].slice(0,2))} ${+S[1].slice(3)}분에 져요.`:''}
-    h+=`<div class="lc wide sun"><div class="sunrow"><span class="li">🌅</span><div><b>일출 ${S[0]||'–'}</b><b>일몰 ${S[1]||'–'}</b></div></div>`
+    SUNP={today:S,tmr:P.s[ymd8(new Date(Date.now()+864e5))]||null};
+    h+=`<div class="lc wide sun"><div class="sunrow"><span class="li">🌅</span><div><b>일출 ${S[0]||'–'}</b><b>일몰 ${S[1]||'–'}</b><small class="sunleft" data-sl data-base="sunleft"></small></div></div>`
       +`<div class="sunrow">${ld?moonSVG(ld):'<span class="li">🌙</span>'}<div><b>월출 ${S[2]||'–'}</b><b>월몰 ${S[3]||'–'}</b>${mn?`<small>${mn[1]} · 음력 ${ld}일</small>`:''}</div></div></div>`;
   }
+  try{const sn=starNote(P,+place.lat,+place.lon);if(sn)h+=sn}catch(e){}
   const NM={uv:['☀️','자외선'],air:['🌫️','대기정체'],frz:['🚰','동파 가능'],senta:['🥵','여름 체감온도'],pine:['🌲','소나무 꽃가루'],oak:['🌳','참나무 꽃가루'],weed:['🌾','잡초 꽃가루']};
   const chips=Object.keys(NM).filter(k=>LI[k]!=null).map(k=>{const lv=idxLv(k,LI[k]);return `<span class="ix ${lv[0]}">${NM[k][0]} ${NM[k][1]} <b>${lv[1]}</b></span>`}).join('');
   if(chips)h+=`<div class="lc wide ixs">${chips}</div>`;
@@ -2208,7 +2288,7 @@ async function renderLife(){
     h+=`<div class="lc ${L.laundry[0]}"><span class="li ldw">${laundryArt(L.laundry[0])}</span><div><b>${esc(L.laundry[1])}</b><small>${esc(L.laundry[2])}</small></div></div>`;
     h+=`<div class="lc ${L.wash[0]}"><span class="li ldw">${washArt(L.wash[0])}</span><div><b>${esc(L.wash[1])}</b><small>${esc(L.wash[2])}</small></div></div>`;
   }
-  $('#life').innerHTML=h;sec.hidden=!h;
+  $('#life').innerHTML=h;sec.hidden=!h;sunLeft();
 }
 /* ---------- 성적표: [이번 달] 1일~어제 / [올해] 1월 1일~어제를 평년(1991~2020)과 비교 ---------- */
 let monthRun=0,MREP=null,mMode=null;
