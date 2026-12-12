@@ -690,6 +690,12 @@ html,body{overflow-x:hidden}
 .starpop .cfig{width:100%;height:auto;display:block}.cfig .cn{font-size:11px;fill:#ffe7a0;font-weight:700}.cfig .cd{font-size:10px;fill:#7f90b0;text-anchor:middle}
 .starpop .spt{margin:10px 0 4px;font-size:16px}.starpop .sph{margin:0;font-size:13.5px;color:#9aa9c4}
 .starpop .spx{position:absolute;top:10px;right:10px;width:40px;height:40px;min-height:40px;border-radius:50%;border:0;background:#24324f;color:#e8eefc;font-size:18px;padding:0}
+.life .lc.skyev{display:block;background:#f6f3fb}.life .skyev .seh{font-size:17px;display:block;margin-bottom:4px}
+.life .lc.skyev .sev{display:flex!important;flex-direction:row!important;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px dashed var(--line)}
+.life .skyev .sev:first-of-type{border-top:0}.life .skyev .sei{font-size:26px;line-height:1.1;width:30px;text-align:center;flex:none}
+.life .lc.skyev .sev>div{display:block!important;flex:1}.life .skyev .sev b{font-size:16px}.life .skyev .sev em{font-style:normal;font-size:14px;color:#4b3f72;margin-left:4px}
+.life .skyev .sdd{display:inline-block;margin-left:6px;vertical-align:1px;font-size:12.5px;font-weight:700;color:#fff;background:#7a6ab0;border-radius:999px;padding:1px 9px}.life .skyev .sev.soon .sdd{background:#d65a3c}
+.life .skyev .sev small{display:block;color:var(--mute);font-size:13px;margin-top:2px}.life .skyev .sef{display:block;color:var(--mute);font-size:12px;margin-top:6px}
 .skymap .p{font-size:8px;fill:#8fd0ff;font-weight:700}
 .life .stars .stf{display:block;color:var(--mute);font-size:12px;margin-top:8px}
 .rsun{margin:0 0 10px;font-size:16px;font-weight:700;color:#b5662a}
@@ -2236,6 +2242,49 @@ function openStarPop(name){
     +`<p class="spt">${esc(x.tip)}</p><p class="sph">${dir8(x.az)}쪽을 보고 서서, 그림처럼 별을 이어 찾아보세요. 그림의 위쪽이 하늘 꼭대기 쪽이에요.</p></div>`;
   pop.hidden=false;pop.querySelector('.spx').focus();
 }
+/* ---------- 다가오는 하늘 이벤트: 한국에서 보이는 일식·월식(한국천문연구원·NASA 자료) + 슈퍼문(직접 계산) ---------- */
+const ECL=[ /* [한국 시각, 종류, 설명] */
+  ['2028-07-07T03:20','월식','부분월식','새벽 남서쪽 하늘, 달 일부가 가려져요'],
+  ['2029-01-01T01:52','월식','개기월식','새해 첫날 새벽, 달이 붉게 물들어요'],
+  ['2029-12-21T07:42','월식','개기월식','아침 서쪽 낮게, 달이 지면서 일부만 보여요'],
+  ['2030-06-01T17:00','일식','부분일식','해가 최대 60~70% 가려져요 · 반드시 일식 안경'],
+  ['2030-06-16T03:33','월식','부분월식','새벽 남서쪽 하늘'],
+  ['2032-11-03T14:30','일식','부분일식','해가 절반 가까이 가려져요 · 반드시 일식 안경'],
+  ['2035-09-02T10:57','일식','개기일식에 가까운 부분일식','남부는 거의 다 가려지고, 북한 지역은 개기일식 · 반드시 일식 안경']];
+function moonAt(jd){
+  const T=(jd-2451545)/36525,r=Math.PI/180,n=x=>((x%360)+360)%360;
+  const D=n(297.8501921+445267.1114034*T),M=n(357.5291092+35999.0502909*T),Mp=n(134.9633964+477198.8675055*T),F=n(93.272095+483202.0175233*T),Lp=n(218.3164477+481267.88123421*T);
+  const s=x=>Math.sin(x*r),c=x=>Math.cos(x*r);
+  const lon=Lp+6.289*s(Mp)+1.274*s(2*D-Mp)+.658*s(2*D)+.214*s(2*Mp)-.186*s(M)-.114*s(2*F);
+  const dist=385000.56+(-20905355*c(Mp)-3699111*c(2*D-Mp)-2955968*c(2*D)-569925*c(2*Mp)+48888*c(M)-3149*c(2*F)+246158*c(2*D-2*Mp)-152138*c(2*D-M-Mp)-170733*c(2*D+Mp)-204586*c(2*D-M)-129620*c(M-Mp)+108743*c(D)+104755*c(M+Mp)+10321*c(2*D-2*F))/1000;
+  const Ls=280.46646+36000.76983*T+1.9146*s(M)+.02*s(2*M);
+  return {el:n(lon-Ls),dist};
+}
+/* 앞으로 n달 동안의 보름달과 거리 → 36만 3,500km보다 가까우면 슈퍼문 */
+function superMoons(from,months=14){
+  const jd0=from.getTime()/864e5+2440587.5,out=[];
+  let k=Math.floor((jd0-2451550.1)/29.530588853)-1;
+  for(let i=0;i<months+2;i++,k++){
+    let a=2451550.1+29.530588853*k+14.765-2.5,b=a+5,f=j=>{const e=moonAt(j).el-180;return e>180?e-360:e<-180?e+360:e};
+    if(f(a)*f(b)>0)continue;
+    for(let t=0;t<40;t++){const m=(a+b)/2;if(f(a)*f(m)<=0)b=m;else a=m}
+    const jd=(a+b)/2,d=moonAt(jd).dist,date=new Date((jd-2440587.5)*864e5);
+    if(date>=from&&d<363500)out.push({date,dist:Math.round(d)});
+  }
+  return out;
+}
+function skyEvents(){
+  const now=new Date(),lim=new Date(now.getTime()+2*365*864e5),day=864e5;
+  const E=ECL.map(([t,k,nm,tip])=>({date:new Date(t+':00+09:00'),k,nm,tip})).filter(e=>e.date>new Date(now.getTime()-day));
+  let S=[];try{S=superMoons(now,14).map(x=>({date:x.date,k:'슈퍼문',nm:'슈퍼문',tip:`평소 보름달보다 크고 밝아요 · 달까지 약 ${(x.dist/10000).toFixed(1)}만 km`}))}catch(e){}
+  const L=[...E.slice(0,2),...S.slice(0,2)].sort((a,b)=>a.date-b.date);
+  if(!L.length)return null;
+  const dd=d=>{const t0=new Date(now.getFullYear(),now.getMonth(),now.getDate()),t1=new Date(d.getFullYear(),d.getMonth(),d.getDate()),n=Math.round((t1-t0)/day);return n<=0?'오늘':n===1?'내일':'D-'+n};
+  const ic={월식:'🌘',일식:'🌒',슈퍼문:'🌕'};
+  return `<div class="lc wide skyev"><b class="seh">🔭 다가오는 하늘 이벤트</b>`
+    +L.map(e=>{const d=e.date,soon=(d-now)<8*day;return `<div class="sev${soon?' soon':''}"><span class="sei">${ic[e.k]}</span><div><b>${esc(e.nm)}</b> <em>${d.getFullYear()!==now.getFullYear()?d.getFullYear()+'년 ':''}${d.getMonth()+1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]})</em><span class="sdd">${dd(d)}</span><small>${esc(e.tip)}</small></div></div>`}).join('')
+    +`<small class="sef">일식·월식은 한국에서 보이는 것만 골랐어요. 날씨가 흐리면 볼 수 없으니 그날 예보도 확인하세요.</small></div>`;
+}
 function starNote(P,lat,lon){
   if(lat==null)return null;
   const now=new Date();
@@ -2382,6 +2431,7 @@ async function renderLife(){
       +`<div class="sunrow">${ld?moonSVG(ld):'<span class="li">🌙</span>'}<div><b>월출 ${S[2]||'–'}</b><b>월몰 ${S[3]||'–'}</b>${mn?`<small>${mn[1]} · 음력 ${ld}일</small>`:''}</div></div></div>`;
   }
   try{const sn=starNote(P,+place.lat,+place.lon);if(sn)h+=sn}catch(e){}
+  try{const ev=skyEvents();if(ev)h+=ev}catch(e){}
   const NM={uv:['☀️','자외선'],air:['🌫️','대기정체'],frz:['🚰','동파 가능'],senta:['🥵','여름 체감온도'],pine:['🌲','소나무 꽃가루'],oak:['🌳','참나무 꽃가루'],weed:['🌾','잡초 꽃가루']};
   const chips=Object.keys(NM).filter(k=>LI[k]!=null).map(k=>{const lv=idxLv(k,LI[k]);return `<span class="ix ${lv[0]}">${NM[k][0]} ${NM[k][1]} <b>${lv[1]}</b></span>`}).join('');
   if(chips)h+=`<div class="lc wide ixs">${chips}</div>`;
