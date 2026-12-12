@@ -473,6 +473,7 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
   <p class="sub" id="msub"></p>
   <div class="mrep" id="mrep"></div>
   <div class="mbars" id="mbars" aria-hidden="true"></div>
+  <button type="button" class="mshare" id="mshare">📤 성적표 그림으로 공유하기</button>
 </div></section>
 
 <section class="band diaryband" id="diarySec"><div class="wrap"><div class="dcard">
@@ -632,7 +633,7 @@ tr.me td{background:color-mix(in srgb,var(--hot) 10%,transparent)}
 .hero .recb span.hot{background:#fff1e6;color:#b33a12}.hero .recb span.cold{background:#e8f1ff;color:#1f5f99}
 .hero .recb small{font-size:12px;opacity:.8}
 /* 생활: 옷차림·빨래·세차 */
-.lifeband{padding-top:2px;padding-bottom:6px}
+.lifeband{padding-top:2px;padding-bottom:clamp(26px,4vw,44px)}
 .life{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .life .lc{display:flex;gap:10px;align-items:flex-start;padding:11px 13px;border-radius:12px;background:#fff;border:1px solid var(--line)}
 .life .lc.wide{grid-column:1/-1}
@@ -732,6 +733,7 @@ html,body{overflow-x:hidden}
 .mtab button{border:0;background:none;font:inherit;font-size:14px;padding:6px 14px;border-radius:999px;color:var(--mute);cursor:pointer}
 .mtab button.on{background:#fff;color:inherit;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .mtab button[hidden]{display:none}
+.mshare{display:block;width:100%;margin-top:14px;font-weight:700;background:#fffdf7;border:1.5px solid var(--line);border-radius:12px}.mshare:disabled{opacity:.5}
 .mrep .mc.wide{grid-column:1/-1}
 .ybars{display:flex;align-items:flex-end;gap:4px;height:110px;margin-top:10px;padding-bottom:36px;position:relative}
 .ybars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;position:relative}
@@ -2595,8 +2597,79 @@ async function renderMonth(){
   let mode=mMode||auto;if(mode==='m'&&!m)mode='y';if(mode==='y'&&!yr)mode='m';
   paintRep(mode);sec.hidden=false;
 }
+/* ---------- 성적표를 그림 한 장으로 만들어 공유 ---------- */
+let repMode='m';
+async function repImage(){
+  const R=repMode==='y'?MREP.y:MREP.m;if(!R)return null;
+  const W=1080,PAD=64,FF='"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+  try{await document.fonts.ready}catch(e){}
+  const C={bg:'#f5eedc',ink:'#1f1b16',mute:'#6e604c',line:'#d4c4a1',hot:'#b5322a',cold:'#22508f',card:'#fffdf7',up:'#d0533f',dn:'#3a6fb4'};
+  const items=[...document.querySelectorAll('#mrep .mc')].map(el=>{const b=el.querySelector('b'),sm=b&&b.querySelector('small');
+    return {lab:el.querySelector('span').textContent,val:(b?b.textContent:'').replace(sm?sm.textContent:'','').trim(),sm:sm?sm.textContent.replace(/[()]/g,'').trim():'',cls:b&&b.classList.contains('hot')?C.hot:b&&b.classList.contains('cold')?C.cold:C.ink,wide:el.classList.contains('wide')}});
+  const ttl=()=>{const c=$('#mtitle').cloneNode(true);c.querySelectorAll('svg').forEach(x=>x.remove());return c.textContent.trim()};
+  const title=ttl(),sub=$('#msub').textContent.trim();
+  /* 배치 먼저 계산 */
+  const cw=(W-PAD*2-24)/2,bh=it=>it.sm?178:142;let y=PAD+330,col=0,rowH=0;const pos=[];
+  items.forEach(it=>{if(it.wide&&col===1){y+=rowH+24;col=0;rowH=0}
+    const w=it.wide?W-PAD*2:cw,x=PAD+(col?cw+24:0);pos.push({x,y,w,h:bh(it)});rowH=Math.max(rowH,bh(it));
+    if(it.wide||col===1){y+=rowH+24;col=0;rowH=0}else col=1});
+  if(col===1)y+=rowH+24;
+  const barY=y+20,barH=repMode==='y'?250:200,H=barY+barH+(repMode==='y'?200:170);
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+  const rr=(x,y,w,h,r)=>{r=Math.min(r,w/2,h/2);g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()};
+  const T=(s,x,y,sz,col,wt=400,al='left')=>{g.font=`${wt} ${sz}px ${FF}`;g.fillStyle=col;g.textAlign=al;g.textBaseline='alphabetic';g.fillText(s,x,y)};
+  const fit=(s,sz,max,wt)=>{g.font=`${wt} ${sz}px ${FF}`;while(sz>20&&g.measureText(s).width>max){sz-=2;g.font=`${wt} ${sz}px ${FF}`}return sz};
+  g.fillStyle=C.bg;g.fillRect(0,0,W,H);
+  /* 머리: 앱 이름 띠 + 개구리 */
+  g.fillStyle='#b5322a';rr(PAD,PAD,150,52,8);g.fill();T('하늘일기',PAD+75,PAD+37,30,'#f5eedc',700,'center');
+  T(place&&place.name?place.name:station().name,PAD+170,PAD+38,32,C.mute,700);
+  {let fs=fit(title,92,W-PAD*2-250,800);T(title,PAD,PAD+170,fs,C.ink,800)}
+  {g.font=`400 32px ${FF}`;const words=sub.split(' · ');let line='',ly=PAD+230;
+    for(const w0 of words){const t=line?line+' · '+w0:w0;if(g.measureText(t).width>W-PAD*2-250&&line){T(line,PAD,ly,32,C.mute);line=w0;ly+=44}else line=t}
+    if(line)T(line,PAD,ly,32,C.mute)}
+  try{
+    const fk=(document.querySelector('#mtitle svg')||{}).outerHTML;
+    if(fk){const im=new Image();const src=fk.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" ');
+      await new Promise((ok,no)=>{im.onload=ok;im.onerror=no;im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src)});g.drawImage(im,W-PAD-230,PAD+40,230,230)}
+  }catch(e){}
+  /* 기록 칸 */
+  items.forEach((it,i)=>{const p=pos[i];g.fillStyle=C.card;rr(p.x,p.y,p.w,p.h,22);g.fill();g.strokeStyle=C.line;g.lineWidth=2;g.stroke();
+    T(it.lab,p.x+30,p.y+52,30,C.mute,500);const fs=fit(it.val,50,p.w-60,800);T(it.val,p.x+30,p.y+118,fs,it.cls,800);
+    if(it.sm)T(it.sm,p.x+30,p.y+158,28,C.mute,500)});
+  /* 막대 그래프 */
+  const bx=PAD,bw=W-PAD*2,mid=barY+barH/2-10;
+  g.strokeStyle=C.line;g.lineWidth=2;g.beginPath();g.moveTo(bx,mid);g.lineTo(bx+bw,mid);g.stroke();
+  if(repMode==='y'){
+    const v=R.mons,mx=Math.max(1.5,...v.filter(a=>a!=null).map(Math.abs)),sw=bw/12;
+    v.forEach((a,i)=>{const cx=bx+sw*i+sw/2;if(a!=null){const h=Math.max(6,Math.abs(a)/mx*(barH/2-40));g.fillStyle=a>=0?C.up:C.dn;rr(cx-sw*.3,a>=0?mid-h:mid,sw*.6,h,8);g.fill()}
+      T(String(i+1),cx,barY+barH-4,26,C.mute,500,'center')});
+    T('달마다 평년보다 따뜻(빨강)·추움(파랑)',bx,barY+barH+44,26,C.mute);
+  }else{
+    const d=R.days,mx=Math.max(3,...d.map(x=>Math.abs(x.dif))),sw=bw/Math.max(d.length,28);
+    d.forEach((x,i)=>{const h=Math.max(5,Math.abs(x.dif)/mx*(barH/2-20));g.fillStyle=x.dif>=0?C.up:C.dn;rr(bx+sw*i+sw*.15,x.dif>=0?mid-h:mid,sw*.7,h,Math.min(6,sw*.3));g.fill()});
+    T('날마다 평년보다 따뜻(빨강)·추움(파랑)',bx,barY+barH+10,26,C.mute);
+  }
+  /* 꼬리 */
+  g.fillStyle=C.line;g.fillRect(PAD,H-110,W-PAD*2,2);
+  T('🐸 하늘일기',PAD,H-56,34,C.ink,800);T('기상청 관측 자료 · kor900090-boop.github.io/weather',W-PAD,H-58,24,C.mute,400,'right');
+  return cv;
+}
+async function shareRep(){
+  const btn=$('#mshare');if(!MREP)return;btn.disabled=true;
+  try{
+    const cv=await repImage();if(!cv)return;
+    const c0=$('#mtitle').cloneNode(true);c0.querySelectorAll('svg').forEach(x=>x.remove());const title=c0.textContent.trim(),text=`하늘일기 ${title} · ${place&&place.name?place.name:station().name}`;
+    const A=window.Android;
+    if(A&&typeof A.shareImage==='function'){const r=A.shareImage(cv.toDataURL('image/png'),text);if(String(r).startsWith('err'))throw new Error(r);return}
+    if(A){alert('앱을 최신 버전으로 업데이트하면 성적표를 공유할 수 있어요.');return}
+    const blob=await new Promise(ok=>cv.toBlob(ok,'image/png')),file=new File([blob],'haneul-ilgi.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text})}catch(e){}return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`하늘일기 ${title}.png`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  }catch(e){alert('그림을 만들지 못했어요. 잠시 뒤 다시 해 주세요.')}
+  finally{btn.disabled=false}
+}
 function paintRep(mode){
-  if(!MREP)return;
+  if(!MREP)return;repMode=mode;
   document.querySelectorAll('#monthSec .mtab button').forEach(b=>{const on=b.dataset.m===mode;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
   const cls=d=>d>=0.5?'hot':d<=-0.5?'cold':'',grade=d=>Math.abs(d)<0.5?'평년과 비슷':d>0?`평년보다 ${d.toFixed(1)}° 따뜻`:`평년보다 ${Math.abs(d).toFixed(1)}° 추움`;
   const pctOf=(a,b)=>b>0.5?Math.round(a/b*100):null;
@@ -2636,6 +2709,7 @@ function paintRep(mode){
   el.innerHTML=R.mons.map((v,i)=>`<div title="${i+1}월 ${v==null?'자료 없음':(v>=0?'+':'')+v.toFixed(1)+'°'}"><i class="${v==null?'no':v>=0?'up':'dn'}" style="height:${v==null?4:Math.max(4,Math.abs(v)/mx*64)}px"></i><em>${i+1}</em></div>`).join('')
     +'<small>막대: 달마다 평년보다 따뜻(빨강)·추움(파랑)</small>';
 }
+$('#mshare').onclick=shareRep;
 document.addEventListener('click',e=>{const b=e.target.closest('#monthSec .mtab button');if(!b)return;mMode=b.dataset.m;paintRep(mMode)});
 
 /* ---------- 오늘의 하늘 일기 (이 휴대폰에만 저장) ---------- */
