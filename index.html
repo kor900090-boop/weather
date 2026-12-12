@@ -689,7 +689,9 @@ html,body{overflow-x:hidden}
 .starpop .spbox{position:relative;width:min(380px,100%);max-height:92vh;overflow:auto;background:#141e33;color:#e8eefc;border-radius:18px;padding:16px 16px 14px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
 .starpop h3{margin:0 40px 2px 0;font-size:21px}.starpop .spw{margin:0 0 10px;color:#9fc0ef;font-size:14.5px}
 .starpop .cfig{width:100%;height:auto;display:block}.cfig .cn{font-size:11px;fill:#ffe7a0;font-weight:700}.cfig .cd{font-size:10px;fill:#7f90b0;text-anchor:middle}
-.starpop .spt{margin:10px 0 4px;font-size:16px}.starpop .sph{margin:0;font-size:13.5px;color:#9aa9c4}
+.starpop .spt{margin:10px 0 4px;font-size:16px}.starpop .spe{margin:8px 0 6px;padding:8px 10px;border-radius:10px;background:rgba(255,226,150,.12);border:1px solid rgba(255,226,150,.3)}.starpop .spe b{display:block;color:#ffe296;font-size:15px}.starpop .spe span{font-size:14px;line-height:1.55}
+.life .lc.stars .lrs{display:block!important;margin-top:8px;padding:8px 10px;border-radius:10px;background:#fff}.life .stars .lrs>b{display:block;font-size:15px;margin-bottom:2px}
+.life .stars .lr{display:block;width:100%;text-align:left;min-height:0;padding:4px 0;border:0;border-top:1px dashed var(--line);border-radius:0;background:none;font-size:14.5px}.life .stars .lr:first-of-type{border-top:0}.life .stars .lr span{color:#8a6a3a;font-weight:700}.life .stars .lr small{color:var(--mute)}.starpop .sph{margin:0;font-size:13.5px;color:#9aa9c4}
 .starpop .spx{position:absolute;top:10px;right:10px;width:40px;height:40px;min-height:40px;border-radius:50%;border:0;background:#24324f;color:#e8eefc;font-size:18px;padding:0}
 .life .lc.spray{background:#f3f8ee}.life .spray .sph{display:block;color:var(--mute);font-size:14px;margin:1px 0 4px}
 .life .lc.spray .spr{display:flex!important;flex-direction:row!important;gap:10px;align-items:flex-start;padding:6px 0;border-top:1px dashed var(--line)}
@@ -2248,6 +2250,37 @@ function cfigSVG(name,lat,lon,at){
   g+=`<text x="150" y="16" class="cd">↑ 하늘 꼭대기 쪽</text>`;
   return `<svg class="cfig" viewBox="0 0 300 300" role="img" aria-label="${name} 모양"><defs><radialGradient id="cfbg" cx=".5" cy=".4" r=".8"><stop offset="0" stop-color="#20304f"/><stop offset="1" stop-color="#0d1526"/></radialGradient><radialGradient id="cfgl"><stop offset="0" stop-color="#fff2c0" stop-opacity=".9"/><stop offset="1" stop-color="#fff2c0" stop-opacity="0"/></radialGradient></defs>${g}</svg>`;
 }
+/* 옛 동양(3원 28수·천상열차분야지도)에서 부르던 이름: [짧은 이름, 설명] */
+const EAST={
+  '오리온자리':['삼수(參宿)','28수의 하나. 겨울 저녁 하늘을 대표하는 별자리로, 가운데 나란한 세 별을 함께 묶어 봤어요'],
+  '황소자리':['묘수·필수','좀생이별(플레이아데스)은 묘수(昴宿), 붉은 알데바란은 필수(畢宿)에 속해요. 옛 농가에서는 좀생이별 모양으로 한 해 농사를 점쳤어요'],
+  '쌍둥이자리':['북하(北河)','카스토르·폴룩스는 은하수 북쪽 강가라는 뜻의 북하에 속해요'],
+  '큰개자리':['천랑성(天狼星)','가장 밝은 별 시리우스를 하늘의 늑대라는 뜻으로 천랑성이라 불렀어요'],
+  '작은개자리':['남하(南河)','프로키온은 은하수 남쪽 강가라는 뜻의 남하에 속해요. 북하(쌍둥이자리)와 강을 사이에 두고 마주 봐요'],
+  '마차부자리':['오거(五車)','다섯 수레라는 뜻이에요. 카펠라가 그 수레의 별 가운데 하나예요'],
+  '카시오페이아자리':['왕량(王良)','하늘의 이름난 마부 왕량이에요. 옆의 별들은 궁궐로 이어지는 다리 각도(閣道)로 봤어요'],
+  '페르세우스자리':['대릉(大陵)','큰 무덤이라는 뜻이에요. 밝기가 바뀌는 별 알골이 대릉의 다섯째 별이에요'],
+  '안드로메다자리':['규수(奎宿)','28수의 하나로, 글과 학문을 맡는 별로 여겼어요'],
+  '페가수스자리':['실수·벽수','가을의 큰 사각형은 실수(室宿)와 벽수(壁宿) 두 별자리가 합쳐진 모양이에요. 집과 담장이라는 뜻이에요'],
+  '큰곰자리':['북두칠성(北斗七星)','지금 이름 그대로 동양에서 온 이름이에요. 수명과 복을 맡는 칠성님으로 모셨어요'],
+  '사자자리':['헌원(軒轅)','전설 속 임금 헌원의 이름을 딴 별자리예요. 레굴루스가 그 가운데 가장 밝은 별이에요'],
+  '목동자리':['대각(大角)','아르크투루스를 큰 뿔이라는 뜻의 대각이라 불렀어요. 봄 하늘의 용(청룡)의 뿔이에요'],
+  '처녀자리':['각수(角宿)','스피카는 28수의 첫 별자리 각수의 별이에요. 청룡의 뿔에 해당해요'],
+  '거문고자리':['직녀(織女)','베가가 바로 견우와 직녀 이야기의 직녀성이에요'],
+  '독수리자리':['하고(河鼓)·견우성','알타이르는 은하수 가의 북이라는 뜻의 하고에 속하고, 흔히 견우성이라 불러요. 직녀성과 은하수를 사이에 두고 마주 봐요'],
+  '백조자리':['천진(天津)','은하수를 건너는 나루라는 뜻이에요. 데네브가 그 나루의 별이고, 견우와 직녀를 잇는 오작교 자리로 이야기돼요'],
+  '전갈자리':['심수(心宿)','청룡의 심장이에요. 붉은 안타레스를 큰 불이라는 뜻의 대화(大火)라고도 불렀어요'],
+  '궁수자리':['남두육성(南斗六星)','남쪽의 국자 여섯 별이에요. 북두칠성이 죽음을, 남두육성이 삶을 맡는다는 이야기가 있어요'],
+  '작은곰자리':['구진(勾陳)','북극성은 임금이 사는 하늘 궁궐(자미원)을 지키는 구진의 첫째 별이에요']};
+/* 오늘 밤 늦게 떠오르는 별자리: 동쪽 하늘에서 높이 15°를 넘는 첫 시각 */
+function lateRisers(lat,lon,at,skip,dawn){
+  const out=[];
+  CONST.forEach(([n,ra,de])=>{if(skip.has(n))return;
+    let prev=skyAltAz(ra,de,lat,lon,at)[0];
+    for(let t=at.getTime()+12e5;t<=dawn;t+=12e5){const d=new Date(t),[al,az]=skyAltAz(ra,de,lat,lon,d);
+      if(al>=15&&prev<15&&az<180){out.push({n,t:d,az});break}prev=al}});
+  return out.sort((a,b)=>a.t-b.t).slice(0,3);
+}
 let STARCTX=null;
 function openStarPop(name){
   if(!STARCTX)return;const {lat,lon,at,list}=STARCTX,x=list.find(c=>c.n===name);if(!x)return;
@@ -2255,8 +2288,8 @@ function openStarPop(name){
   if(!pop){pop=document.createElement('div');pop.id='starPop';pop.className='starpop';pop.setAttribute('role','dialog');pop.setAttribute('aria-modal','true');document.body.appendChild(pop);
     pop.addEventListener('click',e=>{if(e.target===pop||e.target.closest('.spx'))pop.hidden=true});}
   pop.innerHTML=`<div class="spbox"><button type="button" class="spx" aria-label="닫기">✕</button><h3>${esc(name)}</h3>`
-    +`<p class="spw">${dir8(x.az)}쪽 하늘 ${x.al>=70?'머리 위':x.al>=45?'높이':'낮게'} · 높이 ${Math.round(x.al)}°</p>${cfigSVG(name,lat,lon,at)}`
-    +`<p class="spt">${esc(x.tip)}</p><p class="sph">${dir8(x.az)}쪽을 보고 서서, 그림처럼 별을 이어 찾아보세요. 그림의 위쪽이 하늘 꼭대기 쪽이에요.</p></div>`;
+    +(x.al>=10?`<p class="spw">${dir8(x.az)}쪽 하늘 ${x.al>=70?'머리 위':x.al>=45?'높이':'낮게'} · 높이 ${Math.round(x.al)}°</p>`:`<p class="spw">아직 지평선 아래예요. 밤이 깊으면 떠올라요</p>`)+cfigSVG(name,lat,lon,at)
+    +`<p class="spt">${esc(x.tip)}</p>${EAST[name]?`<div class="spe"><b>🏯 옛 동양에서는 ${esc(EAST[name][0])}</b><span>${esc(EAST[name][1])}</span></div>`:''}<p class="sph">${dir8(x.az)}쪽을 보고 서서, 그림처럼 별을 이어 찾아보세요. 그림의 위쪽이 하늘 꼭대기 쪽이에요.</p></div>`;
   pop.hidden=false;pop.querySelector('.spx').focus();
 }
 /* ---------- 다가오는 하늘 이벤트: 한국에서 보이는 일식·월식(한국천문연구원·NASA 자료) + 슈퍼문(직접 계산) ---------- */
@@ -2362,7 +2395,11 @@ function starNote(P,lat,lon){
   const G=[['어려워요','#8a94a0'],['보통','#e0a21e'],['좋아요','#22a06b']][sc];
   const pick=list.slice(0,5);
   let PL=[];try{PL=planetsTonight(lat,lon,at)}catch(e){}
-  STARCTX={lat,lon,at,list:pick};
+  const dawn=new Date(at.getFullYear(),at.getMonth(),at.getDate()+(at.getHours()>=12?1:0),0,rise-60).getTime();
+  let LR=[];try{LR=lateRisers(lat,lon,at,new Set(list.map(x=>x.n)),dawn)}catch(e){}
+  const hmK=d=>{const h=d.getHours();return `${h<5?'새벽 ':h<12?'아침 ':h<18?'':h<21?'저녁 ':'밤 '}${h>12?h-12:h}시${d.getMinutes()>=30?' 반':''}쯤`};
+  const allL=CONST.map(([n,ra,de,tip])=>{const [al,az]=skyAltAz(ra,de,lat,lon,at);return {n,tip,al,az}});
+  STARCTX={lat,lon,at,list:allL};
   /* 작은 하늘 지도: 가운데가 머리 위, 가장자리가 지평선 */
   const R=56,c=64
   let map=`<svg class="skymap" viewBox="0 0 128 128" aria-hidden="true"><circle cx="64" cy="64" r="${R}" fill="#1b2740" stroke="#3a4a66"/><circle cx="64" cy="64" r="${R*.55}" fill="none" stroke="#2c3b58" stroke-dasharray="2 3"/>`
@@ -2374,7 +2411,8 @@ function starNote(P,lat,lon){
   const html=`<div class="lc wide stars"><div class="sth"><b>✨ ${dark?'지금':'오늘 밤 9시'} 보이는 별자리</b><span class="sg" style="background:${G[1]}">별 보기 ${G[0]}</span></div>`
     +(why.length?`<small class="stw">${esc(why.join(' · '))}</small>`:'')
     +(PL.length?`<div class="pls"><b>🪐 오늘 밤 행성</b>${PL.map(x=>`<div class="pl"><b>${esc(x.name)}</b> <span>${x.cur?`지금 ${dir8(x.cur.az)}쪽 ${x.cur.al>=45?'높이':'낮게'}`:`${x.dir}쪽`}</span><small>${esc(x.when)} · ${esc(x.tip)}</small></div>`).join('')}</div>`:'')
-    +`<div class="stb">${map}<ol>${pick.map(x=>`<li><button type="button" class="stbtn" data-cn="${esc(x.n)}"><b>${esc(x.n)}</b> <span>${dir8(x.az)}쪽 ${x.al>=70?'머리 위':x.al>=45?'높이':'낮게'}</span><em>모양 보기 ›</em><small>${esc(x.tip)}</small></button></li>`).join('')}</ol></div>`
+    +`<div class="stb">${map}<ol>${pick.map(x=>`<li><button type="button" class="stbtn" data-cn="${esc(x.n)}"><b>${esc(x.n)}</b> <span>${dir8(x.az)}쪽 ${x.al>=70?'머리 위':x.al>=45?'높이':'낮게'}</span><em>모양 보기 ›</em><small>${esc(x.tip)}${EAST[x.n]?` · 동양: ${esc(EAST[x.n][0])}`:''}</small></button></li>`).join('')}</ol></div>`
+    +(LR.length?`<div class="lrs"><b>🌒 밤이 깊으면 떠올라요</b>${LR.map(x=>`<button type="button" class="lr" data-cn="${esc(x.n)}"><span>${hmK(x.t)}</span> ${dir8(x.az)}쪽에서 <b>${esc(x.n)}</b>${EAST[x.n]?` <small>· 동양: ${esc(EAST[x.n][0].replace(/\(.*?\)/g,''))}</small>`:''}</button>`).join('')}</div>`:'')
     +`<small class="stf">하늘 지도: 가운데가 머리 위, 바깥 원이 지평선이에요. 노란 점은 별자리, 파란 점은 행성이에요. 도시 불빛이 적은 곳일수록 잘 보여요.</small></div>`;
   return html;
 }
