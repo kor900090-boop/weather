@@ -112,6 +112,7 @@ button,input,select{font:inherit;font-size:16px;color:var(--ink)}button{min-heig
 .drawer .bgmseg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.drawer .bgmseg button{min-height:44px;padding:0 2px;font-size:15px;white-space:nowrap;letter-spacing:-.5px}.drawer .bgmseg button.on{background:#f5eedc;color:#1f1b16;border-color:#f5eedc;font-weight:700}
 .drawer .legal{font-size:14px;margin-top:10px}.drawer .legal a{color:#f5eedc}
 .drawer .alinfo{font-size:14px;color:#e2d8c2;margin:8px 0 0;line-height:1.5}
+.drawer .wschk{white-space:pre-wrap;word-break:break-all;font-size:12px;background:#00000022;padding:8px 10px;border-radius:8px;margin-top:8px;user-select:text}
 .drawer .wsprev{position:relative;padding-bottom:10px;border-radius:16px;margin-bottom:10px;overflow:hidden;
   background:repeating-conic-gradient(#ffffff22 0 25%,#00000022 0 50%) 0 0/16px 16px}
 .drawer .wsprev::before{content:"";position:absolute;inset:0;background:var(--wbg,linear-gradient(#4E6874,#8FA09F));opacity:var(--wop,1)}
@@ -179,6 +180,14 @@ button,input,select{font:inherit;font-size:16px;color:var(--ink)}button{min-heig
 .hero.dusk{background:linear-gradient(180deg,#34405e 0%,#7d6f8c 45%,#d08a6a 80%,#e9b07a 100%)}
 .hero.cloud{background:linear-gradient(180deg,#56697a 0%,#7f8f99 55%,#a3aaa8 100%)}
 .skyfx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.scn{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hero.scn-on .herow{padding-bottom:110px}
+.hero.scn-on .scene .m1,.hero.scn-on .scene .m2,.hero.scn-on .scene .m3{display:none}
+.hero.scn-win .scene .orb,.hero.scn-win .scene .halo,.hero.scn-win .scene .crat{display:none}
+.hero.night .scn{filter:brightness(.6) saturate(.85)}
+.scnf .slide{animation:dropslide 8s linear infinite}
+@keyframes dropslide{0%{transform:translateY(0);opacity:0}10%{opacity:1}85%{opacity:1}100%{transform:translateY(190px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.scnf .slide{animation:none}}
 .scene .halo{fill:url(#sunGlow);transform-origin:585px 52px;animation:halo 6s ease-in-out infinite}
 .hero.night .halo{fill:url(#moonGlow)}
 .hero.cloud .halo{opacity:.35}.hero.wet .halo{opacity:0}
@@ -322,6 +331,7 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
     <label class="wsop">투명도 <b id="wsOpTxt">0%</b>
       <input type="range" id="wsOp" min="0" max="90" step="10" value="0" aria-label="위젯 투명도"></label>
     <p class="alinfo" id="wsInfo">‘자동’은 날씨와 밤낮에 따라 바탕색이 바뀌어요.</p>
+    <button type="button" class="altest" id="wsCheck" hidden>위젯이 안 보이면: 위젯 점검</button><pre class="wschk" id="wsChkOut" hidden></pre>
   </div>
   <h3>레이더</h3>
   <a class="radar" style="margin-top:0" href="https://www.weather.go.kr/w/image/radar.do" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#w-radar"/></svg>기상청 레이더 보기</a>
@@ -421,7 +431,9 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
     <path class="m2" d="M0,305 C100,255 180,285 260,255 C340,225 420,275 520,250 C620,225 700,285 800,265 C900,245 980,295 1080,270 C1140,255 1180,275 1200,273 L1200,420 L0,420 Z"/>
     <path class="m3" d="M0,350 C150,318 260,358 400,338 C540,318 640,368 800,348 C950,328 1050,363 1200,343 L1200,420 L0,420 Z"/>
   </svg>
+  <svg class="scn" viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><filter id="scnBlur" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="2.6"/></filter></defs><g id="scnBackG"></g></svg>
   <div class="rainfx" aria-hidden="true"></div>
+  <svg class="scn scnf" id="scnFront" viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
   <div class="wrap herow">
     <div class="hbar">
       <div class="favs" id="favs" aria-label="즐겨찾기 관측소"></div>
@@ -442,7 +454,7 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
 </section>
 
 <section class="band hrband"><div class="wrap">
-  <h2>시간별<span class="swipe" data-for="hrs">밀어서 더 보기 ›</span></h2>
+  <h2>시간별</h2>
   <div class="hrs" id="hrs" tabindex="0" aria-label="시간별 예보"></div>
 </div></section>
 
@@ -763,6 +775,124 @@ function wxKey(t){t=String(t||'');if(!t)return '';if(/뇌/.test(t))return 'thund
   if(/흐/.test(t))return 'cloudy';if(/구름\s*많/.test(t))return 'mostly';if(/구름|대체로/.test(t))return 'few';if(/맑/.test(t))return 'sun';return 'cloudy'}
 const ic=(name,cls='ic',label='')=>name?`<svg class="${cls}" ${label?`role="img" aria-label="${esc(label)}"`:'aria-hidden="true"'}>${label?`<title>${esc(label)}</title>`:''}<use href="#w-${name}"/></svg>`:'';
 const wxIcon=(desc,cls)=>ic(wxKey(desc),cls,desc);
+/* ---------- 첫 화면 풍경: 맑음=도심/시골에서 산으로 가는 등산객, 비=창밖 빗방울, 눈=신나게 뛰노는 강아지 (도심·시골 중 무작위) ---------- */
+const heroScene=(()=>{
+  const W=1200,H=420;
+  const pick=k=>{const key='wx:scn:'+k;let v=sessionStorage.getItem(key);if(!v){v=Math.random()<.5?'city':'country';try{sessionStorage.setItem(key,v)}catch(e){}}return v};
+  const R=(a,b)=>a+Math.random()*(b-a);
+  /* 풍경을 아래쪽 띠에 맞게 줄인다 (글씨 아래 빈 띠에 사람·강아지가 오도록) */
+  const SC=g=>`<g transform="translate(240,168) scale(.6)">${g}</g>`;
+  /* --- 건물들 --- */
+  function city(x0,x1,base,col,win,snow){
+    let s='',x=x0;const rnd=(i)=>((Math.sin(i*12.9898+x0)*43758.5453)%1+1)%1;let i=0;
+    while(x<x1){const w=40+rnd(i++)*50,h=70+rnd(i++)*130;
+      s+=`<rect x="${x}" y="${base-h}" width="${w}" height="${h}" fill="${col}"/>`;
+      if(snow)s+=`<rect x="${x-2}" y="${base-h-5}" width="${w+4}" height="7" rx="3" fill="#f4f7fa"/>`;
+      for(let wy=base-h+12;wy<base-12;wy+=18)for(let wx=x+8;wx<x+w-10;wx+=14)if(rnd(i++)>.35)s+=`<rect x="${wx}" y="${wy}" width="7" height="9" fill="${win}"/>`;
+      x+=w+4+rnd(i++)*6}
+    return s;
+  }
+  function hanok(x,y,s=1,roof='#4a4f58',wall='#efe6d2',snow=false){
+    const t=(px,py)=>`${x+px*s},${y+py*s}`;
+    let g=`<path d="M${t(-60,0)} Q${t(0,-14)} ${t(60,0)} L${t(52,-6)} Q${t(0,-34)} ${t(-52,-6)} Z" fill="${roof}"/>`;
+    g+=`<rect x="${x-42*s}" y="${y}" width="${84*s}" height="${34*s}" fill="${wall}"/>`+`<rect x="${x-36*s}" y="${y+6*s}" width="${14*s}" height="${22*s}" fill="#8a6a46"/><rect x="${x-8*s}" y="${y+6*s}" width="${16*s}" height="${28*s}" fill="#a5835a"/><rect x="${x+22*s}" y="${y+6*s}" width="${14*s}" height="${22*s}" fill="#8a6a46"/>`;
+    if(snow)g+=`<path d="M${t(-58,-2)} Q${t(0,-16)} ${t(58,-2)} L${t(50,-8)} Q${t(0,-36)} ${t(-50,-8)} Z" fill="#f6f9fb"/>`;
+    return g;
+  }
+  const pine=(x,y,s=1,c='#3f6b4f',snow=false)=>`<path d="M${x},${y-46*s} L${x+15*s},${y-18*s} L${x+9*s},${y-18*s} L${x+19*s},${y} L${x-19*s},${y} L${x-9*s},${y-18*s} L${x-15*s},${y-18*s} Z" fill="${c}"/>`+(snow?`<path d="M${x},${y-46*s} L${x+8*s},${y-31*s} Q${x},${y-28*s} ${x-8*s},${y-31*s} Z" fill="#f4f7fa"/>`:'')+`<rect x="${x-2.5*s}" y="${y}" width="${5*s}" height="${8*s}" fill="#6b4f36"/>`;
+  /* --- 등산객 --- */
+  function hiker(x,y,s,jacket,pack,flip=false,step=0){
+    const k=flip?-1:1,X=v=>x+v*s*k,Y=v=>y+v*s;
+    const legA=step?`M${X(-3)},${Y(-14)} L${X(-8)},${Y(0)}`:`M${X(-3)},${Y(-14)} L${X(-5)},${Y(0)}`;
+    const legB=step?`M${X(3)},${Y(-14)} L${X(7)},${Y(0)}`:`M${X(3)},${Y(-14)} L${X(6)},${Y(-1)}`;
+    return `<g>`
+      +`<path d="${legA} M${X(-8)},${Y(0)} L${X(-4)},${Y(0)}" stroke="#3a3f4a" stroke-width="${3.6*s}" stroke-linecap="round" fill="none"/>`
+      +`<path d="${legB} M${X(7)},${Y(0)} L${X(11)},${Y(0)}" stroke="#3a3f4a" stroke-width="${3.6*s}" stroke-linecap="round" fill="none"/>`
+      +`<rect x="${Math.min(X(-14),X(-4))}" y="${Y(-36)}" width="${10*s}" height="${17*s}" rx="${3*s}" fill="${pack}"/>`
+      +`<rect x="${Math.min(X(-6),X(6))}" y="${Y(-34)}" width="${12*s}" height="${21*s}" rx="${4*s}" fill="${jacket}"/>`
+      +`<path d="M${X(6)},${Y(-28)} L${X(12)},${Y(-20)} M${X(12)},${Y(-24)} L${X(16)},${Y(1)}" stroke="#2f2a26" stroke-width="${1.6*s}" stroke-linecap="round"/>`
+      +`<circle cx="${X(1)}" cy="${Y(-40)}" r="${5.4*s}" fill="#f0c9a5"/>`
+      +`<path d="M${X(-5.5)},${Y(-41)} Q${X(1)},${Y(-50)} ${X(6.5)},${Y(-41)} L${X(10)},${Y(-40)} L${X(6.5)},${Y(-39)} Z" fill="${pack}"/>`
+      +`</g>`;
+  }
+  /* --- 강아지 --- */
+  function dog(x,y,s,body,ear,flip=false,jump=false,scarf=null){
+    const k=flip?-1:1,X=v=>x+v*s*k,Y=v=>y+v*s;
+    const leg=(a,b,c,d)=>`<path d="M${X(a)},${Y(b)} L${X(c)},${Y(d)}" stroke="${body}" stroke-width="${6*s}" stroke-linecap="round"/>`;
+    return `<g>`
+      +(jump?leg(-14,-12,-26,-4)+leg(-8,-12,-18,-2)+leg(12,-12,22,-20)+leg(16,-12,26,-16):leg(-14,-10,-20,2)+leg(-6,-10,-2,2)+leg(10,-10,6,2)+leg(16,-10,22,2))
+      +`<path d="M${X(-20)},${Y(-18)} Q${X(-32)},${Y(-30)} ${X(-28)},${Y(-36)}" stroke="${body}" stroke-width="${5*s}" stroke-linecap="round" fill="none"/>`
+      +`<ellipse cx="${X(0)}" cy="${Y(-16)}" rx="${21*s}" ry="${10*s}" fill="${body}"/>`
+      +`<ellipse cx="${X(22)}" cy="${Y(-28)}" rx="${11*s}" ry="${10*s}" fill="${body}"/>`
+      +`<ellipse cx="${X(31)}" cy="${Y(-25)}" rx="${6*s}" ry="${4.5*s}" fill="${body}"/>`
+      +`<circle cx="${X(36)}" cy="${Y(-27)}" r="${2.2*s}" fill="#2a2620"/>`
+      +`<circle cx="${X(25)}" cy="${Y(-31)}" r="${1.8*s}" fill="#2a2620"/>`
+      +`<path d="M${X(14)},${Y(-36)} Q${X(10)},${Y(-26)} ${X(16)},${Y(-20)} Q${X(19)},${Y(-28)} ${X(18)},${Y(-36)} Z" fill="${ear}"/>`
+      +`<path d="M${X(31)},${Y(-20)} Q${X(32)},${Y(-14)} ${X(35)},${Y(-17)}" stroke="#e86f6f" stroke-width="${3*s}" stroke-linecap="round" fill="none"/>`
+      +(scarf?`<path d="M${X(13)},${Y(-23)} Q${X(20)},${Y(-17)} ${X(27)},${Y(-21)} L${X(26)},${Y(-17)} Q${X(19)},${Y(-13)} ${X(12)},${Y(-19)} Z" fill="${scarf}"/>`:'')
+      +`</g>`;
+  }
+  const snowGround=(y)=>`<path d="M0,${y} C150,${y-22} 300,${y+8} 450,${y-12} C600,${y-30} 750,${y+6} 900,${y-14} C1020,${y-26} 1120,${y-4} 1200,${y-10} L1200,420 L0,420 Z" fill="#f4f7fa"/><path d="M0,${y+40} C200,${y+24} 420,${y+52} 640,${y+34} C860,${y+18} 1040,${y+46} 1200,${y+32} L1200,420 L0,420 Z" fill="#e3ecf3"/>`;
+
+  function hike(v){
+    const far=`<path d="M0,330 C140,300 240,318 340,296 C430,276 520,305 600,282 C700,256 820,290 920,272 C1020,256 1110,286 1200,278 L1200,420 L0,420 Z" fill="#7d9bab" opacity=".75"/>`;
+    let g='';
+    g+=`<path d="M520,420 L560,330 Q640,190 760,150 Q860,190 960,300 L1040,420 Z" fill="#5f8a6a"/><path d="M730,165 L760,150 L792,168 L772,176 L760,166 L746,178 Z" fill="#eef3f0"/>`;
+    for(const [x,y,s] of [[820,250,.8],[860,290,.9],[900,330,1],[700,215,.7],[655,250,.75],[940,365,1.1],[600,300,.8]])g+=pine(x,y,s,'#3f6b4f');
+    g+=`<path d="M460,420 Q520,395 560,385 Q610,372 600,350 Q590,330 640,318 Q700,304 690,280 Q684,262 730,250 Q760,240 750,222" fill="none" stroke="#d9c79f" stroke-width="10" stroke-linecap="round"/><path d="M460,420 Q520,395 560,385 Q610,372 600,350 Q590,330 640,318 Q700,304 690,280 Q684,262 730,250 Q760,240 750,222" fill="none" stroke="#b39b6b" stroke-width="2" stroke-dasharray="6 9"/>`;
+    if(v==='city')g+=city(260,560,400,'#5a6f80','#dfe8ee')+`<rect x="250" y="398" width="330" height="22" fill="#46596a"/>`;
+    else{g+=`<path d="M200,420 L200,376 Q330,360 560,372 L560,420 Z" fill="#9db86a"/>`+[384,394,404,414].map(y=>`<path d="M210,${y} Q380,${y-10} 556,${y-2}" stroke="#7f9c55" stroke-width="2" fill="none"/>`).join('')
+      +hanok(380,356,.9)+hanok(495,366,.7,'#565b63')+`<circle cx="560" cy="330" r="22" fill="#4f7a4f"/><rect x="557" y="345" width="6" height="22" fill="#6b4f36"/><circle cx="552" cy="326" r="3" fill="#e8823a"/><circle cx="566" cy="334" r="3" fill="#e8823a"/>`;}
+    g+=hiker(566,384,1.1,'#d64f3c','#2f6fa8',false,1)+hiker(612,346,1,'#f2b33d','#5a6f80',false,0)+hiker(694,290,.85,'#3d8fd1','#c0392b',false,1);
+    const ground=v==='city'?'#46596a':'#8fae62';
+    return {back:far+`<rect x="0" y="404" width="1200" height="16" fill="${ground}"/>`+SC(g),front:''};
+  }
+  function rainWin(v){
+    let out=`<g filter="url(#scnBlur)">`;
+    if(v==='city')out+=`<rect x="0" y="0" width="1200" height="420" fill="#8b98a3" opacity=".25"/>`+city(300,900,340,'#6d7b87','#f2d38a')+`<rect x="0" y="330" width="1200" height="90" fill="#5d6a75"/>`;
+    else out+=`<path d="M0,250 C200,190 380,240 560,200 C740,160 900,230 1200,190 L1200,420 L0,420 Z" fill="#7f9384"/>`+hanok(520,300,1.2,'#4e535b','#d8d1bf')+hanok(700,318,.9,'#4e535b','#d8d1bf')+pine(420,320,1.3,'#5b7a62')+pine(820,330,1.1,'#5b7a62')+`<rect x="0" y="340" width="1200" height="80" fill="#6f8a5f"/>`;
+    out+=`</g>`;
+    /* 창틀·창턱·빗방울 (앞) */
+    let f=`<path fill-rule="evenodd" d="M0,0 H1200 V420 H0 Z M40,-10 H1160 V344 H40 Z" fill="#6a4e36"/>`
+      +`<rect x="594" y="-10" width="12" height="356" fill="#6a4e36"/><rect x="40" y="168" width="1120" height="10" fill="#6a4e36"/>`
+      +`<rect x="0" y="338" width="1200" height="14" fill="#8a6a4a"/><rect x="0" y="352" width="1200" height="68" fill="#4b3d31"/>`
+      +`<path d="M470,338 L476,312 L504,312 L510,338 Z" fill="#fdf6e3" stroke="#6a4e36" stroke-width="2"/><path d="M510,318 Q522,319 521,327 Q520,334 508,332" fill="none" stroke="#6a4e36" stroke-width="2.4"/><path d="M482,306 Q478,298 483,292 M494,306 Q490,296 495,288" stroke="#ffffff" stroke-width="2" stroke-linecap="round" fill="none" opacity=".8"/>`
+      +`<path d="M690,338 L684,306 L722,306 L716,338 Z" fill="#c97a4a"/><path d="M703,306 Q690,276 672,272 M703,306 Q706,272 720,262 M703,306 Q722,288 738,288 M703,306 Q686,292 678,294" stroke="#4f7a4f" stroke-width="5" stroke-linecap="round" fill="none"/>`;
+    let d='';
+    for(let i=0;i<46;i++){const x=R(60,1140),y=R(8,330);if(Math.abs(x-600)<10||Math.abs(y-173)<9)continue;const r=R(2.2,6.5);
+      d+=`<g opacity="${R(.55,.95).toFixed(2)}"><ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(r*.8).toFixed(1)}" ry="${r.toFixed(1)}" fill="#e9f3fa" fill-opacity=".35" stroke="#ffffff" stroke-opacity=".55" stroke-width="1"/><circle cx="${(x-r*.3).toFixed(1)}" cy="${(y-r*.35).toFixed(1)}" r="${(r*.25).toFixed(1)}" fill="#fff"/></g>`;}
+    for(let i=0;i<6;i++){const x=R(440,760),y=R(10,120),dur=R(5,11).toFixed(1),dl=R(0,6).toFixed(1);
+      d+=`<g class="slide" style="animation-duration:${dur}s;animation-delay:-${dl}s"><path d="M${x.toFixed(1)},${(y-30).toFixed(1)} L${x.toFixed(1)},${y.toFixed(1)}" stroke="#ffffff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/><ellipse cx="${x.toFixed(1)}" cy="${(y+3).toFixed(1)}" rx="3.6" ry="4.6" fill="#e9f3fa" fill-opacity=".5" stroke="#fff" stroke-opacity=".7"/></g>`;}
+    return {back:out,front:`<g class="glass">${d}</g>`+f};
+  }
+  function snowDogs(v){
+    let g='';
+    if(v==='city')g+=city(250,560,350,'#7b8a98','#f2d38a',true)+city(800,1000,350,'#7b8a98','#f2d38a',true)
+      +`<rect x="742" y="250" width="5" height="100" fill="#3f4650"/><path d="M736,250 Q745,240 754,250 Z" fill="#3f4650"/><circle cx="745" cy="256" r="6" fill="#f6dd8f" opacity=".9"/>`
+      +`<rect x="600" y="332" width="70" height="6" rx="2" fill="#8a6a4a"/><rect x="606" y="338" width="4" height="12" fill="#5b4632"/><rect x="660" y="338" width="4" height="12" fill="#5b4632"/><rect x="600" y="329" width="70" height="4" rx="2" fill="#f4f7fa"/>`;
+    let far='';
+    if(v!=='city')far=`<path d="M0,340 C200,312 380,330 560,316 C740,300 900,326 1200,312 L1200,420 L0,420 Z" fill="#b9c7d1"/>`;
+    if(v!=='city')g+=hanok(420,288,1.1,'#4e535b','#e9e1cf',true)
+      +pine(310,318,1.2,'#46705a',true)+pine(840,312,1.1,'#46705a',true)+pine(890,322,.9,'#46705a',true)
+      +[500,530,560,590,620,650,680].map(x=>`<rect x="${x}" y="306" width="6" height="24" fill="#8a6a4a"/><rect x="${x-1}" y="303" width="8" height="4" rx="2" fill="#f4f7fa"/>`).join('')+`<rect x="500" y="312" width="186" height="4" fill="#8a6a4a"/>`;
+    g+='<!--DOGS-->';
+    g+=`<circle cx="740" cy="372" r="20" fill="#fff" stroke="#cfdbe4" stroke-width="2"/><circle cx="740" cy="340" r="14" fill="#fff" stroke="#cfdbe4" stroke-width="2"/><circle cx="735" cy="337" r="1.8" fill="#2a2620"/><circle cx="745" cy="337" r="1.8" fill="#2a2620"/><path d="M740,342 L752,345 L740,346 Z" fill="#e8823a"/><path d="M727,330 L753,330 L750,318 L730,318 Z" fill="#c0392b"/>`;
+    for(let i=0;i<9;i++){const x=440+i*24,y=398-(i%2)*7;g+=`<ellipse cx="${x}" cy="${y}" rx="3.4" ry="2.2" fill="#c9d8e3"/>`}
+    g+=dog(565,392,1.05,'#c98a4b','#8a5a2e',false,true,'#c0392b')+dog(660,398,.95,'#f5efe3','#d9c3a0',true,false,'#2f6fa8');
+    g+=[[540,372],[552,360],[548,380],[600,368]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.6" fill="#fff"/>`).join('');
+    return {back:far+`<g>${SC(g.split('<!--DOGS-->')[0])}</g>`+snowGround(378)+SC(g.split('<!--DOGS-->')[1]||''),front:''};
+  }
+  return function(kind,night){
+    const back=document.getElementById("scnBackG"),front=document.getElementById('scnFront'),hero=document.getElementById('hero');if(!back||!front)return;
+    const k=['sun','few','mostly'].includes(kind)&&!night?'hike':['rain','drizzle','shower','thunder'].includes(kind)?'rain':['snow','sleet'].includes(kind)?'snow':null;
+    const sig=k?k+':'+pick(k)+(night?':n':''):'';
+    if(hero.dataset.scn===sig)return;hero.dataset.scn=sig;
+    if(!k){back.innerHTML='';front.innerHTML='';hero.classList.remove('scn-on','scn-win');return}
+    const r=(k==='hike'?hike:k==='rain'?rainWin:snowDogs)(pick(k));
+    back.innerHTML=r.back;front.innerHTML=r.front;
+    hero.classList.add('scn-on');hero.classList.toggle('scn-win',k==='rain');
+  };
+})();
 /* 밤에는 해 대신: 달이 떠 있으면 달, 달도 없으면 별 (구름이 끼면 구름과 함께). 해·달 뜨고 지는 시각은 동네 파일(s)에서 */
 let SKYP=null;
 const hmin=x=>x&&/^\d\d:\d\d/.test(x)?(+x.slice(0,2))*60+(+x.slice(3,5)):null;
@@ -1080,7 +1210,7 @@ function paintToday(){
   $('#now').textContent=f1(t.t)+'°';$('#cond').innerHTML=wxIconAt(t.desc,'wxi',new Date());
   $('#miniWx').innerHTML=wxIconAt(t.desc,'',new Date());$('#miniT').textContent=Math.round(t.t)+'°';
   $('#condtxt').textContent=t.desc||'';
-  {const h=new Date().getHours(),hr=$('#hero');hr.classList.toggle('night',h<6||h>=18);hr.classList.toggle('dawn',h===6);hr.classList.toggle('dusk',h===17);try{skyFX.set(wxKey(t.desc)||'sun',h<6||h>=18,t.wind)}catch(e){}hr.classList.toggle('wet',/비|눈|빗|소나기|뇌/.test(t.desc||''));hr.classList.toggle('cloud',/흐|구름/.test(t.desc||''))}
+  {const h=new Date().getHours(),hr=$('#hero');hr.classList.toggle('night',h<6||h>=18);hr.classList.toggle('dawn',h===6);hr.classList.toggle('dusk',h===17);try{skyFX.set(wxKey(t.desc)||'sun',h<6||h>=18,t.wind)}catch(e){}try{heroScene(wxKey(t.desc)||'sun',h<6||h>=18)}catch(e){}hr.classList.toggle('wet',/비|눈|빗|소나기|뇌/.test(t.desc||''));hr.classList.toggle('cloud',/흐|구름/.test(t.desc||''))}
   $('#meta').innerHTML=[`<span><b class="h">↑${f1(t.tmax)}°</b> <b class="c">↓${f1(t.tmin)}°</b></span>`,
     t.feel!=null?`<span title="체감온도">${ic('feel','ic','체감')}${f1(t.feel)}°</span>`:'',
     t.hint?`<span title="앞으로 6시간 비"><b>${ic('rain','ic','비')}${esc(t.hint)}</b></span>`:'',
@@ -1445,6 +1575,9 @@ function showData(){
     const save=()=>{clearTimeout(tm);tm=setTimeout(()=>{try{A.setWidgetStyle(ws.color,ws.op)}catch(e){}},300)};
     $('#wsSw').querySelectorAll('button').forEach(b=>b.onclick=()=>{ws.color=b.dataset.c;show();save()});
     $('#wsOp').oninput=()=>{ws.op=100-(+$('#wsOp').value);show();save()};
+    if(A.widgetCheck){const b=$('#wsCheck'),out=$('#wsChkOut');b.hidden=false;
+      window.onWidgetCheck=t=>{out.hidden=false;out.textContent=t;b.disabled=false;b.textContent='다시 점검';};
+      b.onclick=()=>{b.disabled=true;b.textContent='점검 중…';out.hidden=true;try{A.widgetCheck()}catch(e){out.hidden=false;out.textContent=String(e);b.disabled=false}};}
     show();
   }
 }
