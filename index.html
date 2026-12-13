@@ -456,6 +456,7 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
 <section class="band hrband"><div class="wrap">
   <h2>시간별</h2>
   <div class="hrs" id="hrs" tabindex="0" aria-label="시간별 예보"></div>
+  <div class="cmpx" id="cmpx" hidden></div>
 </div></section>
 
 <section class="band lifeband" id="lifeSec" hidden><div class="wrap">
@@ -487,9 +488,10 @@ details.key summary{cursor:pointer;min-height:32px;display:inline-flex;align-ite
 </div></div></section>
 
 <section class="band roadband"><div class="wrap">
-  <h2 class="rbh"><span class="ffrog" id="hfrog"></span>나들이 날씨</h2><p class="sub" style="margin-bottom:10px">산불 위험, 고속도로 휴게소와 산 위 날씨</p>
+  <h2 class="rbh"><span class="ffrog" id="hfrog"></span>나들이 날씨</h2><p class="sub" style="margin-bottom:10px">등산 옷차림, 산불 위험, 고속도로 휴게소와 산 위 날씨</p>
   <p class="rsun" data-sl data-base="rsun" hidden></p>
   <div class="fire" id="fireCard" hidden></div>
+  <div class="hwear" id="hikeWear" hidden></div>
   <button type="button" class="moreb" id="roadBtn" aria-expanded="false">🚗 가까운 고속도로 날씨 <span>보기 ›</span></button>
   <div class="road" id="road" hidden></div>
   <button type="button" class="moreb" id="mtBtn" aria-expanded="false" style="margin-top:8px">⛰️ 도내 산악 날씨 <span>보기 ›</span></button>
@@ -693,6 +695,13 @@ html,body{overflow-x:hidden}
 .life .lc.stars .lrs{display:block!important;margin-top:8px;padding:8px 10px;border-radius:10px;background:#fff}.life .stars .lrs>b{display:block;font-size:15px;margin-bottom:2px}
 .life .stars .lr{display:block;width:100%;text-align:left;min-height:0;padding:4px 0;border:0;border-top:1px dashed var(--line);border-radius:0;background:none;font-size:14.5px}.life .stars .lr:first-of-type{border-top:0}.life .stars .lr span{color:#8a6a3a;font-weight:700}.life .stars .lr small{color:var(--mute)}.starpop .sph{margin:0;font-size:13.5px;color:#9aa9c4}
 .starpop .spx{position:absolute;top:10px;right:10px;width:40px;height:40px;min-height:40px;border-radius:50%;border:0;background:#24324f;color:#e8eefc;font-size:18px;padding:0}
+.cmpx{margin-top:12px;padding:10px 12px;border-radius:14px;background:#fff;border:1px solid var(--line)}.cmpx[hidden]{display:none}
+.cmpx .cmpv{margin:0 0 6px;font-size:15px;line-height:1.5;font-weight:600}.cmpx .cmpw{overflow-x:auto}.cmpx table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:14px;text-align:center}
+.cmpx th{font-weight:700;color:var(--mute);font-size:13px;padding:3px 2px;white-space:nowrap}.cmpx tbody th{text-align:left;color:var(--ink);padding-right:4px;font-size:13px}.cmpx thead th:first-child{width:54px}
+.cmpx td{padding:4px 2px;border-top:1px dashed var(--line);white-space:nowrap}.cmpx td svg.ci,.cmpx td span.ci{width:24px;height:24px;display:block;margin:0 auto}.cmpx td b{display:block;font-size:14px}.cmpx td small{display:block;font-size:11.5px;color:#3a6fb4;min-height:14px}
+.cmpx .cmpf{display:block;color:var(--mute);font-size:11.5px;margin-top:6px;line-height:1.4}
+.life .lc.trees{background:#f1f6ef}.life .lc.trees .tr{display:block!important;padding:6px 0;border-top:1px dashed var(--line)}.life .trees .tr:first-of-type{border-top:0;padding-top:2px}
+.life .trees .tr>b{font-size:16px}.life .trees .tr em{font-style:normal;font-size:14px;color:#3f7a3a;margin-left:6px}.life .trees .tr small{display:block;margin-top:2px}
 .life .lc.spray{background:#f3f8ee}.life .spray .sph{display:block;color:var(--mute);font-size:14px;margin:1px 0 4px}
 .life .lc.spray .spr{display:flex!important;flex-direction:row!important;gap:10px;align-items:flex-start;padding:6px 0;border-top:1px dashed var(--line)}
 .life .spray .sd{flex:none;font-size:13px;font-weight:700;color:#4f6b3a;background:#e2efd6;border-radius:6px;padding:2px 7px;margin-top:2px}
@@ -757,6 +766,12 @@ html,body{overflow-x:hidden}
 .dcalb{display:block;margin:10px 0 0 auto;padding:8px 2px;background:none;border:0;color:#2f6fa8;font-size:15px;font-weight:600;min-height:40px}
 .roadband{padding-top:22px;padding-bottom:26px}.roadband h2{font-size:22px}
 .festband{padding-top:0}.festband>.wrap{border-top:1px dashed var(--line);padding-top:24px}
+.hwear{display:flex;gap:10px;align-items:flex-start;border-radius:14px;padding:12px 14px;margin:0 0 12px;background:#f2f7ee;border:1px solid var(--line)}.hwear[hidden]{display:none}
+.hwear .hwf{flex:none;width:52px}.hwear .hwf svg{width:52px;height:52px}.hwear>div{flex:1;min-width:0}.hwear b{font-size:17px}.hwear .hwt{display:block;color:var(--mute);font-size:14px;margin:1px 0 6px}
+.hwear .hwr{display:block;padding:5px 0;border-top:1px dashed var(--line);font-size:15px;line-height:1.45}.hwear .hwr em{flex:none;font-style:normal;font-weight:700;font-size:13px;color:#4f6b3a;background:#e2efd6;border-radius:6px;padding:1px 7px;display:inline-block;margin:0 0 3px}.hwear .hwr span{display:block}
+.hwear .hslip{margin-top:8px;padding:8px 10px;border-radius:10px;background:#fff4e5;border:1px solid #f0c48a}.hwear .hslip b{display:block;font-size:15px;color:#a85a12}.hwear .hslip span{display:block;font-size:14px;line-height:1.5;margin-top:2px}
+.hwear .hslip ul{margin:4px 0 0;padding-left:18px;font-size:13.5px;line-height:1.5}.hwear .hslip li{margin:2px 0}
+.hwear small{display:block;color:var(--mute);font-size:13px;margin-top:6px;line-height:1.5}
 .fire{border-radius:14px;padding:12px 14px;margin:0 0 12px;background:#fff;border:1px solid var(--line)}
 .fire .fh{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:700}
 .fire .fl{display:inline-block;padding:2px 10px;border-radius:999px;color:#fff;font-size:15px}
@@ -1380,6 +1395,35 @@ function syncNowCell(){
   if(today.desc){$('#cond').innerHTML=wxIconAt(today.desc,'wxi',new Date());$('#miniWx').innerHTML=wxIconAt(today.desc,'',new Date())}
   const v=c.querySelector('.v');if(v&&today.t!=null){v.textContent=Math.round(today.t)+'°';v.dataset.t=today.t;drawCurve()}
 }
+/* ---------- 다른 나라 예보와 비교 (노르웨이 기상청, 워커가 3시간씩 저장) ---------- */
+let cmpRun=0;
+const METD=c=>{c=c||'';return /thunder/.test(c)?'뇌우':/sleet/.test(c)?'비 또는 눈':/snow/.test(c)?'눈':/rainshowers/.test(c)?'소나기':/rain/.test(c)?'비':/fog|cloudy/.test(c)&&!/partly/.test(c)?'흐림':/partlycloudy|fair/.test(c)?'구름 많음':'맑음'};
+async function loadCompare(K){
+  const my=++cmpRun,el=$('#cmpx');if(!el)return;
+  if(!LIVE||place.lat==null||!K.length){el.hidden=true;return}
+  let M=null;
+  try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),7000);
+    const r=await fetch(`${LIVE}/metno?lat=${(+place.lat).toFixed(2)}&lon=${(+place.lon).toFixed(2)}`,{signal:ac.signal});clearTimeout(tm);
+    if(r.ok)M=await r.json()}catch(e){}
+  if(my!==cmpRun)return;
+  if(!M||!M.h){el.hidden=true;return}
+  const now=new Date(),cols=[],wetK=[],wetM=[];
+  K.slice(0,13).forEach((k,i)=>{const m=M.h[k.key];
+    const kw=k.pty>0||k.pop>=60,mw=m&&((m[1]||0)>=0.1||/rain|snow|sleet/.test(m[2]));
+    if(kw)wetK.push(k.h);if(mw)wetM.push(k.h);
+    if(i%3===0&&cols.length<5)cols.push({k,m})});
+  const span=a=>a.length?(a[0]===a[a.length-1]?`${a[0]}시`:`${a[0]}~${a[a.length-1]+1}시`):'';
+  let verdict;
+  if(!wetK.length&&!wetM.length)verdict='☀️ 두 예보 모두 12시간 동안 비 소식이 없어요';
+  else if(wetK.length&&wetM.length)verdict=`☔ 두 예보 모두 비를 예상해요 (기상청 ${span(wetK)}, 노르웨이 ${span(wetM)}). 우산 꼭 챙기세요`;
+  else verdict=`🤔 예보가 엇갈려요. ${wetK.length?`기상청만 ${span(wetK)} 비`:`노르웨이만 ${span(wetM)} 비`}를 예상해요. 우산을 챙기면 안심이에요`;
+  const cell=(desc,t,extra,at)=>`<td>${desc?wxIconAt(desc,'ci',at):''}<b>${t!=null?Math.round(t)+'°':'–'}</b><small>${extra}</small></td>`;
+  el.innerHTML=`<p class="cmpv">${esc(verdict)}</p><div class="cmpw"><table><thead><tr><th></th>${cols.map(c=>`<th>${c.k.h}시</th>`).join('')}</tr></thead><tbody>`
+    +`<tr><th>기상청</th>${cols.map(c=>cell(c.k.desc,c.k.tmp,c.k.pop!=null?c.k.pop+'%':'',c.k.at)).join('')}</tr>`
+    +`<tr><th>노르웨이</th>${cols.map(c=>c.m?cell(METD(c.m[2]),c.m[0],(c.m[1]||0)>=0.1?c.m[1].toFixed(1)+'mm':'',c.k.at):'<td>–</td>').join('')}</tr>`
+    +`</tbody></table></div><small class="cmpf">다른 나라 예보와 비교 · 예보: 노르웨이 기상청(MET Norway), CC BY 4.0 · 기상청은 비 올 확률, 노르웨이는 예상 강수량</small>`;
+  el.hidden=false;
+}
 async function loadHours(){
   const box=$('#hrs'),s=station(),now=new Date(),t8=ymd8(now);
   let P=null;try{P=await pointData()}catch(e){}
@@ -1397,6 +1441,9 @@ async function loadHours(){
     return `<div class="hr${i===0?' now d0':''}">${mid?'<span class="nd">내일</span>':''}<div class="t">${lbl}</div>${desc?wxIconAt(desc,'hi',new Date(now.getFullYear(),now.getMonth(),now.getDate()+r.d,+r.t.slice(0,2),i===0?now.getMinutes():30)):'<span class="hi"></span>'}<div class="v" data-t="${h.tmp!=null?h.tmp:''}">${h.tmp!=null?Math.round(h.tmp)+'°':'–'}</div><div class="cv"></div><div class="p">${h.pop>=20?ic('drop','ic','강수확률')+Math.round(h.pop)+'%':''}</div></div>`}).join('');
   syncNowCell();
   drawCurve();
+  try{const K=rows.map((r,i)=>{const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+r.d,+r.t.slice(0,2),30),n=NC[ymd8(d)+r.t],h=n?{...r.h,...Object.fromEntries(Object.entries(n).filter(([,v])=>v!=null))}:r.h;
+    return {key:ymd8(d)+r.t.slice(0,2),h:+r.t.slice(0,2),tmp:h.tmp,pop:h.pop,pty:h.pty||0,desc:h.lgt>0?'뇌우':h.pty>0?PTY[h.pty]:(SKY[h.sky]||''),at:d}});
+    loadCompare(K)}catch(e){}
 }
 
 /* ---------- 가로로 미는 줄: 화살표·흐림·처음 한 번 움직이기 ---------- */
@@ -1703,7 +1750,38 @@ async function loadWarn(){
 
 /* ---------- 산불 위험: 기상청 건조특보 + 습도·바람·최근 비·산불조심기간으로 추정 (공식 지수는 산림청) ---------- */
 let fireRun=0;
+/* ---------- 등산 옷차림: 오를 때(몸에서 열이 남)와 정상·쉴 때(땀이 식고 바람)를 나눠서 ---------- */
+let hwRun=0;
+async function renderHikeWear(){
+  const my=++hwRun,el=$('#hikeWear');if(!el)return;const t=today;if(!t||(t.t==null&&t.tmax==null)){el.hidden=true;return}
+  const hr=new Date().getHours(),T=t.t!=null&&hr>=7&&hr<=17?t.t:((t.tmax??t.t)*2+(t.tmin??t.t))/3;
+  const wind=t.wind??0,top=T-3-(wind>=4?3:wind>=2?1.5:0); /* 산 위는 보통 3℃쯤 낮고, 바람이 불면 더 춥게 느껴요 */
+  const L=[[24,'반팔 기능성 티, 얇은 등산바지나 반바지','땀이 식으면 얇은 긴팔 한 벌'],
+    [17,'반팔이나 얇은 긴팔 기능성 티, 얇은 등산바지','얇은 바람막이'],
+    [10,'얇은 긴팔 기능성 티 한 벌, 등산바지 · 걷는 동안은 겉옷 없이, 배낭에 넣어 두기','바람막이나 얇은 플리스'],
+    [3,'긴팔 기능성 티 + 얇은 플리스(땀 나면 벗기), 등산바지 · 패딩은 배낭에','경량 패딩, 장갑, 모자'],
+    [-5,'기능성 내의 + 플리스, 기모 등산바지, 장갑','두꺼운 패딩, 넥워머, 털모자'],
+    [-99,'보온 내의 + 플리스 + 방풍 재킷, 기모 바지, 귀 덮는 모자·장갑','두꺼운 다운 패딩, 핫팩']];
+  const up=L.find(x=>T+2>=x[0])||L[L.length-1],rest=L.find(x=>top>=x[0])||L[L.length-1];
+  const tips=['면 티는 땀이 마르지 않아 쉴 때 체온을 빼앗아요. 땀이 잘 마르는 기능성 옷이 좋아요','처음엔 조금 쌀쌀하게 출발하세요. 10분만 걸어도 몸이 데워져요'];
+  const w0=W&&W[0];if(/비|소나기/.test(t.desc||'')||(w0&&w0.pop>=50))tips.unshift('비 소식이 있어요. 방수 재킷이나 우비를 챙기세요');
+  if(T<=2)tips.unshift('길이 얼었을 수 있어요. 아이젠을 챙기세요');
+  /* 비 온 뒤 미끄럼: 지금 비, 오늘 내린 비, 어제·그제 관측된 비 */
+  let slip=null;
+  if(/비|소나기|빗|눈/.test(t.desc||''))slip='지금 비나 눈이 와요';
+  else if((t.rn1||0)>0)slip='방금 비가 왔어요';
+  else{try{const S=await stnData(station().id);if(my!==hwRun)return;const now=new Date();
+    if(S&&S.rows)for(let i=1;i<=2&&!slip;i++){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-i),r=(S.rows[pad(d.getMonth()+1)+pad(d.getDate())]||[]).map(toRec).find(x=>x.year===d.getFullYear());
+      if(r&&(r.prcp||0)>=(i===1?1:5))slip=`${i===1?'어제':'그제'} 비가 ${Math.round(r.prcp)}mm 왔어요`}}catch(e){}}
+  const slipH=slip?`<div class="hslip"><b>⚠️ 비 온 뒤 산길 미끄럼 주의</b><span>${esc(slip)}. 젖은 바위, 나무 계단, 낙엽 길, 이끼 낀 뿌리가 아주 미끄러워요.</span>`
+    +`<ul><li>밑창이 딱딱하거나 닳은 등산화는 젖은 바위에서 잘 미끄러져요. 바닥이 말랑하고 홈이 깊은 접지 좋은 등산화를 신으세요</li><li>바위보다 흙길을 밟고, 내리막은 보폭을 좁게</li><li>스틱이 있으면 꼭 챙기세요</li>${T<=2?'<li>기온이 낮아 젖은 곳이 얼었을 수 있어요. 아이젠을 챙기세요</li>':''}</ul></div>`:'';
+  el.innerHTML=`<span class="hwf">${frogMini('hike','')}</span><div><b>🥾 등산 옷차림</b><span class="hwt">지금 ${Math.round(T)}℃ · 산 위는 체감 ${Math.round(top)}℃쯤</span>`
+    +`<div class="hwr"><em>오를 때</em><span>${esc(up[1])}</span></div><div class="hwr"><em>쉴 때·바람 불 때·정상</em><span>${esc(rest[2])} 꺼내 입기 · 다시 걸으면 벗기</span></div>`
+    +slipH+`<small>${esc(tips.slice(0,2).join(' · '))}</small></div>`;
+  el.hidden=false;
+}
 async function renderFire(){
+  try{renderHikeWear()}catch(e){}
   const my=++fireRun,el=$('#fireCard');if(!el)return;
   const t=today;if(!t){el.hidden=true;return}
   const W=(typeof WARN!=='undefined'&&WARN)||[];
@@ -2376,6 +2454,41 @@ function sprayNote(P){
   return `<div class="lc wide spray"><span class="li fmw">${frogMini(top===2?'spraywind':'spray')}</span><div><b>약 치기 좋은 시간</b><span class="sph">${head}</span>${rows.map(line).join('')}`
     +`<small>바람 초속 3m 아래, 뿌린 뒤 6시간 넘게 비 없음, 10~28℃를 좋음으로 봤어요.${hasW?'':' 바람 예보는 다음 업데이트부터 반영돼요.'} 약은 포장지 사용법대로, 마스크·장갑·긴 옷을 갖추고 바람을 등지고 뿌리세요.</small></div></div>`;
 }
+/* ---------- 이맘때 우리 나무: 달·기온·지역(남부)에 맞춰 지금 볼만한 나무 2그루 ---------- */
+const TREES=[ /* [이름, 시작 달, 끝 달, 지금 볼거리, 이야기, 조건] */
+  ['소나무',11,2,'사계절 푸른 잎','눈 덮인 겨울에 더 돋보이는 우리 대표 나무예요. 추사 김정희의 세한도에도 그려졌어요'],
+  ['구상나무',12,2,'눈 쌓인 높은 산의 늘푸른 잎','한라산·지리산·덕유산에 사는 우리나라에만 자생하는 나무예요. 크리스마스트리로 세계에 퍼졌어요'],
+  ['동백나무',12,3,'한겨울 붉은 꽃','남해안과 제주에서 겨울에 꽃을 피워요. 벌 대신 동박새가 꽃가루를 옮겨요','south'],
+  ['사철나무',11,2,'늘푸른 잎과 주황빛 열매','이름처럼 사철 푸르러 울타리로 많이 심어요. 겨울에 껍질이 벌어지며 주황 씨앗이 드러나요'],
+  ['감나무',10,12,'가지 끝 까치밥','감을 다 따지 않고 몇 개 남겨 두는 까치밥은 새들과 나눠 먹던 옛 마음이에요'],
+  ['주목',12,2,'짙푸른 잎','"살아 천 년, 죽어 천 년"이라 불릴 만큼 오래 사는 나무예요. 높은 산 능선에서 만날 수 있어요'],
+  ['버드나무',2,3,'솜털 보송한 버들강아지','봄이 오면 가장 먼저 물이 오르는 나무예요. 냇가에서 털 달린 꽃눈을 찾아보세요','warm2'],
+  ['매실나무(매화)',2,3,'봄을 알리는 하얀·분홍 꽃','추위 속에 피어 옛 선비들이 아꼈어요. 남쪽부터 꽃 소식이 올라와요','warm5'],
+  ['생강나무',3,4,'산에서 먼저 피는 노란 꽃','가지를 꺾으면 생강 냄새가 나요. 김유정 소설 「동백꽃」의 동백이 사실 이 나무예요','warm5'],
+  ['산수유',3,4,'마을을 덮는 노란 꽃','구례 산동마을처럼 마을 전체가 노랗게 물들어요. 가을엔 빨간 열매가 달려요','warm5'],
+  ['진달래',4,4,'산을 물들이는 분홍 꽃','잎보다 꽃이 먼저 피어요. 잎과 꽃이 함께 나는 철쭉과 구별하는 방법이에요','warm8'],
+  ['벚나무',4,4,'흩날리는 벚꽃','우리나라 왕벚나무의 자생지는 제주 한라산이에요','warm10'],
+  ['이팝나무',5,5,'쌀밥 같은 하얀 꽃','꽃이 흰 쌀밥처럼 보여 붙은 이름이에요. 꽃이 풍성하면 풍년이 든다고 했어요'],
+  ['아까시나무',5,5,'달콤한 꽃향기','우리가 먹는 꿀의 많은 양이 이 꽃에서 나와요'],
+  ['밤나무',6,6,'길게 늘어진 꽃','6월 산길에 독특한 꽃 냄새가 나면 밤꽃이에요. 가을에 밤송이가 열려요'],
+  ['자귀나무',6,7,'분홍 술 같은 꽃','밤이 되면 잎을 접고 잠들어서 금슬 좋은 부부 나무라고 불렸어요'],
+  ['느티나무',6,8,'넓고 시원한 그늘','마을 어귀 정자나무로 수백 년씩 사람들과 함께해 왔어요'],
+  ['배롱나무',7,9,'백 일 동안 피는 분홍 꽃','꽃이 오래 피어 목백일홍이라고도 해요. 서원과 정자에 많이 심었어요'],
+  ['상수리나무',9,10,'떨어지는 도토리','참나무 형제 중 하나예요. 도토리는 다람쥐와 산짐승의 겨울 양식이에요'],
+  ['은행나무',10,11,'샛노란 단풍','공룡 시대부터 살아온 살아 있는 화석이에요. 양평 용문사 은행나무는 천 년이 넘었어요'],
+  ['단풍나무',10,11,'붉은 단풍','손바닥 같은 잎이 붉게 물들어요. 산 위에서부터 하루 수십 m씩 단풍이 내려와요','cool']];
+function treeNote(lat){
+  const now=new Date(),M=now.getMonth()+1,t=today,mean=t&&t.tmax!=null&&t.tmin!=null?(t.tmax+t.tmin)/2:(t&&t.t);
+  const inM=(a,b)=>a<=b?M>=a&&M<=b:M>=a||M<=b;
+  let L=TREES.filter(x=>{if(!inM(x[1],x[2]))return false;const c=x[5];
+    if(c==='south')return lat!=null&&lat<35.6;
+    if(c&&c.startsWith('warm')&&mean!=null&&mean<+c.slice(4)-2)return false; /* 아직 추우면 꽃 소식이 이르다 */
+    return true});
+  if(!L.length)return null;
+  const k=Math.floor(now.getTime()/864e5),sp=L.find(x=>x[5]==='south'),R=L.filter(x=>x!==sp),pick=sp?[sp]:[];
+  for(let i=0;pick.length<2&&i<R.length;i++)pick.push(R[(k+i)%R.length]);
+  return `<div class="lc wide trees"><span class="li">🌳</span><div><b>이맘때 우리 나무</b>${pick.map(x=>`<div class="tr"><b>${esc(x[0])}</b><em>${esc(x[3])}</em><small>${esc(x[4])}</small></div>`).join('')}</div></div>`;
+}
 function starNote(P,lat,lon){
   if(lat==null)return null;
   const now=new Date();
@@ -2557,6 +2670,7 @@ async function renderLife(){
     h+=`<div class="lc ${L.wash[0]}"><span class="li ldw">${washArt(L.wash[0])}</span><div><b>${esc(L.wash[1])}</b><small>${esc(L.wash[2])}</small></div></div>`;
   }
   try{const sp=sprayNote(P);if(sp)h+=sp}catch(e){}
+  try{const tn=treeNote(+place.lat);if(tn)h+=tn}catch(e){}
   $('#life').innerHTML=h;sec.hidden=!h;sunLeft();
 }
 /* ---------- 성적표: [이번 달] 1일~어제 / [올해] 1월 1일~어제를 평년(1991~2020)과 비교 ---------- */
