@@ -181,7 +181,7 @@ button,input,select{font:inherit;font-size:16px;color:var(--ink)}button{min-heig
 .hero.cloud{background:linear-gradient(180deg,#56697a 0%,#7f8f99 55%,#a3aaa8 100%)}
 .skyfx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .scn{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.hero.scn-on .herow{padding-bottom:110px}
+.hero.scn-on .herow{padding-bottom:110px}.hero.scn-win .herow{padding-bottom:64px}
 .hero.scn-on .scene .m1,.hero.scn-on .scene .m2,.hero.scn-on .scene .m3{display:none}
 .hero.scn-win .scene .orb,.hero.scn-win .scene .halo,.hero.scn-win .scene .crat{display:none}
 .hero.night .scn{filter:brightness(.6) saturate(.85)}
@@ -920,13 +920,13 @@ const heroScene=(()=>{
     else out+=`<path d="M0,250 C200,190 380,240 560,200 C740,160 900,230 1200,190 L1200,420 L0,420 Z" fill="#7f9384"/>`+hanok(520,300,1.2,'#4e535b','#d8d1bf')+hanok(700,318,.9,'#4e535b','#d8d1bf')+pine(420,320,1.3,'#5b7a62')+pine(820,330,1.1,'#5b7a62')+`<rect x="0" y="340" width="1200" height="80" fill="#6f8a5f"/>`;
     out+=`</g>`;
     /* 창틀·창턱·빗방울 (앞) */
-    let f=`<path fill-rule="evenodd" d="M0,0 H1200 V420 H0 Z M40,-10 H1160 V344 H40 Z" fill="#6a4e36"/>`
-      +`<rect x="594" y="-10" width="12" height="356" fill="#6a4e36"/><rect x="40" y="168" width="1120" height="10" fill="#6a4e36"/>`
-      +`<rect x="0" y="338" width="1200" height="14" fill="#8a6a4a"/><rect x="0" y="352" width="1200" height="68" fill="#4b3d31"/>`
-      +`<path d="M470,338 L476,312 L504,312 L510,338 Z" fill="#fdf6e3" stroke="#6a4e36" stroke-width="2"/><path d="M510,318 Q522,319 521,327 Q520,334 508,332" fill="none" stroke="#6a4e36" stroke-width="2.4"/><path d="M482,306 Q478,298 483,292 M494,306 Q490,296 495,288" stroke="#ffffff" stroke-width="2" stroke-linecap="round" fill="none" opacity=".8"/>`
-      +`<path d="M690,338 L684,306 L722,306 L716,338 Z" fill="#c97a4a"/><path d="M703,306 Q690,276 672,272 M703,306 Q706,272 720,262 M703,306 Q722,288 738,288 M703,306 Q686,292 678,294" stroke="#4f7a4f" stroke-width="5" stroke-linecap="round" fill="none"/>`;
+    let f=`<path fill-rule="evenodd" d="M0,0 H1200 V420 H0 Z M40,-10 H1160 V398 H40 Z" fill="#6a4e36"/>`
+      +`<rect x="594" y="-10" width="12" height="410" fill="#6a4e36"/><rect x="40" y="168" width="1120" height="10" fill="#6a4e36"/>`
+      +`<rect x="0" y="392" width="1200" height="14" fill="#8a6a4a"/><rect x="0" y="406" width="1200" height="14" fill="#4b3d31"/>`
+      +`<g transform="translate(0,54)"><path d="M470,338 L476,312 L504,312 L510,338 Z" fill="#fdf6e3" stroke="#6a4e36" stroke-width="2"/><path d="M510,318 Q522,319 521,327 Q520,334 508,332" fill="none" stroke="#6a4e36" stroke-width="2.4"/><path d="M482,306 Q478,298 483,292 M494,306 Q490,296 495,288" stroke="#ffffff" stroke-width="2" stroke-linecap="round" fill="none" opacity=".8"/>`
+      +`<path d="M690,338 L684,306 L722,306 L716,338 Z" fill="#c97a4a"/><path d="M703,306 Q690,276 672,272 M703,306 Q706,272 720,262 M703,306 Q722,288 738,288 M703,306 Q686,292 678,294" stroke="#4f7a4f" stroke-width="5" stroke-linecap="round" fill="none"/></g>`;
     let d='';
-    for(let i=0;i<46;i++){const x=R(60,1140),y=R(8,330);if(Math.abs(x-600)<10||Math.abs(y-173)<9)continue;const r=R(2.2,6.5);
+    for(let i=0;i<46;i++){const x=R(60,1140),y=R(8,384);if(Math.abs(x-600)<10||Math.abs(y-173)<9)continue;const r=R(2.2,6.5);
       d+=`<g opacity="${R(.55,.95).toFixed(2)}"><ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(r*.8).toFixed(1)}" ry="${r.toFixed(1)}" fill="#e9f3fa" fill-opacity=".35" stroke="#ffffff" stroke-opacity=".55" stroke-width="1"/><circle cx="${(x-r*.3).toFixed(1)}" cy="${(y-r*.35).toFixed(1)}" r="${(r*.25).toFixed(1)}" fill="#fff"/></g>`;}
     for(let i=0;i<6;i++){const x=R(440,760),y=R(10,120),dur=R(5,11).toFixed(1),dl=R(0,6).toFixed(1);
       d+=`<g class="slide" style="animation-duration:${dur}s;animation-delay:-${dl}s"><path d="M${x.toFixed(1)},${(y-30).toFixed(1)} L${x.toFixed(1)},${y.toFixed(1)}" stroke="#ffffff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/><ellipse cx="${x.toFixed(1)}" cy="${(y+3).toFixed(1)}" rx="3.6" ry="4.6" fill="#e9f3fa" fill-opacity=".5" stroke="#fff" stroke-opacity=".7"/></g>`;}
