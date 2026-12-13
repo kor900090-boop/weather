@@ -696,6 +696,7 @@ html,body{overflow-x:hidden}
 .life .stars .lr{display:block;width:100%;text-align:left;min-height:0;padding:4px 0;border:0;border-top:1px dashed var(--line);border-radius:0;background:none;font-size:14.5px}.life .stars .lr:first-of-type{border-top:0}.life .stars .lr span{color:#8a6a3a;font-weight:700}.life .stars .lr small{color:var(--mute)}.starpop .sph{margin:0;font-size:13.5px;color:#9aa9c4}
 .starpop .spx{position:absolute;top:10px;right:10px;width:40px;height:40px;min-height:40px;border-radius:50%;border:0;background:#24324f;color:#e8eefc;font-size:18px;padding:0}
 .cmpx{margin-top:12px;padding:10px 12px;border-radius:14px;background:#fff;border:1px solid var(--line)}.cmpx[hidden]{display:none}
+.cmpx .cmpl{margin:0 0 8px;padding:8px 10px;border-radius:10px;background:#e8f1fb;font-size:14.5px;line-height:1.5;color:#1f4f86}.cmpx .cmpl a{font-weight:700;white-space:nowrap}
 .cmpx .cmpv{margin:0 0 6px;font-size:15px;line-height:1.5;font-weight:600}.cmpx .cmpw{overflow-x:auto}.cmpx table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:14px;text-align:center}
 .cmpx th{font-weight:700;color:var(--mute);font-size:13px;padding:3px 2px;white-space:nowrap}.cmpx tbody th{text-align:left;color:var(--ink);padding-right:4px;font-size:13px}.cmpx thead th:first-child{width:54px}
 .cmpx td{padding:4px 2px;border-top:1px dashed var(--line);white-space:nowrap}.cmpx td svg.ci,.cmpx td span.ci{width:24px;height:24px;display:block;margin:0 auto}.cmpx td b{display:block;font-size:14px}.cmpx td small{display:block;font-size:11.5px;color:#3a6fb4;min-height:14px}
@@ -1336,6 +1337,8 @@ async function applyLive(){
     const r=await fetch(`${LIVE}/now?lat=${G.lat}&lon=${G.lon}`);
     if(!r.ok)return;
     const o=await r.json();if(key!==placeKey())return;
+    LIVEOBS={key,o};
+    try{const w=!!(o.re===1||o.rn15>0||(o.rn60>0&&o.hm>=90)||(o.grid&&o.grid.pty>0));if(w!==applyLive.wet){applyLive.wet=w;if(cmpK)loadCompare(cmpK)}}catch(e){}
     const g=o.grid;
     if(g&&(g.pty!=null||g.nc)){
       const sig=(g.base||'')+'|'+(g.ncBase||'');
@@ -1396,10 +1399,10 @@ function syncNowCell(){
   const v=c.querySelector('.v');if(v&&today.t!=null){v.textContent=Math.round(today.t)+'°';v.dataset.t=today.t;drawCurve()}
 }
 /* ---------- 다른 나라 예보와 비교 (노르웨이 기상청, 워커가 3시간씩 저장) ---------- */
-let cmpRun=0;
+let cmpRun=0,cmpK=null,LIVEOBS=null;
 const METD=c=>{c=c||'';return /thunder/.test(c)?'뇌우':/sleet/.test(c)?'비 또는 눈':/snow/.test(c)?'눈':/rainshowers/.test(c)?'소나기':/rain/.test(c)?'비':/fog|cloudy/.test(c)&&!/partly/.test(c)?'흐림':/partlycloudy|fair/.test(c)?'구름 많음':'맑음'};
 async function loadCompare(K){
-  const my=++cmpRun,el=$('#cmpx');if(!el)return;
+  const my=++cmpRun,el=$('#cmpx');if(!el)return;cmpK=K;
   if(!LIVE||place.lat==null||!K.length){el.hidden=true;return}
   let M=null;
   try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),7000);
@@ -1417,8 +1420,17 @@ async function loadCompare(K){
   if(!wetK.length&&!wetM.length)verdict='☀️ 두 예보 모두 12시간 동안 비 소식이 없어요';
   else if(wetK.length&&wetM.length)verdict=`☔ 두 예보 모두 비를 예상해요 (기상청 ${span(wetK)}, 노르웨이 ${span(wetM)}). 우산 꼭 챙기세요`;
   else verdict=`🤔 예보가 엇갈려요. ${wetK.length?`기상청만 ${span(wetK)} 비`:`노르웨이만 ${span(wetM)} 비`}를 예상해요. 우산을 챙기면 안심이에요`;
+  /* 예보와 상관없이 지금 실제로 비가 오는지: 가까운 관측소(AWS)와 기상청 실황 */
+  const L=LIVEOBS&&LIVEOBS.key===placeKey()?LIVEOBS.o:null,G=L&&L.grid,obsWet=L&&(L.re===1||L.rn15>0||(L.rn60>0&&L.hm>=90)),gridWet=G&&G.pty>0;
+  const kNow=K[0]&&(K[0].pty>0||K[0].pop>=60),mNow=(()=>{const m=M.h[K[0]&&K[0].key];return m&&((m[1]||0)>=0.1||/rain|snow|sleet/.test(m[2]))})();
+  let live='';
+  if(obsWet||gridWet){
+    const where=obsWet&&L.name?`가까운 관측소(${L.name}${L.km!=null?`, ${L.km}km`:''})`:'기상청 실황';
+    live=`<p class="cmpl">📡 지금 ${esc(where)}에서 비가 관측되고 있어요${L&&L.rn60>0?` · 최근 1시간 ${L.rn60}mm`:''}.${!kNow&&!mNow?' 두 예보 모두 놓친 비예요.':''} <a href="https://www.weather.go.kr/w/image/radar.do" target="_blank" rel="noopener">레이더로 비구름 보기 ›</a></p>`;
+  }
+  if(live&&!wetK.length&&!wetM.length)verdict='☂️ 예보에는 비가 없지만 지금 오고 있어요. 레이더로 비구름이 어디로 가는지 확인해 보세요';
   const cell=(desc,t,extra,at)=>`<td>${desc?wxIconAt(desc,'ci',at):''}<b>${t!=null?Math.round(t)+'°':'–'}</b><small>${extra}</small></td>`;
-  el.innerHTML=`<p class="cmpv">${esc(verdict)}</p><div class="cmpw"><table><thead><tr><th></th>${cols.map(c=>`<th>${c.k.h}시</th>`).join('')}</tr></thead><tbody>`
+  el.innerHTML=live+`<p class="cmpv">${esc(verdict)}</p><div class="cmpw"><table><thead><tr><th></th>${cols.map(c=>`<th>${c.k.h}시</th>`).join('')}</tr></thead><tbody>`
     +`<tr><th>기상청</th>${cols.map(c=>cell(c.k.desc,c.k.tmp,c.k.pop!=null?c.k.pop+'%':'',c.k.at)).join('')}</tr>`
     +`<tr><th>노르웨이</th>${cols.map(c=>c.m?cell(METD(c.m[2]),c.m[0],(c.m[1]||0)>=0.1?c.m[1].toFixed(1)+'mm':'',c.k.at):'<td>–</td>').join('')}</tr>`
     +`</tbody></table></div><small class="cmpf">다른 나라 예보와 비교 · 예보: 노르웨이 기상청(MET Norway), CC BY 4.0 · 기상청은 비 올 확률, 노르웨이는 예상 강수량</small>`;
