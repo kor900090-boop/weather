@@ -1,1 +1,1 @@
-{"time":"2026122006","ops":{"uv":"LivingWthrIdxServiceV5/getUVIdxV5","air":"LivingWthrIdxServiceV5/getAirDiffusionIdxV5"}}
+{"time":"2026122006","ops":{"uv":"LivingWthrIdxServiceV5/getUVIdxV5","air":"LivingWthrIdxServiceV5/getAirDiffusionIdxV5"},"uv":{"11":1.0,"26":1.0,"27":1.0,"28":1.0,"30":1.0,"31":1.0,"36":1.0,"41":1.0,"51":1.0,"43":1.0,"44":1.0,"52":1.0,"47":1.0,"48":1.0,"50":2.0},"air":{"11":75.0,"26":75.0,"27":75.0,"28":75.0,"30":75.0,"31":75.0,"36":50.0,"41":75.0,"51":100.0,"43":75.0,"44":75.0,"52":75.0,"47":75.0,"48":75.0,"50":75.0}}
