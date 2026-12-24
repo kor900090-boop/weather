@@ -39,7 +39,7 @@ button,input,select{font:inherit;font-size:16px;color:var(--ink)}button{min-heig
 .wkband .sub{white-space:nowrap}
 .apppad .hero{padding-top:26px}
 /* 아래로 내리면 위에 붙는 작은 제목줄: 지금 어느 지역을 보는지 */
-.mini{position:fixed;left:0;right:0;top:0;z-index:30;display:flex;align-items:center;gap:8px;padding:8px max(5vw,16px);min-height:48px;border:0;border-radius:0;
+.mini{position:fixed;left:0;right:0;top:0;width:100%;box-sizing:border-box;z-index:30;display:flex;align-items:center;gap:8px;padding:8px max(5vw,16px);min-height:48px;border:0;border-radius:0;
   background:rgba(250,246,236,.96);color:var(--ink);font:inherit;font-size:17px;text-align:left;box-shadow:0 1px 0 var(--line),0 4px 12px rgba(60,45,20,.10);
   transform:translateY(-110%);transition:transform .22s ease;will-change:transform}
 @supports (backdrop-filter:blur(8px)){.mini{background:rgba(250,246,236,.82);backdrop-filter:blur(10px)}}
